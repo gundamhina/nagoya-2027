@@ -63,6 +63,7 @@ python tools/serve.py
 | `assets/cover-2027-wide.webp` | 首頁封面（圖上沒有字，標題、倒數由 HTML 疊上去） |
 | `assets/route-2027.png` | 交通頁最上面的動線圖 |
 | `assets/favicon.svg` | 瀏覽器分頁圖示 |
+| `manifest.webmanifest`、`assets/icons/` | 加到主畫面用的名稱與圖示（192、512、iPhone 180）；圖示是深綠底金色「旅」，跟 favicon 同色 |
 | `sw.js` | 離線快取：網頁先上網、assets 先用快取；安裝時讀 index.html 引用的檔案，版本號不用在這裡改 |
 
 分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 優惠券、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。

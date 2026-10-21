@@ -7,6 +7,17 @@
   function each(list, fn) { return list.map(fn).join(""); }
   function group(id) { return T.groups.filter(function (g) { return g.id === id; })[0]; }
   function dash(s) { return s.replace("–", " — "); }
+  /* 點一下全螢幕放大的按鈕屬性：ja 主文、pre 上面一行小字、sub 下面一行 */
+  function big(ja, pre, sub) {
+    return ' data-big="' + attr(ja) + '"' + (pre ? ' data-big-pre="' + attr(pre) + '"' : "") + (sub ? ' data-big-sub="' + attr(sub) + '"' : "");
+  }
+  /* 給司機看的地址：只有標了 stay 的完整地址才有 */
+  function taxi(key) { return T.emergency.addresses.filter(function (a) { return a.stay === key; })[0]; }
+  /* 一句日文一列，點一下放大 */
+  function say(p, i) {
+    return '<button type="button" class="row row-rem row-say"' + big(p[0], "", p[1]) + '><span class="no-m" style="font-size:14px">0' + (i + 1) +
+      '</span><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
+  }
   function sec(t, n, style) {
     return '<div class="sec"' + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
       (n ? '<span class="sec-n">' + n + "</span>" : "") + '<span class="bar"></span></div>';
@@ -360,6 +371,10 @@
     stay: function () {
       var s = T.stay, k = s.kanazawa, n = s.nagoya, v = s.vjw;
       var ext = ' target="_blank" rel="noopener noreferrer"';
+      function taxiBtn(key) {
+        var a = taxi(key);
+        return a ? '<button type="button" class="linkline big-btn"' + big(a.ja, T.emergency.taxi.pre, a.name) + ">給司機看的地址 ⤢</button>" : "";
+      }
       /* 住處附近：手繪地圖＋清單（超市、錢湯、公園等），標題連到 Google 地圖 */
       function nearby(o) {
         if (!o.nearby) return "";
@@ -370,7 +385,7 @@
       return '<div class="hub"><div class="l"><span class="t">' + s.notion.title + '</span><span class="n">' + s.notion.text + '</span></div><a class="cta" href="' +
         attr(s.notion.href) + '"' + ext + ">" + s.notion.cta + "</a></div>" +
         sec(k.place, dash(k.period)) + '<div class="prose">' +
-        (k.house ? '<a class="linkline" href="' + attr(k.house.href) + '"' + ext + ">" + k.house.text + "</a>" : "") + each(k.blocks, function (b) { return '<div class="blk"><h3>' + b.title + "</h3>" + b.html + "</div>"; }) + "</div>" +
+        (k.house ? '<a class="linkline" href="' + attr(k.house.href) + '"' + ext + ">" + k.house.text + "</a>" : "") + taxiBtn("kanazawa") + each(k.blocks, function (b) { return '<div class="blk"><h3>' + b.title + "</h3>" + b.html + "</div>"; }) + "</div>" +
         nearby(k) +
         '<div class="ledger thin" style="margin-top:clamp(28px,3.4vw,40px)">' +
         '<div class="row row-stay row-head"><span class="cell-w">家庭／旅伴</span><span class="cell-w">人數</span><span class="cell-w">入住日期</span></div>' +
@@ -378,7 +393,7 @@
           return '<div class="row row-stay"><span class="cell">' + f.adults + (f.kids ? "、" + f.kids : "") + '</span><span class="num">' + f.n + '</span><span class="cell-s' +
             (f.pending ? " warnc" : "") + '">' + f.kanazawa + "</span></div>";
         }) + "</div>" +
-        sec(n.place, dash(n.period)) + '<div class="prose">' + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + '<div class="blk">' +
+        sec(n.place, dash(n.period)) + '<div class="prose">' + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + taxiBtn("nagoya") + '<div class="blk">' +
         each(n.paragraphs, function (x) { return "<p>" + x + "</p>"; }) + "</div></div>" +
         nearby(n) +
         /* 備案住宿，標題連到房源頁 */
@@ -432,7 +447,8 @@
         sec(it.ticketsTitle) + '<div class="ledger">' + each(it.tickets, todoRow) + "</div>" +
         sec(it.remindersTitle) + '<div class="ledger">' + each(it.reminders, function (r, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + r + "</span></div>";
-        }) + "</div>";
+        }) + "</div>" +
+        (it.stamps ? sec(it.stampsTitle, '<span id="st-count"></span>') + '<div class="stamps" id="stamps"></div><p class="fine">' + it.stampsNote + "</p>" : "");
     },
 
     citymaps: function () {
@@ -470,7 +486,9 @@
       return sec(e.callsTitle, "", "margin-top:0") + '<div class="ledger">' + calls + "</div>" +
         sec(e.addressTitle) + '<div class="ledger">' + each(e.addresses, function (a) {
           var p = a.place.split(" · ");
-          return todoRow({ kind: p[0], when: p[1] || "", title: a.ja, text: "" });
+          var t = a.ja + (a.name ? "（" + a.name + "）" : "");
+          if (a.stay) t = '<button type="button" class="big-addr"' + big(a.ja, e.taxi.pre, a.name) + ">" + t + '<span class="hint">' + e.taxi.hint + " ⤢</span></button>";
+          return todoRow({ kind: p[0], when: p[1] || "", title: t, text: "" });
         }) + "</div>" +
         (e.clinics ? sec(e.clinicsTitle) + '<div class="ledger">' + each(e.clinics, function (c) {
           return todoRow({ kind: c.kind, when: c.when, text: c.text, title: '<a href="' + attr(c.href) + '" target="_blank" rel="noopener noreferrer">' + c.title + " ↗</a>" });
@@ -478,9 +496,10 @@
         sec(e.passportTitle) + '<div class="ledger">' + each(e.passport, function (x, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
-        sec(e.phrasesTitle, e.phrasesNote) + '<div class="ledger">' + each(e.phrases, function (p, i) {
-          return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t"><b style="font-size:17px;font-weight:500">' + p[0] + '</b><br><span style="color:var(--muted)">' + p[1] + "</span></span></div>";
-        }) + '</div><p class="fine">' + each(e.links, function (l) {
+        sec(e.phrasesTitle, e.phrasesNote) + '<div class="ledger">' + each(e.phrases, say) + "</div>" +
+        (e.phraseGroups ? sec(e.phraseGroupsTitle, e.phraseGroupsNote) + each(e.phraseGroups, function (g) {
+          return '<div class="say-k">' + g.t + '</div><div class="ledger thin">' + each(g.list, say) + "</div>";
+        }) : "") + '<p class="fine">' + each(e.links, function (l) {
           return '<a href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer" style="margin-right:18px;border-bottom:1px solid var(--rule)">' + l.text + "</a>";
         }) + "</p>";
     },
@@ -606,4 +625,50 @@
   document.getElementById("pk-reset").addEventListener("click", function () { packed = {}; save(); paint(); });
 
   paint();
+
+  /* ---------- 小孩集章：蓋了哪幾天記在這支手機上 ---------- */
+  (function () {
+    var box = document.getElementById("stamps");
+    if (!box) return;
+    var ST = "nagoya2027.stamps", got = {};
+    try { got = JSON.parse(localStorage.getItem(ST)) || {}; } catch (e) { got = {}; }
+    function draw() {
+      var n = 0;
+      box.innerHTML = each(T.itinerary.days, function (d, i) {
+        var on = !!got[d.date];
+        if (on) n += 1;
+        return '<button type="button" class="stamp" aria-pressed="' + on + '" data-st="' + d.date + '" aria-label="' + d.date + " " + T.itinerary.stamps[d.date] + '"><span class="d">' + d.date +
+          '</span><span class="w">DAY ' + (i + 1) + '</span><span class="g" aria-hidden="true">' + T.itinerary.stamps[d.date] + '</span><span class="s" aria-hidden="true">' + T.itinerary.stamps[d.date] + "</span></button>";
+      });
+      document.getElementById("st-count").textContent = "蓋了 " + n + " / " + T.itinerary.days.length;
+    }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest(".stamp");
+      if (!b) return;
+      var k = b.getAttribute("data-st");
+      if (got[k]) delete got[k]; else got[k] = 1;
+      try { localStorage.setItem(ST, JSON.stringify(got)); } catch (x) {}
+      draw();
+    });
+    draw();
+  })();
+
+  /* ---------- 放大卡：地址、日文句子點一下全螢幕放大，再點一下關閉 ---------- */
+  (function () {
+    var dlg = document.createElement("dialog");
+    dlg.className = "bigcard";
+    dlg.innerHTML = '<div class="bc-in"><p class="bc-pre" lang="ja"></p><p class="bc-ja" lang="ja"></p><p class="bc-sub"></p><span class="bc-x">點一下關閉</span></div>';
+    document.body.appendChild(dlg);
+    var q = function (c) { return dlg.querySelector(c); };
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-big]");
+      if (!b) return;
+      q(".bc-pre").textContent = b.getAttribute("data-big-pre") || "";
+      /* 門牌號碼這種英數連在一起的不拆行 */
+      q(".bc-ja").innerHTML = attr(b.getAttribute("data-big")).replace(/[0-9A-Za-z][0-9A-Za-z\-]*/g, '<span class="nw">$&</span>');
+      q(".bc-sub").textContent = b.getAttribute("data-big-sub") || "";
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    });
+    dlg.addEventListener("click", function () { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); });
+  })();
 })(window.TRIP);
