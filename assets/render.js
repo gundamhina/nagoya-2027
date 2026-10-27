@@ -14,9 +14,8 @@
   /* 給司機看的地址：只有標了 stay 的完整地址才有 */
   function taxi(key) { return T.emergency.addresses.filter(function (a) { return a.stay === key; })[0]; }
   /* 一句日文一列，點一下放大 */
-  function say(p, i) {
-    return '<button type="button" class="row row-rem row-say"' + big(p[0], "", p[1]) + '><span class="no-m" style="font-size:14px">0' + (i + 1) +
-      '</span><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
+  function say(p) {
+    return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
   }
   function sec(t, n, style) {
     return '<div class="sec"' + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
@@ -31,7 +30,7 @@
   /* 地面交通、門票、美食、緊急電話共用：左欄類別與日期，右欄標題、說明與待確認事項（沒有就不顯示） */
   function todoRow(x) {
     return '<div class="ground"><div class="side"><span class="no">' + x.kind + '</span><span class="wh">' + x.when + '</span></div><div class="body"><span class="ti">' +
-      x.title + "</span>" + (x.text ? "<p>" + x.text + "</p>" : "") + (x.todo ? '<span class="todo">待確認 · ' + x.todo + "</span>" : "") + "</div></div>";
+      x.title + "</span>" + (x.text ? "<p>" + x.text + "</p>" : "") + (x.todo ? '<span class="todo">待確認：' + x.todo + "</span>" : "") + "</div></div>";
   }
   /* 城市地圖：用經緯度算位置畫成 SVG，再做成手繪樣子。
    * 線條：每條線描兩次，每次在路徑上加一點隨機偏移，像鉛筆來回描。亂數有固定種子，每次打開長得一樣。
@@ -273,8 +272,8 @@
     today: function () {
       var t = T.today;
       if (!t) return "";
-      return '<a class="today" href="#itinerary" data-jump="' + t.id + '"><span class="k">今天 · DAY ' + t.n + '</span><span class="t">' + t.date + "（" + t.wd + "）" + t.title +
-        '</span><span class="ar">打開今天的行程 →</span></a>';
+      return '<a class="today" href="#itinerary" data-jump="' + t.id + '"><span class="k">今天 · ' + t.n + '日目</span><span class="t">' + t.date + "（" + t.wd + "）" + t.title +
+        '</span><span class="ar">打開今天的行程</span></a>';
     },
     "hero-jp": function () { return T.overview.hero.jp; },
     "hero-title": function () { return T.overview.hero.title; },
@@ -325,7 +324,7 @@
     timeline: function () {
       var t = T.transport;
       function tlFlight(f) {
-        return '<div class="tl-flight"><span class="k">' + f.date + " · " + f.label + '</span><span class="rt">' + f.from[0] + " " + f.from[1] + " → " + f.to[0] + " " + f.to[1] +
+        return '<div class="tl-flight"><span class="k">' + f.date + " " + f.label + '</span><span class="rt">' + f.from[0] + " " + f.from[1] + " → " + f.to[0] + " " + f.to[1] +
           '</span><span class="tm"><span>' + f.from[2] + '</span><span>→ ' + f.to[2] + "</span></span>" + (f.note ? '<span class="nt">' + f.note + "</span>" : "") + "</div>";
       }
       var rows = each(T.groups, function (g) {
@@ -345,7 +344,7 @@
         '<span><i class="tl-pending"></i>' + t.pendingLegend + "</span></div>" +
         '<div class="tl-scroll" tabindex="0" role="region" aria-label="三組旅伴的日期、交通與旅行地點"><table class="tl"><caption>' + t.timelineCaption +
         '</caption><thead><tr><th scope="col">旅伴</th>' + each(t.timelineDates, function (d) { return '<th scope="col">' + d + "</th>"; }) +
-        "</tr></thead><tbody>" + rows + '</tbody></table></div><p class="fine">' + t.airportNote + ' <a class="inline-link" href="#people" data-jump="v2-cars">查看租車分組 →</a></p>';
+        "</tr></thead><tbody>" + rows + '</tbody></table></div><p class="fine">' + t.airportNote + ' <a class="inline-link" href="#people" data-jump="v2-cars">查看租車分組</a></p>';
     },
 
     journey: function () {
@@ -356,8 +355,8 @@
       return sec("航班", "", "margin-top:0") + '<div class="ledger">' + each(T.groups, function (g) {
         return '<div class="flight"><div class="flight-h"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="ct">' + g.people + '</span></div><div class="legs">' +
           each(t.flights[g.id], function (f) {
-            return '<div class="leg"><span class="k">' + f.dir + " · " + f.date + '</span><div class="leg-t">' + end(f.from) + '<span class="dash"></span>' + end(f.to, true) +
-              '</div><span class="mt">' + (f.v2label || f.label) + (f.note ? " · " + f.note : "") + "</span></div>";
+            return '<div class="leg"><span class="k">' + f.dir + " " + f.date + '</span><div class="leg-t">' + end(f.from) + '<span class="dash"></span>' + end(f.to, true) +
+              '</div><span class="mt">' + (f.v2label || f.label) + (f.note ? "，" + f.note : "") + "</span></div>";
           }) + "</div></div>";
       }) + '</div><p class="fine">' + t.flightTimeNote + "</p>" +
         sec("地面交通") + '<div class="ledger">' + each(t.ground, todoRow) + "</div>" +
@@ -421,10 +420,10 @@
         if (d.choice) chips.push("二擇一");
         if (d.extra) chips.push(d.extra);
         if (d.pending) chips.push(group(d.pending).tag + " 住宿未定");
-        return '<div class="day' + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">DAY ' + (i + 1) + "</span></div>" +
+        return '<div class="day' + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">' + (i + 1) + "日目</span></div>" +
           '<div class="body"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + '</span><span class="crew">' +
           each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" + flatten(d.detail) +
-          '<div class="day-f"><span>當晚 · ' + d.night + "</span>" + each(chips, function (c) { return '<span class="warnc">' + c + "</span>"; }) + "</div></div>" +
+          '<div class="day-f"><span>當晚：' + d.night + "</span>" + each(chips, function (c) { return '<span class="warnc">' + c + "</span>"; }) + "</div></div>" +
           (d.map ? '<div class="day-map" id="v2-map-' + d.map + '">' + cityMap(it.walkMaps.filter(function (w) { return w.id === d.map; })[0]) + "</div>" : "") + "</div>";
       });
       function crew(ids) { return '<span class="crew">' + each(ids, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span>"; }
@@ -443,10 +442,10 @@
         }) + "</div>";
       return periods + summary + sec("每天細項") + '<div class="ledger">' + days + "</div>" +
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
-        '</p><a href="#people" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組 →</a></div>' +
+        '</p><a href="#people" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + '<div class="ledger">' + each(it.tickets, todoRow) + "</div>" +
-        sec(it.remindersTitle) + '<div class="ledger">' + each(it.reminders, function (r, i) {
-          return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + r + "</span></div>";
+        sec(it.remindersTitle) + '<div class="ledger">' + each(it.reminders, function (r) {
+          return '<div class="row row-rem row-plain"><span class="cell-t">' + r + "</span></div>";
         }) + "</div>" +
         (it.stamps ? sec(it.stampsTitle, '<span id="st-count"></span>') + '<div class="stamps" id="stamps"></div><p class="fine">' + it.stampsNote + "</p>" : "");
     },
@@ -456,7 +455,7 @@
       /* 走路逛街的街道地圖放在行程頁當天，這裡列入口 */
       var walks = each(T.itinerary.walkMaps, function (w) {
         var day = T.itinerary.days.filter(function (d) { return d.map === w.id; })[0];
-        return '<a class="linkline" href="#itinerary" data-jump="v2-map-' + w.id + '">' + (day ? day.date + " " : "") + w.heading + " →</a>";
+        return '<a class="linkline" href="#itinerary" data-jump="v2-map-' + w.id + '">' + (day ? day.date + " " : "") + w.heading + "</a>";
       });
       return sec(t.cityMapsTitle, "", "margin-top:clamp(30px,4vw,48px)") + '<div class="citymaps">' + each(t.cityMaps, cityMap) + '</div><p class="fine">' + t.cityMapsNote + "</p>" +
         (walks ? '<div class="walklinks"><span class="k">走路逛街的街道地圖在行程頁當天</span>' + walks + "</div>" : "");
@@ -507,9 +506,9 @@
     coupon: function () {
       var c = T.coupons, f = c.fx;
       var fx = f ? sec(f.title, "", "margin-top:0") + '<div class="fx" id="fx">' +
-        '<label class="fx-in"><span class="k">日圓</span><input type="number" inputmode="decimal" min="0" id="fx-jpy" placeholder="例如 5000"></label>' +
+        '<label class="fx-in"><span class="k">日圓</span><input type="number" inputmode="decimal" min="0" id="fx-jpy" enterkeyhint="done" placeholder="例如 5000"></label>' +
         '<span class="fx-eq">≈</span><span class="fx-out"><span class="k">台幣</span><span class="v" id="fx-twd">—</span></span>' +
-        '<label class="fx-rate"><span class="k">匯率</span><input type="number" inputmode="decimal" step="0.001" min="0" id="fx-rate" value="' + f.rate + '"></label>' +
+        '<label class="fx-rate"><span class="k">匯率</span><input type="number" inputmode="decimal" step="0.001" min="0" id="fx-rate" enterkeyhint="done" value="' + f.rate + '"></label>' +
         '<div class="fx-q">' + each([1000, 3000, 5000, 10000, 30000], function (v) { return '<button type="button" data-jpy="' + v + '">' + v.toLocaleString("en-US") + "</button>"; }) + "</div>" +
         '</div><p class="fine">' + f.note + "</p>" : "";
       return fx + sec(c.howTitle, "", f ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
@@ -519,16 +518,16 @@
         '<div class="ledger"><div class="row row-coupon row-head"><span class="cell-w">店家</span><span class="cell-w">折扣</span><span class="cell-w">名古屋在哪</span><span class="cell-w">券</span></div>' +
         each(c.list, function (x) {
           var links = "";
-          if (x.url) links += '<a class="cpn" href="' + attr(x.url) + '" target="_blank" rel="noopener noreferrer">官方券頁 →</a>';
+          if (x.url) links += '<a class="cpn" href="' + attr(x.url) + '" target="_blank" rel="noopener noreferrer">官方券頁 ↗</a>';
           else links += '<span class="muted-x">官方券頁失效</span>';
-          if (x.img) links += '<a class="cpn cpn-img" href="' + attr(x.img) + '" target="_blank" rel="noopener noreferrer">' + (x.imgLabel || "券圖") + " →</a>";
+          if (x.img) links += '<a class="cpn cpn-img" href="' + attr(x.img) + '" target="_blank" rel="noopener noreferrer">' + (x.imgLabel || "券圖") + " ↗</a>";
           return '<div class="row row-coupon"><span class="cell">' + x.shop + '</span><span class="cell-t">' + x.off +
             (x.note ? '<span class="cpn-note">' + x.note + "</span>" : "") +
             '</span><span class="cell-s">' + x.where + '</span><span class="cell-s">' + links + "</span></div>";
         }) + "</div>" +
         '<p class="fine">' + c.listNote + "</p>" +
-        sec(c.whenTitle) + '<div class="ledger">' + each(c.when, function (x, i) {
-          return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
+        sec(c.whenTitle) + '<div class="ledger">' + each(c.when, function (x) {
+          return '<div class="row row-rem row-plain"><span class="cell-t">' + x + "</span></div>";
         }) + "</div>";
     },
 
@@ -638,7 +637,7 @@
         var on = !!got[d.date];
         if (on) n += 1;
         return '<button type="button" class="stamp" aria-pressed="' + on + '" data-st="' + d.date + '" aria-label="' + d.date + " " + T.itinerary.stamps[d.date] + '"><span class="d">' + d.date +
-          '</span><span class="w">DAY ' + (i + 1) + '</span><span class="g" aria-hidden="true">' + T.itinerary.stamps[d.date] + '</span><span class="s" aria-hidden="true">' + T.itinerary.stamps[d.date] + "</span></button>";
+          '</span><span class="w">' + (i + 1) + '日目</span><span class="g" aria-hidden="true">' + T.itinerary.stamps[d.date] + '</span><span class="s" aria-hidden="true">' + T.itinerary.stamps[d.date] + "</span></button>";
       });
       document.getElementById("st-count").textContent = "蓋了 " + n + " / " + T.itinerary.days.length;
     }

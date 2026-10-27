@@ -1,5 +1,5 @@
 {
-  "name": "名古屋・北陸 2027 · 我們的春日旅帖",
+  "name": "名古屋・北陸 2027 我們的春日旅帖",
   "short_name": "旅帖 2027",
   "description": "三組旅伴的北陸與名古屋行程、航班、住宿與行前準備。",
   "lang": "zh-Hant",
@@ -7,7 +7,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#efece3",
-  "theme_color": "#1d2e28",
+  "theme_color": "#efece3",
   "icons": [
     { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

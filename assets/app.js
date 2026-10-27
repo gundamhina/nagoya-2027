@@ -21,7 +21,7 @@ function applyTheme(t) {
   if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
   var dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   var meta = document.getElementById("theme-color");
-  if (meta) meta.setAttribute("content", dark ? "#1a1d1b" : "#1d2e28");
+  if (meta) meta.setAttribute("content", dark ? "#1a1d1b" : "#efece3");
 }
 applyTheme(readTheme());
 
