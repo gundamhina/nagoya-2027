@@ -635,17 +635,20 @@
     },
 
     /* 地點清單・排路線：城市頁籤＋清單。點的順序、底部的排路線列在下面的互動區塊處理 */
+    /* 地點地圖：城市頁籤、地圖、已選的地點、清單。地圖和點選在下面的互動區塊處理 */
     places: function () {
       var P = T.transport.places, cities = [];
       P.list.forEach(function (p) { if (p.city && cities.indexOf(p.city) < 0) cities.push(p.city); });
       return '<div id="v2-places">' + sec(P.title) + '<p class="fine tl-intro">' + P.lead + "</p>" +
         '<div class="pl-city" role="tablist">' + each(["全部"].concat(cities), function (c) {
           return '<button type="button" role="tab" data-city="' + c + '"' + (c === "全部" || myPlace(c) ? "" : ' class="is-off"') + ">" + c + "</button>";
-        }) + '</div><div class="pl-list" id="pl-list">' + each(P.list, function (p, i) {
+        }) + '</div><div class="pl-map" id="pl-map" role="region" aria-label="地點地圖"></div><p class="fine pl-off">' + P.offline + "</p>" +
+        '<div class="pl-sel" id="pl-sel" hidden><span class="cnt"></span><button type="button" class="clr">' + P.clear + '</button><a class="go" target="_blank" rel="noopener noreferrer">' + P.nav + "</a></div>" +
+        '<div class="pl-list" id="pl-list">' + each(P.list, function (p, i) {
           return '<div class="pl-row" data-city="' + attr(p.city) + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
             '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
             '<a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
-        }) + "</div></div>";
+        }) + '</div><p class="fine pl-nomap" hidden></p></div>';
     },
 
     citymaps: function () {
@@ -910,68 +913,100 @@
       .catch(function () {});
   })();
 
-  /* ---------- 地點清單・排路線 ----------
-     點一個地點就加到路線最後面（再點一次拿掉），編號是走的順序。選了點之後畫面底下出現一條排路線列：
-     交通方式、要不要從現在的位置出發，按下去開 Google 地圖導航網址（不用接任何服務）。 */
+  /* ---------- 地點地圖 ----------
+     Leaflet（assets/leaflet/，第一次切到交通頁才載入）＋ OpenStreetMap 底圖。切城市時地圖縮放到那個城市的地點；
+     點地圖上的點或清單都會加進「已選」，照點的順序編號、用虛線連起來，再點一次拿掉。
+     「用 Google 地圖導航」從現在的位置出發，照已選的順序走（名古屋開車，其他走路）。 */
   (function () {
-    var list = document.getElementById("pl-list");
-    if (!list) return;
-    var P = T.transport.places, picked = [], tabs = document.querySelector(".pl-city"), city;
+    var list = document.getElementById("pl-list"), mapEl = document.getElementById("pl-map");
+    if (!list || !mapEl) return;
+    var P = T.transport.places, picked = [], tabs = document.querySelector(".pl-city"), city, map = null, layer = null, loading = false;
+    var selBox = document.getElementById("pl-sel"), go = selBox.querySelector(".go");
     /* 預設城市：旅途中是今天在的地方，否則是自己這組第一個會去的地方，都沒有就看全部 */
     var cities = [].map.call(tabs.querySelectorAll("[data-city]"), function (b) { return b.getAttribute("data-city"); });
     if (T.today) {
       var d = T.itinerary.days.filter(function (x) { return x.date === T.today.date; })[0];
       city = { takayama: "高山", shirakawa: "合掌村" }[d.map] || (/金澤/.test(d.night) ? "金澤" : /名古屋/.test(d.night) ? "名古屋" : "全部");
     } else city = ME ? (ME.places.filter(function (p) { return cities.indexOf(p) >= 0; })[0] || "全部") : "全部";
-    var bar = document.createElement("div");
-    bar.className = "pl-bar";
-    bar.hidden = true;
-    bar.innerHTML = '<div class="pl-bar-in"><span class="cnt"></span><select aria-label="交通方式">' + Object.keys(P.modes).map(function (k) { return '<option value="' + k + '">' + P.modes[k] + "</option>"; }).join("") +
-      '</select><label class="here"><input type="checkbox" checked>從現在位置出發</label><a class="go" target="_blank" rel="noopener noreferrer">用 Google 地圖排路線</a><button type="button" class="clr">清除</button><p class="tip"></p></div>';
-    document.body.appendChild(bar);
-    var sel = bar.querySelector("select"), here = bar.querySelector(".here input"), go = bar.querySelector(".go"), tip = bar.querySelector(".tip");
-    function showCity(c) {
-      city = c;
-      [].forEach.call(tabs.querySelectorAll("[data-city]"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-city") === c); });
-      [].forEach.call(list.children, function (r) { r.hidden = c !== "全部" && r.getAttribute("data-city") !== c; });
-      sel.value = c === "名古屋" ? "driving" : "walking";
-      update();
+    function shown(i) { return city === "全部" || P.list[i].city === city; }
+    function navUrl() {
+      var q = picked.map(function (i) { return encodeURIComponent(P.list[i].q); });
+      var u = "https://www.google.com/maps/dir/?api=1&travelmode=" + (city === "名古屋" ? "driving" : "walking") + "&destination=" + q.pop();
+      return q.length ? u + "&waypoints=" + q.join("%7C") : u;
     }
-    function url() {
-      var q = picked.map(function (i) { return encodeURIComponent(P.list[i].q); }), u = "https://www.google.com/maps/dir/?api=1&travelmode=" + sel.value;
-      if (!here.checked && q.length > 1) u += "&origin=" + q.shift();
-      u += "&destination=" + q.pop();
-      if (q.length && sel.value !== "transit") u += "&waypoints=" + q.join("%7C");
-      return u;
+    /* 地圖上的點：沒選的是小圓點，選了的是帶編號的大圓點；已選的照順序用虛線連起來 */
+    function drawMap(fit) {
+      if (!map) return;
+      layer.clearLayers();
+      var pts = [];
+      P.list.forEach(function (p, i) {
+        if (!p.ll || !shown(i)) return;
+        var k = picked.indexOf(i);
+        var m = window.L.marker(p.ll, { icon: window.L.divIcon({ className: "pm" + (k >= 0 ? " is-on" : ""), html: "<span>" + (k >= 0 ? k + 1 : "") + "</span>", iconSize: k >= 0 ? [30, 30] : [18, 18] }), keyboard: false, title: p.name.replace(/<[^>]+>/g, "") });
+        m.bindTooltip(p.name, { direction: "top", offset: [0, -10] });
+        m.on("click", function () { toggle(i); });
+        layer.addLayer(m);
+        pts.push(p.ll);
+      });
+      var line = picked.map(function (i) { return P.list[i].ll; }).filter(Boolean);
+      if (line.length > 1) layer.addLayer(window.L.polyline(line, { className: "pm-line", weight: 3, dashArray: "6 7" }));
+      if (fit && pts.length) map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 });
     }
-    function update() {
+    function update(fit) {
       [].forEach.call(list.querySelectorAll(".pl-pick"), function (b) {
         var k = picked.indexOf(+b.getAttribute("data-i"));
         b.setAttribute("aria-pressed", k >= 0);
         b.querySelector(".no").textContent = k >= 0 ? k + 1 : "";
       });
-      bar.hidden = !picked.length || document.body.getAttribute("data-page") !== "journey";
-      if (!picked.length) return;
-      bar.querySelector(".cnt").textContent = "已選 " + picked.length + " 個";
-      go.href = url();
-      tip.textContent = sel.value === "transit" && picked.length > 1 ? P.transitNote : picked.length > 5 ? P.manyNote : "";
+      selBox.hidden = !picked.length;
+      if (picked.length) {
+        selBox.querySelector(".cnt").textContent = P.picked + " " + picked.length + "：" + picked.map(function (i) { return P.list[i].name.replace(/<[^>]+>/g, ""); }).join(" → ");
+        go.href = navUrl();
+      }
+      drawMap(fit);
+    }
+    function toggle(i) {
+      var k = picked.indexOf(i);
+      if (k >= 0) picked.splice(k, 1); else if (picked.length < 10) picked.push(i);
+      update(false);
+    }
+    function showCity(c) {
+      city = c;
+      [].forEach.call(tabs.querySelectorAll("[data-city]"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-city") === c); });
+      [].forEach.call(list.children, function (r) { r.hidden = c !== "全部" && r.getAttribute("data-city") !== c; });
+      picked = picked.filter(shown);
+      var miss = P.list.filter(function (p, i) { return shown(i) && !p.ll; }).map(function (p) { return p.name; });
+      var note = document.querySelector(".pl-nomap");
+      note.hidden = !miss.length;
+      note.innerHTML = miss.length ? P.noMap + miss.join("、") : "";
+      update(true);
+    }
+    /* 第一次切到交通頁才載入 Leaflet 和它的樣式 */
+    function initMap() {
+      if (map || loading) { if (map) map.invalidateSize(); return; }
+      loading = true;
+      var css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "assets/leaflet/leaflet.css?" + T.ver;
+      document.head.appendChild(css);
+      var js = document.createElement("script");
+      js.src = "assets/leaflet/leaflet.js?" + T.ver;
+      js.onload = function () {
+        map = window.L.map(mapEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
+        window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' }).addTo(map);
+        layer = window.L.layerGroup().addTo(map);
+        map.setView([35.9, 136.9], 8);
+        update(true);
+      };
+      document.body.appendChild(js);
     }
     tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (b) showCity(b.getAttribute("data-city")); });
-    list.addEventListener("click", function (e) {
-      var b = e.target.closest(".pl-pick");
-      if (!b) return;
-      var i = +b.getAttribute("data-i"), k = picked.indexOf(i);
-      if (k >= 0) picked.splice(k, 1); else if (picked.length < 10) picked.push(i);
-      update();
-    });
-    sel.addEventListener("change", update);
-    here.addEventListener("change", update);
-    bar.querySelector(".clr").addEventListener("click", function () { picked = []; update(); });
-    /* 只在交通頁顯示排路線列：app.js 換頁時會改網址片段 */
-    function page() { document.body.setAttribute("data-page", (location.hash || "#overview").slice(1)); update(); }
+    list.addEventListener("click", function (e) { var b = e.target.closest(".pl-pick"); if (b) toggle(+b.getAttribute("data-i")); });
+    selBox.querySelector(".clr").addEventListener("click", function () { picked = []; update(false); });
+    function page() { if ((location.hash || "#overview").slice(1) === "journey") setTimeout(initMap, 60); }
     window.addEventListener("hashchange", page);
-    page();
     showCity(city);
+    page();
   })();
 
   /* ---------- 今天卡換日期：左右箭頭、日期選單、回今天 ---------- */

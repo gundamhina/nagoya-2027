@@ -1194,7 +1194,7 @@ body.is-cond .teambtn{padding:2px;}
 body.is-cond .teambtn:has(.kanji) .nm{display:none;}
 body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 
-/* ── 地點清單・排路線 ── */
+/* ── 地點地圖 ── */
 #v2-places{scroll-margin-top:110px;}
 .pl-city{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:14px;}
 .pl-city button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:4px 14px;cursor:pointer;-webkit-user-select:none;user-select:none;}
@@ -1212,24 +1212,6 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-pick .ty{grid-area:ty;justify-self:start;font-size:11px;padding:0 8px;border:2px solid var(--rule);border-radius:99px;color:var(--body);}
 .pl-pick .nt{grid-area:nt;font-size:12.5px;color:var(--muted);}
 .pl-go{flex:none;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--edge);border-radius:50%;font-size:14px;color:var(--ink);background:var(--card);}
-/* 排路線列：選了點才出現，固定在畫面底部 */
-.pl-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;}
-.pl-bar[hidden]{display:none;}
-.pl-bar-in{pointer-events:auto;max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 14px;
-  background:var(--paper);border:var(--line);border-radius:20px;box-shadow:0 4px 0 var(--edge);}
-.pl-bar .cnt{font-size:14px;}
-.pl-bar select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 10px;}
-.pl-bar .here{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--body);}
-.pl-bar .go{flex:1 0 100%;text-align:center;font-size:15px;color:var(--pastel-ink);background:var(--mustard);border:2.5px solid var(--edge);border-radius:99px;padding:8px 14px;}
-.pl-bar .clr{font:inherit;font-size:12.5px;color:var(--body);background:none;border:0;text-decoration:underline;cursor:pointer;}
-.pl-bar .tip{flex:1 0 100%;margin:0;font-size:12px;color:var(--salmon-ink);}
-.pl-bar .tip:empty{display:none;}
-@media(min-width:700px){.pl-bar .go{flex:0 0 auto;margin-left:auto;}}
-.pl-bar .go{order:5;}
-.pl-bar .tip{order:6;}
-/* 排路線列蓋在畫面底部時，頁面最下面多留空間，不會擋住最後幾個地點 */
-body:has(.pl-bar:not([hidden])){padding-bottom:200px;}
-
 /* ── 測試面板（連點頁尾版號五下）── */
 .foot .v{cursor:default;-webkit-user-select:none;user-select:none;}
 .dbg{position:fixed;left:10px;bottom:10px;z-index:40;max-width:min(92vw,320px);font-size:13px;}
@@ -1256,3 +1238,24 @@ body:has(.pl-bar:not([hidden])){padding-bottom:200px;}
 .hero-art.is-bad .ha-gloom{display:inline;}
 .hero-art.is-bad .ha-sky{fill:#cfd8de;}
 .hero-art.is-bad .ha-c1,.hero-art.is-bad .ha-c2{fill:#e6e9ec;}
+/* 地圖：粗框圓角；底圖調淡一點跟繪本風搭，深色模式反轉成暗色 */
+.pl-map{height:clamp(300px,52vh,460px);margin-top:12px;border:var(--line);border-radius:var(--r);overflow:hidden;background:var(--map-land);z-index:0;}
+.pl-map .leaflet-tile-pane{filter:saturate(.55) sepia(.12) brightness(1.03);}
+:root[data-theme="dark"] .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}}
+.pl-map .leaflet-control-attribution{font-size:10px;}
+.pl-map .leaflet-bar a{color:#3e3a39;}
+.pl-off{margin-top:6px;font-size:11.5px;}
+/* 地圖上的點 */
+.pm{display:grid;place-items:center;}
+.pm span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fffefb;border:2.5px solid #3e3a39;box-sizing:border-box;font:13px/1 var(--round);color:#3e3a39;}
+.pm.is-on span{background:#f6d27a;border-width:3px;}
+.pm-line{stroke:#b9503f;}
+.leaflet-tooltip{font-family:var(--round);font-size:12.5px;border:2px solid #3e3a39;border-radius:10px;box-shadow:none;}
+/* 已選的地點與導航連結 */
+.pl-sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px;padding:10px 14px;border:var(--line);border-radius:16px;background:var(--mustard-2);}
+.pl-sel[hidden]{display:none;}
+.pl-sel .cnt{flex:1 1 100%;font-size:14px;line-height:1.6;}
+.pl-sel .clr{font:inherit;font-size:13px;color:var(--body);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0;}
+.pl-sel .go{margin-left:auto;font-size:13.5px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:4px 14px;}
+.pl-nomap{margin-top:8px;}

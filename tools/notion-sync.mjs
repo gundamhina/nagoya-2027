@@ -81,9 +81,9 @@ export function build(t) {
       kind: line(r["類別"]) || "", when: line(r["日期"]) || "", title: line(r["項目"]), text: line(r["說明"]) || "", todo: line(r["待確認"]), who: list(r["組別"])
     })),
     reminders: t.todos.filter((r) => r["事項"]).sort(byOrder).map((r) => ({ text: line(r["事項"]), done: !!r["已完成"] })),
-    /* q 是丟進 Google 地圖網址的字，不跳脫（網站端會 encodeURIComponent），沒填就用名稱 */
+    /* q 是丟進 Google 地圖網址的字，不跳脫（網站端會 encodeURIComponent），沒填就用名稱；ll 是 [緯度, 經度]，沒有就是 null */
     places: (t.places || []).filter((r) => r["名稱"]).sort(byOrder).map((r) => ({
-      name: line(r["名稱"]), city: r["城市"] || "", type: r["類型"] || "", q: r["地圖搜尋"] || r["名稱"], note: line(r["備註"]) || ""
+      name: line(r["名稱"]), city: r["城市"] || "", type: r["類型"] || "", q: r["地圖搜尋"] || r["名稱"], note: line(r["備註"]) || "", ll: r.ll || null
     }))
   };
 }
@@ -93,13 +93,41 @@ export function format(data) {
     "window.TRIP_NOTION = " + JSON.stringify(data, null, 1) + ";\n";
 }
 
+/* 「座標」欄：「緯度,經度」轉成數字；沒填就用地圖搜尋的字問 OpenStreetMap 的 Nominatim。
+   查過的結果從上一份 notion-data.js 拿回來用（同一個搜尋字不再問第二次），Nominatim 規定一秒最多一次、要帶 User-Agent。 */
+function parseLL(s) {
+  const m = String(s || "").match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  return m ? [+m[1], +m[2]] : null;
+}
+async function locate(rows, old) {
+  const cache = {};
+  try {
+    const prev = JSON.parse(old.slice(old.indexOf("{"), old.lastIndexOf("}") + 1));
+    (prev.places || []).forEach((p) => { if (p.ll) cache[p.q] = p.ll; });
+  } catch (e) {}
+  for (const r of rows) {
+    const q = r["地圖搜尋"] || r["名稱"];
+    r.ll = parseLL(r["座標"]) || parseLL(q) || cache[q] || null;
+    if (r.ll || !q) continue;
+    await new Promise((ok) => setTimeout(ok, 1100));
+    try {
+      const u = "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=" + encodeURIComponent(q);
+      const res = await fetch(u, { headers: { "User-Agent": "nagoya-2027 trip site (https://github.com/gundamhina/nagoya-2027)", "Accept-Language": "ja" } });
+      const hit = res.ok ? (await res.json())[0] : null;
+      if (hit) r.ll = [+(+hit.lat).toFixed(5), +(+hit.lon).toFixed(5)];
+      console.log((hit ? "查到座標：" : "查不到座標：") + q);
+    } catch (e) { console.log("查座標失敗：" + q); }
+  }
+}
+
 async function main() {
   const token = process.env.NOTION_TOKEN;
   if (!token) { console.error("缺少 NOTION_TOKEN"); process.exit(1); }
   const t = {};
   for (const k in DB) t[k] = await query(DB[k], token);
-  const out = format(build(t));
   const old = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
+  await locate(t.places, old);
+  const out = format(build(t));
   if (out === old) { console.log("Notion 沒有變動"); return; }
   writeFileSync(OUT, out);
   console.log("已更新 assets/notion-data.js：" + t.days.length + " 天、" + t.plan.length + " 個時間軸項目、" + t.tickets.length + " 張門票、" + t.todos.length + " 件待確認、" + t.places.length + " 個地點");

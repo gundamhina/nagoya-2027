@@ -25,7 +25,7 @@ python tools/serve.py
 ## 一、每次改版必做五件事
 
 1. **先拉最新版**　`git pull --rebase`。這個 repo 有多方同時推送，直接推很容易撞號或被拒。
-2. **更新版本號**　以下必須一致：`index.html` 頁首的 `.ver`、頁尾的 `.foot .v`，以及 `assets/style.css?vX.Y`、`assets/trip-data.js?vX.Y`、`assets/render.js?vX.Y`、`assets/app.js?vX.Y`、`assets/alpine.min.js?vX.Y` 的快取參數，共七處。漏掉快取參數，團員的瀏覽器會繼續用舊內容或舊樣式。
+2. **更新版本號**　以下必須一致（另外 `assets/trip-data.js` 開頭的 `ver` 也要改，載入 Leaflet 用）：`index.html` 頁首的 `.ver`、頁尾的 `.foot .v`，以及 `assets/style.css?vX.Y`、`assets/trip-data.js?vX.Y`、`assets/render.js?vX.Y`、`assets/app.js?vX.Y`、`assets/alpine.min.js?vX.Y` 的快取參數，共七處。漏掉快取參數，團員的瀏覽器會繼續用舊內容或舊樣式。
 3. **更新 CHANGELOG.md**　最上方新增 `## vX.Y — YYYY-MM-DD`，條列這次改了什麼。
 4. **更新 README.md**　開頭那行「目前版本」同步。
 5. **打上 git tag**　`git tag -a vX.Y -m "簡述"`，推送時加 `--follow-tags`。
@@ -46,7 +46,7 @@ python tools/serve.py
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
 - 全站是單頁：`index.html` 一個外框，十個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`。
-- 外部服務只有兩個：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）。其他地方不引入外部服務。
+- 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；OpenStreetMap 提供交通頁地點地圖的底圖（要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）只在 Notion 同步時用來補座標，網站本身不呼叫。其他地方不引入外部服務。
 - 純靜態，不引入 npm、建置工具或外部圖片服務。Notion 同步只用 Node 內建的 fetch，在 GitHub Actions 上跑，網站本身仍是靜態檔案。
 - 繁體中文，金額以新台幣為單位並加千分位。
 - 分組名稱固定為【春】悠旅、【鄉】小聚、【祈】相逢。改名改 `assets/trip-data.js` 的 `groups`，不使用舊名稱與內部代號。
@@ -60,6 +60,7 @@ python tools/serve.py
 | `assets/render.js` | 樣板：依 `data-v2` 佔位產生內容，加上倒數與打包清單 |
 | `assets/app.js` | 互動層：分頁切換、頁首壓縮、區塊漸入（Alpine 元件） |
 | `assets/alpine.min.js` | Alpine.js 3，內嵌 |
+| `assets/leaflet/` | Leaflet 1.9.4（地點地圖，BSD-2，授權檔在同一個資料夾），第一次切到交通頁才由 `render.js` 載入，網址帶 `trip-data.js` 的 `ver` 當快取參數 |
 | `assets/style.css` | 全站樣式。v3 起是日系繪本風：扁平粗線插畫、和紙白底、3px 墨灰粗框圓角卡片、膠囊按鈕、粉圓體（Huninn）；色票在檔案最上面。檔案前半是版面結構，後半「繪本風外觀」蓋上外框、底色、字體 |
 | `assets/hero-art.svg` | 首頁封面插畫（合掌村、名古屋城、樂高積木、新幹線）；標題、標籤、倒數在 HTML，內容在 `trip-data.js` 的 `overview.hero` |
 | `assets/cover-2027-wide.webp`、`assets/route-2027.png` | v2 的膠彩封面與動線圖，v3 起頁面不再使用。交通頁的動線圖改由 `render.js` 的 `route-art` 畫 |
