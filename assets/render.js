@@ -21,9 +21,12 @@
     return '<div class="sec"' + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
       (n ? '<span class="sec-n">' + n + "</span>" : "") + '<span class="bar"></span></div>';
   }
+  /* 選了組別時，自己那組的卡片加底色和「你們這組」 */
+  function mineCls(g) { return T.team === g.id ? " is-mine" : T.team ? " is-off" : ""; }
+  function mineTag(g) { return T.team === g.id ? '<span class="minetag">' + T.itinerary.team.mine + "</span>" : ""; }
   function groupsHtml(style) {
     return '<div class="groups"' + (style ? ' style="' + style + '"' : "") + ">" + each(T.groups, function (g) {
-      return '<div class="group"><span class="kanji g-' + g.id + '">' + g.tag + '</span><div class="body"><span class="nm">' + g.name +
+      return '<div class="group' + mineCls(g) + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><div class="body"><span class="nm">' + g.name + mineTag(g) +
         '</span><span class="ct">' + g.count + '</span><span class="rg">' + g.range + "</span></div></div>";
     }) + "</div>";
   }
@@ -222,7 +225,7 @@
     oasis: '<ellipse class="ic cm-f-water" cy="-5" rx="14" ry="4.5"/><path class="ic" d="M-7 -1 L-9 13 M7 -1 L9 13 M-12 13 H12"/>',
     train: '<path class="ic cm-f-paper" d="M-16 7 H9 Q18 7 17 1 Q13 -7 -16 -7 Z"/><path class="ic" d="M-12 -3 H8"/><path class="ic cm-f-water" d="M9 -5 Q14 -3 15 0 H9 Z"/><path class="ic" d="M-18 12 H18"/><circle class="cm-ink" cx="-10" cy="9" r="1.8"/><circle class="cm-ink" cx="4" cy="9" r="1.8"/>'
   };
-  /* 航班卡片：每組一列，去程粉紅、回程水色。首頁與交通頁共用。
+  /* 航班卡片：每組一段、可以收折，去程粉紅、回程水色。首頁與交通頁共用。
      飛行時間用起降的當地時間算：日本比台灣快 1 小時，去程扣 1 小時、回程加 1 小時 */
   function flightCards() {
     function mins(x) { var p = x.split(":"); return +p[0] * 60 + +p[1]; }
@@ -235,13 +238,16 @@
       return '<span class="c' + (right ? " r" : "") + '"><span class="tm">' + a[2] + '</span><span class="ap"><b>' + a[1] + "</b> " + a[0] + "</span></span>";
     }
     var plane = '<svg class="tic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13.5 20 6.5c1.2-.4 2 .8 1 1.7L7.5 17.5 3 13.5zM9 11 6 5.5 8.5 5l5 4.5M11 15l-1 5 2-.5 3-6"/></svg>';
-    return '<div class="fgroups">' + each(T.groups, function (g) {
-      return '<div class="fgroup"><div class="flight-h"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="ct">' + g.people + '</span></div><div class="fpair">' +
+    var gs = T.groups.slice().sort(function (a, b) { return (b.id === T.team) - (a.id === T.team); });
+    return '<div class="fgroups">' + each(gs, function (g) {
+      /* 每組可以收折（details）。選了家庭時，別組預設收起來、標題變淡；沒選就全部展開 */
+      var off = T.team && T.team !== g.id;
+      return '<details class="fgroup' + (off ? " is-off" : "") + '"' + (off ? "" : " open") + '><summary class="flight-h"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="ct">' + g.people + "</span>" + mineTag(g) + '</summary><div class="fpair">' +
         each(T.transport.flights[g.id], function (f) {
           return '<div class="fcard ' + (f.dir === "去程" ? "fc-out" : "fc-back") + '"><div class="fc-h"><span class="fc-dir">' + plane + f.dir + '</span><span class="fc-date">' + f.date + "</span></div>" +
             '<div class="fc-t">' + end(f.from) + '<span class="mid">' + plane + "<span>" + dur(f) + "</span></span>" + end(f.to, true) + "</div>" +
             '<span class="fc-n">' + (f.v2label || f.label) + (f.note ? "，" + f.note : "") + "</span></div>";
-        }) + "</div></div>";
+        }) + "</div></details>";
     }) + "</div>";
   }
 
@@ -257,12 +263,49 @@
     var q = /[?&]today=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
     return q ? new Date(+q[1], q[2] - 1, +q[3], 12) : new Date();
   })();
+  /* 用哪一家的角度看：people.families 的其中一家，或沒選（null，看全部）。記在這支手機上。
+     選了家庭就知道組別（T.team）和坐哪台車。換的時候整頁重新載入，樣板照新的選擇重畫，不另外寫一套即時切換。 */
+  var FAM_KEY = "nagoya2027.family", famSaved = null;
+  try { famSaved = localStorage.getItem(FAM_KEY); } catch (e) {}
+  var FAM = T.people.families.filter(function (f) { return f.id === famSaved; })[0] || null;
+  T.team = FAM ? FAM.group : null;
+  var ME = T.team ? group(T.team) : null;
+  function famName(f) { return f.adults + (f.kids ? "、" + f.kids : ""); }
+  function myFam(f) { return FAM && FAM.id === f.id; }
+  /* 這一組在行程裡的第幾天到第幾天（groups 的 period，例如 3/14–3/23）；沒選組就是整趟 */
+  var span = (function () {
+    var d = T.itinerary.days, p = ME ? ME.period.split("–") : [d[0].date, d[d.length - 1].date], a = 0, b = d.length - 1;
+    d.forEach(function (x, i) { if (x.date === p[0]) a = i; if (x.date === p[1]) b = i; });
+    return [a, b];
+  })();
+  function mineDay(i) { return i >= span[0] && i <= span[1]; }
+  function mineItem(p, d) { return !ME || (p.who || d.crew).indexOf(T.team) >= 0; }
+  /* 第幾天：選了組別就從那一組的第一天算起，不在那一組行程裡的日子沒有編號 */
+  function dayNo(i) { return mineDay(i) ? i - span[0] + 1 : 0; }
+
+  /* 選了家庭之後，跟自己這組無關的內容要變淡、收起來。判斷方式兩種：
+     地點（groups 的 places：這一組會到哪些地方）、組別（資料上的 who：哪幾組的事）。沒標的就是大家都有關。 */
+  function myPlace(p) { return !ME || !p || ME.places.indexOf(p) >= 0; }
+  function myWho(w) { return !ME || !w || w.indexOf(T.team) >= 0; }
+  function offCls(mine) { return mine ? "" : " is-off"; }
+  /* 清單：自己這組的照常列，別組的收進一個預設收起來的區塊（open、close 是包住每一段的外框） */
+  function fold(list, mine, row, open, close) {
+    if (!ME) return open + each(list, row) + close;
+    var a = list.filter(mine), b = list.filter(function (x) { return !mine(x); });
+    return (a.length ? open + each(a, row) + close : "") +
+      (b.length ? '<details class="fold"><summary>' + T.itinerary.team.others + "（" + b.length + "）</summary>" + open + each(b, row) + close + "</details>" : "");
+  }
+  /* 一整段（例如金澤住宿）：不是自己這組會到的地方就整段收起來 */
+  function foldSec(place, label, html) {
+    return myPlace(place) ? html : '<details class="fold"><summary>' + label + "（" + T.itinerary.team.others + "）</summary>" + html + "</details>";
+  }
+
   /* 旅途中的今天：對到行程的哪一天，寫進 T.today 給 app.js 自動跳過去 */
   (function () {
     var y = +T.start.slice(0, 4);
     if (NOW.getFullYear() !== y) return;
     var key = (NOW.getMonth() + 1) + "/" + NOW.getDate();
-    T.itinerary.days.forEach(function (d, i) { if (d.date === key) T.today = { date: d.date, wd: d.wd, title: d.title, n: i + 1, id: "v2-day-" + d.date.replace("/", "-") }; });
+    T.itinerary.days.forEach(function (d, i) { if (d.date === key) T.today = { date: d.date, wd: d.wd, title: d.title, n: dayNo(i), id: "v2-day-" + d.date.replace("/", "-") }; });
   })();
 
   var views = {
@@ -271,16 +314,26 @@
     today: function () {
       var t = T.today;
       if (!t) return "";
-      return '<a class="today" href="#itinerary" data-jump="' + t.id + '"><span class="k">今天 · ' + t.n + '日目</span><span class="t">' + t.date + "（" + t.wd + "）" + t.title +
+      return '<a class="today" href="#itinerary" data-jump="' + t.id + '"><span class="k">今天' + (t.n ? " · " + t.n + "日目" : "") + '</span><span class="t">' + t.date + "（" + t.wd + "）" + t.title +
         '</span><span class="ar">打開今天的行程</span></a>';
     },
     "hero-tags": function () {
-      return '<div class="tags">' + each(T.overview.hero.tags || [], function (t) { return '<span class="tag tag-' + t.c + '">' + t.t + "</span>"; }) + "</div>";
+      var n = span[1] - span[0] + 1;
+      var tags = ME ? [{ t: ME.label, c: "salmon" }, { t: ME.count, c: "green" }, { t: n + " 天 " + (n - 1) + " 夜", c: "sky" }] : T.overview.hero.tags || [];
+      return '<div class="tags">' + each(tags, function (t) { return '<span class="tag tag-' + t.c + '">' + t.t + "</span>"; }) + "</div>";
     },
     flights: function () { return sec("航班資訊") + flightCards() + '<p class="fine">' + T.transport.flightTimeNote + "</p>"; },
-    "hero-countnote": function () { return (T.overview.hero.countFrom || {}).note || ""; },
+    "hero-countnote": function () {
+      if (!ME) return (T.overview.hero.countFrom || {}).note || "";
+      var f = T.transport.flights[T.team][0];
+      return "距離 " + f.date + " " + ME.name + " " + f.from[2] + " " + f.from[0] + "起飛";
+    },
     "hero-title": function () { return T.overview.hero.title; },
-    "hero-dates": function () { return T.overview.hero.dates; },
+    "hero-dates": function () {
+      if (!ME) return T.overview.hero.dates;
+      function f(d) { var p = d.date.split("/"); return (p[0] < 10 ? "0" : "") + p[0] + "." + (p[1] < 10 ? "0" : "") + p[1] + "（" + d.wd + "）"; }
+      return T.start.slice(0, 4) + "." + f(T.itinerary.days[span[0]]) + " — " + f(T.itinerary.days[span[1]]);
+    },
     "hero-tagline": function () { return T.overview.hero.line; },
     "people-lead": function () { return T.people.lead; },
     "journey-lead": function () { return T.transport.lead; },
@@ -300,13 +353,13 @@
 
     route: function () {
       return each(T.overview.route, function (r, i) {
-        return '<div class="route-row"><span class="no">0' + (i + 1) + '</span><span class="pl">' + r.place + '</span><span class="wh">' + r.when + "</span></div>";
+        return '<div class="route-row' + offCls(myPlace(r.place)) + '"><span class="no">0' + (i + 1) + '</span><span class="pl">' + r.place + '</span><span class="wh">' + r.when + "</span></div>";
       });
     },
 
     overview: function () {
       return '<div class="stats">' + each(T.overview.stats, function (s) {
-        return '<div class="stat"><span class="k">' + s.k + '</span><span class="v">' + s.v + '</span><span class="n">' + s.n + "</span></div>";
+        return '<div class="stat' + offCls(myPlace(s.place)) + '"><span class="k">' + s.k + '</span><span class="v">' + s.v + '</span><span class="n">' + s.n + "</span></div>";
       }) + '</div><div class="sec"><span class="sec-n">三組旅伴</span><span class="bar"></span></div>' + groupsHtml();
     },
 
@@ -315,12 +368,14 @@
       return groupsHtml("margin-top:0") + sec("旅伴名單") + '<div class="ledger" id="v2-people-list">' +
         '<div class="row row-people row-head"><span class="cell-w">家庭</span><span class="cell-w">大人</span><span class="cell-w">小孩</span><span class="cell-w">人數</span><span class="cell-w g-col">同行組別</span></div>' +
         each(p.families, function (f, i) {
-        return '<div class="row row-people"><span class="no-m">' + (i + 1) + '</span><span class="cell">' + f.adults + '</span><span class="cell-s">' +
+        return '<div class="row row-people' + (myFam(f) ? " is-mine" : "") + offCls(!T.team || f.group === T.team) + '"><span class="no-m">' + (i + 1) + '</span><span class="cell">' + f.adults +
+          (myFam(f) ? '<span class="minetag">' + T.itinerary.team.myFam + "</span>" : "") + '</span><span class="cell-s">' +
           (f.kids || "—") + '</span><span class="num">' + f.n + '</span><span class="cell-s g-col">' + group(f.group).label + "</span></div>";
       }) + '</div><div class="prose plain" style="margin-top:clamp(28px,3.4vw,40px)"><div class="blk"><h3>在哪裡一起旅行？</h3><p>' + p.together + "</p></div></div>" +
         sec(p.carsTitle, p.carsCount).replace('<div class="sec"', '<div class="sec" id="v2-cars"') +
         '<div class="groups" style="margin-top:clamp(20px,2.4vw,28px);grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">' + each(p.cars, function (c) {
-          return '<div class="group"><div class="body"><span class="k lab">' + c.title + '</span><span class="nm" style="font-size:19px;line-height:1.8">' + c.lines.join("<br>") + "</span></div></div>";
+          var mine = FAM && (c.families || []).indexOf(FAM.id) >= 0;
+          return '<div class="group' + (mine ? " is-mine" : FAM ? " is-off" : "") + '"><div class="body"><span class="k lab">' + c.title + (mine ? '<span class="minetag">' + T.itinerary.team.myCar + "</span>" : "") + '</span><span class="nm" style="font-size:19px;line-height:1.8">' + c.lines.join("<br>") + "</span></div></div>";
         }) + '</div><p class="note">' + p.carsNote + "</p>";
     },
 
@@ -331,7 +386,7 @@
           '</span><span class="tm"><span>' + f.from[2] + '</span><span>→ ' + f.to[2] + "</span></span>" + (f.note ? '<span class="nt">' + f.note + "</span>" : "") + "</div>";
       }
       var rows = each(T.groups, function (g) {
-        return '<tr><th scope="row"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="rg">' + g.period + "<br>" + g.count + "</span></th>" +
+        return '<tr' + (T.team && T.team !== g.id ? ' class="is-off"' : "") + '><th scope="row"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="rg">' + g.period + "<br>" + g.count + "</span></th>" +
           each(t.timeline[g.id], function (c) {
             var span = c.span > 1 ? ' colspan="' + c.span + '"' : "";
             if (c.kind === "empty") return "<td" + span + ' class="tl-empty" aria-label="非旅行區間"></td>';
@@ -353,12 +408,12 @@
     journey: function () {
       var t = T.transport;
       return sec("航班") + flightCards() + '<p class="fine">' + t.flightTimeNote + "</p>" +
-        sec("地面交通") + '<div class="ledger">' + each(t.ground, todoRow) + "</div>" +
-        sec(t.mapsTitle) + '<div class="maps">' + each(t.maps, function (m) {
+        sec("地面交通") + fold(t.ground, function (g) { return myWho(g.who); }, todoRow, '<div class="ledger">', "</div>") +
+        sec(t.mapsTitle) + fold(t.maps, function (m) { return myPlace(m.place); }, function (m) {
           return '<figure class="map-fig"><a href="' + attr(m.src) + '" target="_blank" rel="noopener noreferrer">' +
             '<img src="' + attr(m.src) + '" alt="' + attr(m.file) + '路線圖" loading="lazy" decoding="async"></a>' +
             '<figcaption><span class="mf-t">' + m.file + '</span><span class="mf-n">' + m.note + "</span></figcaption></figure>";
-        }) + '</div><p class="fine">' + t.mapsNote + "</p>";
+        }, '<div class="maps">', "</div>") + '<p class="fine">' + t.mapsNote + "</p>";
     },
 
     stay: function () {
@@ -377,16 +432,16 @@
       }
       return '<div class="hub"><div class="l"><span class="t">' + s.notion.title + '</span><span class="n">' + s.notion.text + '</span></div><a class="cta" href="' +
         attr(s.notion.href) + '"' + ext + ">" + s.notion.cta + "</a></div>" +
-        sec(k.place, dash(k.period)) + '<div class="prose">' +
+        foldSec(k.place, k.place + "住宿", sec(k.place, dash(k.period)) + '<div class="prose">' +
         (k.house ? '<a class="linkline" href="' + attr(k.house.href) + '"' + ext + ">" + k.house.text + "</a>" : "") + taxiBtn("kanazawa") + each(k.blocks, function (b) { return '<div class="blk"><h3>' + b.title + "</h3>" + b.html + "</div>"; }) + "</div>" +
         nearby(k) +
         '<div class="ledger thin" style="margin-top:clamp(28px,3.4vw,40px)">' +
         '<div class="row row-stay row-head"><span class="cell-w">家庭／旅伴</span><span class="cell-w">人數</span><span class="cell-w">入住日期</span></div>' +
         each(T.people.families, function (f) {
-          return '<div class="row row-stay"><span class="cell">' + f.adults + (f.kids ? "、" + f.kids : "") + '</span><span class="num">' + f.n + '</span><span class="cell-s' +
+          return '<div class="row row-stay' + (myFam(f) ? " is-mine" : "") + offCls(!T.team || f.group === T.team) + '"><span class="cell">' + famName(f) + '</span><span class="num">' + f.n + '</span><span class="cell-s' +
             (f.pending ? " warnc" : "") + '">' + f.kanazawa + "</span></div>";
-        }) + "</div>" +
-        sec(n.place, dash(n.period)) + '<div class="prose">' + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + taxiBtn("nagoya") + '<div class="blk">' +
+        }) + "</div>") +
+        foldSec(n.place, n.place + "住宿", sec(n.place, dash(n.period)) + '<div class="prose">' + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + taxiBtn("nagoya") + '<div class="blk">' +
         each(n.paragraphs, function (x) { return "<p>" + x + "</p>"; }) + "</div></div>" +
         nearby(n) +
         /* 備案住宿，標題連到房源頁 */
@@ -398,27 +453,28 @@
         '<div class="row row-room row-head"><span class="cell-w">臥室</span><span class="cell-w">床位</span><span class="cell-w">入住分配</span></div>' +
         each(n.rooms, function (r, i) {
           return '<div class="row row-room"><span class="no-m">' + (i + 1) + '</span><span class="cell">' + r[0] + '</span><span class="cell-s">' + r[1] + "</span></div>";
-        }) + "</div>" : "") +
-        '<div class="prose plain" style="margin-top:clamp(40px,5vw,64px)"><div class="blk"><h3>' + v.title + "</h3><p>" + v.ja + "<br>" + v.en + "</p></div>" +
+        }) + "</div>" : "")) +
+        /* Visit Japan Web 要填的是名古屋的住址，不到名古屋的那一組收起來 */
+        foldSec(n.place, v.title, '<div class="prose plain" style="margin-top:clamp(40px,5vw,64px)"><div class="blk"><h3>' + v.title + "</h3><p>" + v.ja + "<br>" + v.en + "</p></div>" +
         '<div class="ledger thin" style="margin-top:0">' + each(v.fields, function (f) {
           return '<div class="row row-vjw"><span class="cell-w">' + f[0] + '</span><span class="cell-b">' + f[1] + "</span></div>";
         }) + '</div><p class="fine" style="margin-top:0">' + v.note + '</p><div class="links">' +
-        each(v.links, function (l) { return '<a href="' + attr(l.href) + '"' + ext + ">" + l.text + "</a>"; }) + "</div></div>" +
+        each(v.links, function (l) { return '<a href="' + attr(l.href) + '"' + ext + ">" + l.text + "</a>"; }) + "</div></div>") +
         '<div class="note" style="margin-top:clamp(36px,4.6vw,58px)"><h3>' + s.checklist.title + "</h3>" + s.checklist.text + "</div>";
     },
 
     itinerary: function () {
       var it = T.itinerary;
-      /* 上面一排日期按鈕，一次只顯示一天。預設是今天（旅途中）或第一天 */
-      var first = T.today ? T.today.date : it.days[0].date;
+      /* 上面一排日期按鈕，一次只顯示一天。預設是今天（旅途中），否則是這一組的第一天 */
+      var first = T.today ? T.today.date : it.days[span[0]].date;
       var picker = '<div class="daypick" id="daypick" role="tablist" aria-label="選日期">' + each(it.days, function (d, i) {
-        return '<button type="button" class="dchip' + (T.today && T.today.date === d.date ? " is-today" : "") + '" role="tab" aria-selected="' + (d.date === first) + '" data-pick="v2-day-' + d.date.replace("/", "-") + '">' +
-          '<span class="w">' + d.wd + '</span><span class="d">' + d.date.split("/")[1] + '</span><span class="n">' + (i + 1) + "日目</span></button>";
+        return '<button type="button" class="dchip' + (T.today && T.today.date === d.date ? " is-today" : "") + (mineDay(i) ? "" : " is-off") + '" role="tab" aria-selected="' + (d.date === first) + '" data-pick="v2-day-' + d.date.replace("/", "-") + '">' +
+          '<span class="w">' + d.wd + '</span><span class="d">' + d.date.split("/")[1] + '</span><span class="n">' + (dayNo(i) ? dayNo(i) + "日目" : "—") + "</span></button>";
       }) + "</div>";
       function plan(d) {
         if (!d.plan) return "";
         return '<ol class="plan">' + each(d.plan, function (p) {
-          return '<li' + (p.t ? "" : ' class="no-t"') + ">" + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text +
+          return '<li class="' + (p.t ? "" : "no-t") + (mineItem(p, d) ? "" : " is-off") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text +
             (p.way || p.must ? '<span class="ptags">' + (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span>" : "") + "</span></li>";
         }) + "</ol>";
       }
@@ -429,18 +485,19 @@
         if (d.pending) chips.push(group(d.pending).tag + " 住宿未定");
         return '<div class="day' + (d.date === first ? " is-on" : "") + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">' + (i + 1) + "日目</span></div>" +
           '<div class="body"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + '</span><span class="crew">' +
-          each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" + plan(d) + flatten(d.detail) +
+          each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" +
+          (mineDay(i) ? "" : '<span class="offnote">' + it.team.off + "</span>") + plan(d) + flatten(d.detail) +
           '<div class="day-f"><span>當晚：' + d.night + "</span>" + each(chips, function (c) { return '<span class="warnc">' + c + "</span>"; }) + "</div></div>" +
           (d.map ? '<div class="day-map" id="v2-map-' + d.map + '">' + cityMap(it.walkMaps.filter(function (w) { return w.id === d.map; })[0]) + "</div>" : "") + "</div>";
       });
       function crew(ids) { return '<span class="crew">' + each(ids, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span>"; }
       var periods = '<div class="groups" style="margin-top:0">' + each(T.groups, function (g) {
-        return '<div class="group"><span class="kanji g-' + g.id + '">' + g.tag + '</span><div class="body"><span class="nm">' + g.name + '</span><span class="ct">' + g.period +
+        return '<div class="group' + mineCls(g) + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><div class="body"><span class="nm">' + g.name + mineTag(g) + '</span><span class="ct">' + g.period +
           '</span><span class="rg">' + g.brief + "</span></div></div>";
       }) + "</div>";
       var summary = sec("行程總表") + '<p class="fine tl-intro">' + it.tableHint + "</p>" +
-        '<div class="ledger">' + each(it.days, function (d) {
-          return '<div class="row row-sum' + (T.today && T.today.date === d.date ? " is-today" : "") + '"><a class="sum-d" href="#itinerary" data-day="' + d.date + '"><span class="d">' + d.date + '</span><span class="w">' + d.wd + " ↓</span></a>" +
+        '<div class="ledger">' + each(it.days, function (d, i) {
+          return '<div class="row row-sum' + (T.today && T.today.date === d.date ? " is-today" : "") + (mineDay(i) ? "" : " is-off") + '"><a class="sum-d" href="#itinerary" data-day="' + d.date + '"><span class="d">' + d.date + '</span><span class="w">' + d.wd + " ↓</span></a>" +
             '<div class="sum-p"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + "</span>" + crew(d.crew) +
             (d.map ? '<a class="mapchip" href="#itinerary" data-jump="v2-map-' + d.map + '">地圖 ↓</a>' : "") + "</div>" +
             (d.note ? '<span class="cell-s warnc">' + d.note + "</span>" : "") + "</div>" +
@@ -450,7 +507,7 @@
       return periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
         '</p><a href="#people" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
-        sec(it.ticketsTitle) + '<div class="ledger">' + each(it.tickets, todoRow) + "</div>" +
+        sec(it.ticketsTitle) + fold(it.tickets, function (t) { return myWho(t.who); }, todoRow, '<div class="ledger">', "</div>") +
         sec(it.remindersTitle, '<span id="td-count"></span>') + '<div class="pack" id="todos"></div>' +
         (it.stamps ? sec(it.stampsTitle, '<span id="st-count"></span>') + '<div class="stamps" id="stamps"></div><p class="fine">' + it.stampsNote + "</p>" : "");
     },
@@ -485,16 +542,16 @@
       /* 走路逛街的街道地圖放在行程頁當天，這裡列入口 */
       var walks = each(T.itinerary.walkMaps, function (w) {
         var day = T.itinerary.days.filter(function (d) { return d.map === w.id; })[0];
-        return '<a class="linkline" href="#itinerary" data-jump="v2-map-' + w.id + '">' + (day ? day.date + " " : "") + w.heading + "</a>";
+        return '<a class="linkline' + offCls(!day || mineDay(T.itinerary.days.indexOf(day))) + '" href="#itinerary" data-jump="v2-map-' + w.id + '">' + (day ? day.date + " " : "") + w.heading + "</a>";
       });
-      return sec(t.cityMapsTitle, "", "margin-top:clamp(30px,4vw,48px)") + '<div class="citymaps">' + each(t.cityMaps, cityMap) + '</div><p class="fine">' + t.cityMapsNote + "</p>" +
+      return sec(t.cityMapsTitle, "", "margin-top:clamp(30px,4vw,48px)") + fold(t.cityMaps, function (m) { return myPlace(m.title); }, cityMap, '<div class="citymaps">', "</div>") + '<p class="fine">' + t.cityMapsNote + "</p>" +
         (walks ? '<div class="walklinks"><span class="k">走路逛街的街道地圖在行程頁當天</span>' + walks + "</div>" : "");
     },
     "food-lead": function () { return T.food.lead; },
     food: function () {
       var f = T.food;
-      return sec(f.dishesTitle, "", "margin-top:0") + '<div class="ledger">' + each(f.dishes, todoRow) + "</div>" +
-        sec(f.bookingsTitle) + '<div class="ledger">' + each(f.bookings, todoRow) + '</div><p class="fine">' + f.bookingsNote + "</p>" +
+      return sec(f.dishesTitle, "", "margin-top:0") + fold(f.dishes, function (d) { return myPlace(d.kind); }, todoRow, '<div class="ledger">', "</div>") +
+        sec(f.bookingsTitle) + fold(f.bookings, function (b) { return myWho(b.who); }, todoRow, '<div class="ledger">', "</div>") + '<p class="fine">' + f.bookingsNote + "</p>" +
         sec(f.comboTitle) + '<p class="lead">' + f.comboLead + '</p>' +
         '<div class="maps combo-wrap"><figure class="map-fig"><a href="' + attr(f.comboImg) + '" target="_blank" rel="noopener noreferrer">' +
         '<img src="' + attr(f.comboImg) + '" alt="LAWSON 超商組合 TOP20" loading="lazy" decoding="async"></a>' +
@@ -513,15 +570,15 @@
           title: '<a href="tel:' + attr(c.tel.replace(/[^0-9+#]/g, "").replace("#", "%23")) + '">' + c.title + "</a>" });
       });
       return sec(e.callsTitle, "", "margin-top:0") + '<div class="ledger">' + calls + "</div>" +
-        sec(e.addressTitle) + '<div class="ledger">' + each(e.addresses, function (a) {
+        sec(e.addressTitle) + fold(e.addresses, function (a) { return myPlace(a.place.split(" · ")[0]); }, function (a) {
           var p = a.place.split(" · ");
           var t = a.ja + (a.name ? "（" + a.name + "）" : "");
           if (a.stay) t = '<button type="button" class="big-addr"' + big(a.ja, e.taxi.pre, a.name) + ">" + t + '<span class="hint">' + e.taxi.hint + " ⤢</span></button>";
           return todoRow({ kind: p[0], when: p[1] || "", title: t, text: "" });
-        }) + "</div>" +
-        (e.clinics ? sec(e.clinicsTitle) + '<div class="ledger">' + each(e.clinics, function (c) {
+        }, '<div class="ledger">', "</div>") +
+        (e.clinics ? foldSec("名古屋", e.clinicsTitle, sec(e.clinicsTitle) + '<div class="ledger">' + each(e.clinics, function (c) {
           return todoRow({ kind: c.kind, when: c.when, text: c.text, title: '<a href="' + attr(c.href) + '" target="_blank" rel="noopener noreferrer">' + c.title + " ↗</a>" });
-        }) + '</div><p class="fine">' + (e.clinicsNote || "") + "</p>" : "") +
+        }) + '</div><p class="fine">' + (e.clinicsNote || "") + "</p>") : "") +
         sec(e.passportTitle) + '<div class="ledger">' + each(e.passport, function (x, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
@@ -563,12 +620,12 @@
 
     weather: function () {
       var p = T.prep;
-      return '<div class="sec" style="margin-top:0"><span class="sec-t">三月氣溫</span><span class="sec-s">' + p.source + '</span><span class="bar"></span></div><div class="wx">' +
-        each(p.weather, function (w) {
+      return '<div class="sec" style="margin-top:0"><span class="sec-t">三月氣溫</span><span class="sec-s">' + p.source + '</span><span class="bar"></span></div>' +
+        fold(p.weather, function (w) { return myPlace(w.place); }, function (w) {
           return '<div class="wx-c"><div class="wx-h"><span class="pl">' + w.place + '</span><span class="tg">' + w.tag + '</span></div><div class="wx-t"><span class="c"><span class="hi">' +
             w.hi + '</span><span class="k">日最高</span></span><span class="c"><span class="lo">' + w.lo + '</span><span class="k">日最低</span></span></div><span class="n">' + w.note + "</span>" +
             (w.fc ? '<a class="wx-fc" href="' + attr(w.fc) + '" target="_blank" rel="noopener noreferrer">氣象廳預報 ↗</a>' : "") + "</div>";
-        }) + "</div>" + (p.forecastNote ? '<p class="fine">' + p.forecastNote + "</p>" : "") +
+        }, '<div class="wx">', "</div>") + (p.forecastNote ? '<p class="fine">' + p.forecastNote + "</p>" : "") +
         '<div class="note" style="margin-top:clamp(28px,3.4vw,42px)"><h3>' + p.clothingTitle + "</h3>" + p.clothing + "</div>";
     }
   };
@@ -596,9 +653,11 @@
     if (d) a.insertAdjacentHTML("afterbegin", '<svg class="tic" viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>");
   });
 
-  /* ---------- 倒數：天、時、分、秒，算到第一班飛機起飛（overview.hero.countFrom） ---------- */
-  var s = T.start.split("-"), cf = T.overview.hero.countFrom || { time: "00:00" }, hm = cf.time.split(":");
-  var target = new Date(+s[0], s[1] - 1, +s[2], +hm[0], +hm[1]);
+  /* ---------- 倒數：天、時、分、秒，算到第一班飛機起飛 ----------
+     沒選組：整趟的第一班（overview.hero.countFrom）。選了組：那一組去程的起飛時間，出發後的「第幾天」也從那一組的第一天算 */
+  var yr = +T.start.slice(0, 4), d0 = T.itinerary.days[span[0]].date.split("/"), tripLen = span[1] - span[0] + 1;
+  var hm = (ME ? T.transport.flights[T.team][0].from[2] : (T.overview.hero.countFrom || { time: "00:00" }).time).split(":");
+  var target = new Date(yr, d0[0] - 1, +d0[1], +hm[0], +hm[1]);
   /* 網址用 ?today= 模擬時，從那天中午開始往後走 */
   var loaded = Date.now();
   function nowMs() { return NOW.getTime() + (Date.now() - loaded); }
@@ -611,9 +670,9 @@
     u.textContent = "天";
   } else {
     /* 出發後：旅程第幾天，用今天零點算 */
-    var diff = Math.round((new Date(+s[0], s[1] - 1, +s[2]) - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / 864e5);
-    days = diff > -11 ? 1 - diff : 0;
-    u.textContent = diff > -11 ? "旅程第幾天" : "旅程已結束";
+    var diff = Math.round((new Date(yr, d0[0] - 1, +d0[1]) - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / 864e5);
+    days = diff > -tripLen ? 1 - diff : 0;
+    u.textContent = diff > -tripLen ? "旅程第幾天" : "旅程已結束";
     cd.classList.add("is-trip");
   }
   /* 最終值另外記在 data-final：頁首壓縮列的倒數在 Alpine 初始化時讀一次，不能讀到跑動中的數字 */
@@ -664,7 +723,8 @@
     var art = document.querySelector(".hero-art"), chip = document.getElementById("wx-now"), cfg = T.overview.hero.weather;
     if (!art || !chip || !cfg) return;
     var ymd = NOW.getFullYear() + "-" + pad(NOW.getMonth() + 1) + "-" + pad(NOW.getDate());
-    var place = cfg.places.filter(function (p) { return !p.from || p.from <= ymd; }).pop();
+    var fixed = cfg.team && cfg.team[T.team];
+    var place = cfg.places.filter(function (p) { return fixed ? p.name === fixed : !p.from || p.from <= ymd; }).pop();
     /* WMO 天氣代碼 */
     function label(c) {
       if (c === 0) return "晴";
@@ -743,6 +803,31 @@
 
   paint();
 
+  /* ---------- 選家庭：第一次進站跳出來問；頁首的按鈕可以再叫出來。選了就記下來、重新載入 ---------- */
+  (function () {
+    var btn = document.getElementById("teambtn"), c = T.itinerary.team;
+    if (!btn) return;
+    btn.innerHTML = FAM ? '<span class="kanji g-' + ME.id + '">' + ME.tag + "</span>" + FAM.adults : c.allShort;
+    var dlg = document.createElement("dialog");
+    dlg.className = "teampick";
+    dlg.innerHTML = '<div class="tp-in"><h2>' + c.title + "</h2><p>" + c.text + "</p>" + each(T.people.families, function (f) {
+      var g = group(f.group);
+      return '<button type="button" class="tp-b' + (myFam(f) ? " is-mine" : "") + '" data-fam="' + f.id + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + famName(f) +
+        '</span><span class="ct">' + g.label + " · " + f.n + " 人</span></button>";
+    }) + '<button type="button" class="tp-all" data-fam="all">' + c.all + "</button></div>";
+    document.body.appendChild(dlg);
+    function open() { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    btn.addEventListener("click", open);
+    dlg.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-fam]");
+      if (!b) return;
+      try { localStorage.setItem(FAM_KEY, b.getAttribute("data-fam")); } catch (x) {}
+      location.reload();
+    });
+    /* 從來沒選過（連「先看全部」都沒按過）才主動問 */
+    if (famSaved === null) open();
+  })();
+
   /* ---------- 行程頁：點日期切到那一天。換 class，彈一下的動態在 CSS ---------- */
   (function () {
     var pick = document.getElementById("daypick"), box = document.getElementById("days");
@@ -799,7 +884,7 @@
       box.innerHTML = each(T.itinerary.days, function (d, i) {
         var on = !!got[d.date];
         if (on) n += 1;
-        return '<button type="button" class="stamp" aria-pressed="' + on + '" data-st="' + d.date + '" aria-label="' + d.date + " " + T.itinerary.stamps[d.date] + '"><span class="d">' + d.date +
+        return '<button type="button" class="stamp' + offCls(mineDay(i)) + '" aria-pressed="' + on + '" data-st="' + d.date + '" aria-label="' + d.date + " " + T.itinerary.stamps[d.date] + '"><span class="d">' + d.date +
           '</span><span class="w">' + (i + 1) + '日目</span><span class="g" aria-hidden="true">' + T.itinerary.stamps[d.date] + '</span><span class="s" aria-hidden="true">' + T.itinerary.stamps[d.date] + "</span></button>";
       });
       document.getElementById("st-count").textContent = "蓋了 " + n + " / " + T.itinerary.days.length;

@@ -16,7 +16,7 @@ python tools/serve.py
 
 開 `http://localhost:8777/index.html`。伺服器用 `python tools/serve.py`（同 `http.server`，多送 `Cache-Control: no-store`），改檔案後重整就是新的。用 `python -m http.server` 也行，但手機瀏覽器會把 `assets/` 下同一個 `?vX.Y` 的檔案快取起來，改了 app.js、style.css 重整仍是舊的，看起來像沒修好；網址加 `?r=1` 只繞過 index.html，繞不過 assets。
 
-`sw.js` 在 localhost 不會啟用，免得改了檔案還看到快取裡的舊版；要測離線就在網址加 `?sw=1`。網址加 `?today=2027-03-15` 可以模擬旅途中的某一天，看「今天」入口與自動跳轉。加 `?wx=rain` 或 `?wx=snow` 可以模擬封面插畫的下雨、下雪。
+`sw.js` 在 localhost 不會啟用，免得改了檔案還看到快取裡的舊版；要測離線就在網址加 `?sw=1`。網址加 `?today=2027-03-15` 可以模擬旅途中的某一天，看「今天」入口與自動跳轉。加 `?wx=rain` 或 `?wx=snow` 可以模擬封面插畫的下雨、下雪。選家庭記在 localStorage 的 `nagoya2027.family`（`people.families` 的 `id`，或 `all`）；清掉這個鍵再重新整理，就會再跳出選擇畫面。
 
 手機連不到 localhost。需要手機實測的改動，先講清楚這個限制，問維護者要不要先發一版上去測，等他答應再推。不要替他決定。
 

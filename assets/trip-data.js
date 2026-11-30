@@ -10,11 +10,11 @@ window.TRIP = {
 
   /* ---------- 三組旅伴 ---------- */
   groups: [
-    { id: "spring",  tag: "春", name: "悠旅", label: "【春】悠旅", count: "11 人 · 7 大 4 小", people: "11 人",
+    { id: "spring",  places: ["金澤", "高山", "合掌村", "名古屋"], tag: "春", name: "悠旅", label: "【春】悠旅", count: "11 人 · 7 大 4 小", people: "11 人",
       period: "3/14–3/23", range: "3/14–3/23 · 北陸＋名古屋", brief: "11 人 · 北陸＋名古屋" },
-    { id: "village", tag: "鄉", name: "小聚", label: "【鄉】小聚", count: "3 人 · 2 大 1 小", people: "3 人",
+    { id: "village", places: ["金澤", "高山"], tag: "鄉", name: "小聚", label: "【鄉】小聚", count: "3 人 · 2 大 1 小", people: "3 人",
       period: "3/13–3/17", range: "3/13–3/17 · 北陸", brief: "3 人 · 僅北陸段" },
-    { id: "meet",    tag: "祈", name: "相逢", label: "【祈】相逢", count: "1 人 · 1 大 0 小", people: "1 人",
+    { id: "meet",    places: ["名古屋"], tag: "祈", name: "相逢", label: "【祈】相逢", count: "1 人 · 1 大 0 小", people: "1 人",
       period: "3/16–3/23", range: "3/16–3/23 · 名古屋", brief: "1 人 · 名古屋" }
   ],
 
@@ -25,12 +25,13 @@ window.TRIP = {
     hero: { title: "北陸・名古屋", dates: "2027.03.13（六）— 03.23（二）", line: "從金澤的町家，到名古屋的街角。",
             tags: [{ t: "石川・岐阜・愛知", c: "salmon" }, { t: "15 人 · 10 大 5 小", c: "green" }, { t: "11 天 10 夜", c: "sky" }],
             countFrom: { time: "06:35", note: "距離 3/13 小聚 06:35 桃園起飛" },
-            /* 封面插畫上的即時天氣查哪裡：照順序排，from 是從哪天開始改查這個地方（沒寫就是一開始） */
-            weather: { places: [{ name: "金澤", ll: [36.578, 136.648] }, { name: "名古屋", ll: [35.17, 136.882], from: "2027-03-17" }] } },
+            /* 封面插畫上的即時天氣查哪裡：照順序排，from 是從哪天開始改查這個地方（沒寫就是一開始）。
+               team 是選了組別時固定查哪裡：小聚只在北陸、相逢只在名古屋 */
+            weather: { places: [{ name: "金澤", ll: [36.578, 136.648] }, { name: "名古屋", ll: [35.17, 136.882], from: "2027-03-17" }], team: { village: "金澤", meet: "名古屋" } } },
     stats: [
       { k: "同行旅伴",   v: "15 人",      n: "10 大 5 小 · 三個組別" },
-      { k: "金澤同住",   v: "14 人",      n: "3/14、3/15：14 人<br>3/16：14 人；祈絜是否同住未定" },
-      { k: "名古屋同住", v: "12 人",      n: "3/18 起 8 大 4 小<br>3/17 悠旅 11 人；祈絜是否同住未定" },
+      { k: "金澤同住",   place: "金澤", v: "14 人",      n: "3/14、3/15：14 人<br>3/16：14 人；祈絜是否同住未定" },
+      { k: "名古屋同住", place: "名古屋", v: "12 人",      n: "3/18 起 8 大 4 小<br>3/17 悠旅 11 人；祈絜是否同住未定" },
       { k: "春日旅程",   v: "3/13–3/23", n: "各組出發與回台日期不同" }
     ],
     lead: "",
@@ -64,19 +65,19 @@ window.TRIP = {
   people: {
     lead: "三個組別，共 15 人（10 大 5 小）；名古屋段 12 人（8 大 4 小）。",
     families: [
-      { adults: "劭、雯",      kids: "冪",   n: 3, group: "spring",  kanazawa: "3/14–3/17" },
-      { adults: "軒、Tina",    kids: "豆虎", n: 3, group: "spring",  kanazawa: "3/14–3/17" },
-      { adults: "Allen、Mica", kids: "嘿莉", n: 3, group: "spring",  kanazawa: "3/14–3/17" },
-      { adults: "宛瑩",        kids: "璐兒", n: 2, group: "spring",  kanazawa: "3/14–3/17" },
-      { adults: "穎、儒",      kids: "uni",  n: 3, group: "village", kanazawa: "3/14–3/17" },
-      { adults: "祈絜",        kids: "",     n: 1, group: "meet",    kanazawa: "3/16 住宿未定", pending: true }
+      { id: "shao", adults: "劭、雯",      kids: "冪",   n: 3, group: "spring",  kanazawa: "3/14–3/17" },
+      { id: "xuan", adults: "軒、Tina",    kids: "豆虎", n: 3, group: "spring",  kanazawa: "3/14–3/17" },
+      { id: "allen", adults: "Allen、Mica", kids: "嘿莉", n: 3, group: "spring",  kanazawa: "3/14–3/17" },
+      { id: "wanying", adults: "宛瑩",        kids: "璐兒", n: 2, group: "spring",  kanazawa: "3/14–3/17" },
+      { id: "ying", adults: "穎、儒",      kids: "uni",  n: 3, group: "village", kanazawa: "3/14–3/17" },
+      { id: "qijie", adults: "祈絜",        kids: "",     n: 1, group: "meet",    kanazawa: "3/16 住宿未定", pending: true }
     ],
     together: "【鄉】小聚 3/13 住宿另外找，3/14 起與【春】悠旅同住金澤；3/17 回台，不參加名古屋行程。【祈】相逢 3/16 確定搭機抵達名古屋，3/16 與 3/17 行程、住宿及會合方式未定。",
     carsTitle: "名古屋租車",
     carsCount: "預計兩台",
     cars: [
-      { title: "第 1 車 · 6 人（4 大 2 小）", lines: ["軒、Tina、豆虎", "Allen、Mica、嘿莉"] },
-      { title: "第 2 車 · 6 人（4 大 2 小）", lines: ["劭、雯、冪", "宛瑩、璐兒、祈絜"] }
+      { title: "第 1 車 · 6 人（4 大 2 小）", families: ["xuan", "allen"], lines: ["軒、Tina、豆虎", "Allen、Mica、嘿莉"] },
+      { title: "第 2 車 · 6 人（4 大 2 小）", families: ["shao", "wanying", "qijie"], lines: ["劭、雯、冪", "宛瑩、璐兒、祈絜"] }
     ],
     carsNote: "名古屋預計住的黃金站包棟車庫每格 280 × 480 cm，兩台都租 Noah、Voxy 這類 7–8 人座，不要 Alphard。租車日期與駕駛待確認；選車時一併確認行李空間與兒童安全座椅需求。穎、儒、uni 不參加名古屋段。",
     carsSummary: "名古屋預計租兩台車：第 1 車為軒、Tina、豆虎、Allen、Mica、嘿莉，共 6 人；第 2 車為劭、雯、冪、宛瑩、璐兒、祈絜，共 6 人。"
@@ -125,9 +126,9 @@ window.TRIP = {
     ],
     mapsTitle: "路線圖",
     maps: [
-      { src: "assets/maps/nagoya-subway.jpg", file: "名古屋市營地下鐵",
+      { src: "assets/maps/nagoya-subway.jpg", place: "名古屋", file: "名古屋市營地下鐵",
         note: "六條線：東山、名城、名港、鶴舞、櫻通、上飯田。榮、名古屋城、熱田神宮、名古屋港都在這張上面。民宿在名古屋站附近，多數市內移動從這裡起算。" },
-      { src: "assets/maps/meitetsu.jpg", file: "名鐵",
+      { src: "assets/maps/meitetsu.jpg", place: "名古屋", file: "名鐵",
         note: "中部機場、犬山、常滑走這條。3/16 祈絜從機場進市區會用到。" }
     ],
     mapsNote: "點圖可放大。樂高樂園在金城埠頭，走的是あおなみ線，兩張圖上都沒有，從名古屋站轉乘。",
@@ -163,19 +164,19 @@ window.TRIP = {
     flightTimeNote: "以上時間為各機場當地時間。",
     airportNote: "小聚的桃園機場為第 2 航廈；其他航廈、航班異動及報到資訊以訂位確認信與航空公司通知為準。",
     ground: [
-      { kind: "包車", when: "3/15", title: "金澤 ⇄ 高山 · 一日往返",
+      { kind: "包車", when: "3/15", title: "金澤 ⇄ 高山 · 一日往返", who: ["spring", "village"],
         text: "悠旅＋小聚共 14 人預計從金澤住宿包車往返高山，每段交通預留約 2.5 小時；07:30 出發、18:00 左右回到住宿為時間草案，並非已訂車。",
         todo: "詢價與業者、服務時數、路況與休息安排" },
-      { kind: "包車", when: "3/17", title: "金澤 → 合掌村 → 名古屋",
+      { kind: "包車", when: "3/17", title: "金澤 → 合掌村 → 名古屋", who: ["spring"],
         text: "悠旅 11 人退房後包車南下，途經白川鄉（合掌村），當天抵達名古屋住宿。需預留交通延誤緩衝，在約定服務時間及住宿入住時段內抵達。祈絜是否同行待確認。",
         todo: "業者、服務時數、接送時間、車輛行李容量" },
-      { kind: "租車", when: "名古屋段", title: "名古屋 · 預計兩台",
+      { kind: "租車", when: "名古屋段", title: "名古屋 · 預計兩台", who: ["spring", "meet"],
         text: "第 1 車為軒、Tina、豆虎、Allen、Mica、嘿莉，共 6 人；第 2 車為劭、雯、冪、宛瑩、璐兒、祈絜，共 6 人。",
         todo: "租車日期、車型、駕駛、行李空間、兒童安全座椅；車型要配合住宿的停車位（B 黃金站車庫只停得下 Noah、Voxy 這類 4.7 m 的車）" },
-      { kind: "機場", when: "3/13 · 3/14", title: "小松機場 → 金澤",
+      { kind: "機場", when: "3/13 · 3/14", title: "小松機場 → 金澤", who: ["spring", "village"],
         text: "小聚 3/13 10:25、悠旅 3/14 15:35 抵達小松。悠旅住的金澤四季亭在金澤站步行約 7 分鐘；從機場到住宿怎麼去還沒定。",
         todo: "交通方式與車程、行李與兒童安全座椅；悠旅 11 人要不要比照 3/15、3/17 包車" },
-      { kind: "還車", when: "3/23", title: "還車 → 中部國際機場 · 13:15 起飛",
+      { kind: "還車", when: "3/23", title: "還車 → 中部國際機場 · 13:15 起飛", who: ["spring", "meet"],
         text: "目前規劃在中部機場取車、還車，住處直接開到機場；還車前可在機場前的ユニオイル常滑加油（07:00–23:00，自助）。幾點還車、幾點從住處出發還沒定。當天要退房、還兩台車、12 人一起報到，是全程最趕的一段，報到截止時間以訂位確認信為準。",
         todo: "租車公司與還車時間、住處出發時間、還車到航廈的接駁、行李怎麼搬" },
       { kind: "機場", when: "進出", title: "小松機場 KMQ · 中部國際機場 NGO",
@@ -266,11 +267,15 @@ window.TRIP = {
     lead: "從行程總表掌握三組動線，再展開每天細項。",
     legend: "小標籤表示同行組別：春＝悠旅、鄉＝小聚、祈＝相逢。",
     tableHint: "僅另外標示分流與未定事項；點日期展開當天細項。",
-    /* 每天的 plan 是時間軸：t 時間（沒確定就不寫）、text、way 交通方式（下面 ways 的代號）、must 標「必去」。
+    /* 每天的 plan 是時間軸：t 時間（沒確定就不寫）、text、way 交通方式（下面 ways 的代號）、must 標「必去」、
+       who 是哪幾組的事（groups 的 id；沒寫就是當天 crew 那幾組）。選了組別之後，別組的項目會變淡。
        只放已經確定或行程裡寫明的內容，沒有的時間不要補 */
     ways: { fly: "飛機", bus: "包車", car: "開車", walk: "步行" },
     mustLabel: "必去",
     planNote: "時間軸只列已經確定的時間；沒寫時間的還沒定。",
+    /* 選家庭：第一次進站會問，之後記在手機上。選了哪一家，就知道是哪一組（people.families 的 group）、坐哪台車（people.cars 的 families） */
+    team: { title: "你是哪一家？", text: "選了之後，倒數和行程會以你們那一組為主，名古屋的租車也會標出你們那台；別組的行程會變淡，還是看得到。之後可以從頁首換。",
+            all: "先看全部", allShort: "全部", mine: "你們這組", myFam: "你們家", myCar: "你們這台", others: "不是你們這組的", off: "這天不在你們這組的行程裡" },
     /*
      * crew：當日同行組別；note：總表「當日安排」的分流或未定說明
      * stay：總表住宿欄（null 表示「—」）；night：每天細項的「當晚」
@@ -285,8 +290,8 @@ window.TRIP = {
         stay: "金澤 · 3 人", night: "金澤 · 3 人（2 大 1 小）", extra: "另外找住宿",
         detail: "<p>穎、儒、uni 抵達小松後前往金澤。當天住宿獨立安排，房源與交通待確認。</p>" },
       { date: "3/14", wd: "日",
-        plan: [{ t: "12:00", text: "悠旅：桃園起飛，15:35 抵達小松", way: "fly" },
-               { text: "前往金澤與小聚會合，入住金澤四季亭" }],
+        plan: [{ t: "12:00", text: "悠旅：桃園起飛，15:35 抵達小松", way: "fly", who: ["spring"] },
+               { text: "前往金澤與小聚會合，入住金澤四季亭", who: ["spring"] }],
         title: "抵達小松 → 金澤會合", crew: ["spring", "village"],
         note: "悠旅：12:00 桃園 → 15:35 小松。",
         stay: "金澤 · 14 人", night: "金澤 · 14 人（9 大 5 小）",
@@ -302,14 +307,14 @@ window.TRIP = {
         stay: "金澤 · 14 人", night: "金澤 · 14 人（9 大 5 小）",
         detail: "<p>【春】悠旅＋【鄉】小聚共 14 人（9 大 5 小），從金澤往返高山。安排：宮川朝市 → 飛驒牛午餐 → 三町老街散步、中橋拍照與咖啡／點心休息；不另加合掌村、陣屋或手作體驗。</p><p>上面的時間是草案，不是已確認的接送時間。</p><p>交通預計採金澤住宿往返包車，尚待詢價與確認業者；以上以每段交通預留約 2.5 小時規劃，須由業者確認路況、服務時數與休息安排，並非已訂車。餐廳、14 人團體座位、兒童餐點與朝市當日營運待確認。</p>" },
       { date: "3/16", wd: "二",
-        plan: [{ t: "07:05", text: "相逢：台中起飛，10:40 抵達名古屋", way: "fly" },
+        plan: [{ t: "07:05", text: "相逢：台中起飛，10:40 抵達名古屋", way: "fly", who: ["meet"] },
                { text: "悠旅＋小聚：金澤市區散步、用餐與彈性休息" }],
         title: "金澤市區", crew: ["spring", "village"],
         note: "祈：07:05 台中 → 10:40 名古屋，抵達後行程與住宿未定。",
         stay: "金澤 · 14 人", night: "金澤 · 14 人（9 大 5 小）", pending: "meet",
         detail: "<p>【春】悠旅＋【鄉】小聚共 14 人（9 大 5 小），安排金澤市區散步、用餐與彈性休息；景點、動線及交通待確認，小聚晚間準備隔天返台。【祈】相逢確定搭乘 07:05 台中 → 10:40 名古屋的班機；抵達後行程與當晚住宿未定，不預設加入金澤市區行程。</p>" },
       { date: "3/17", wd: "三",
-        plan: [{ t: "11:45", text: "小聚：小松起飛，14:25 抵達桃園", way: "fly" },
+        plan: [{ t: "11:45", text: "小聚：小松起飛，14:25 抵達桃園", way: "fly", who: ["village"] },
                { text: "悠旅退房，包車從金澤出發", way: "bus" },
                { text: "白川鄉合掌村", way: "walk", must: true },
                { text: "抵達名古屋住宿", way: "bus" }],
@@ -366,13 +371,13 @@ window.TRIP = {
     ],
     ticketsTitle: "門票",
     tickets: [
-      { kind: "門票", when: "3/18", title: "樂高樂園",
+      { kind: "門票", when: "3/18", title: "樂高樂園", who: ["spring", "meet"],
         text: "12 人入園（8 大 4 小）。3/20 如果選方案 A 會再去一次，買票前先決定要不要買兩天。3/20 是三連休第一天，人會比 3/18 多。",
         todo: "購票方式與是否預購、張數、兒童票年齡級距、兩次入園的票種、三月休園日以官網行事曆為準" },
-      { kind: "門票", when: "3/20 · B", title: "名古屋港水族館",
+      { kind: "門票", when: "3/20 · B", title: "名古屋港水族館", who: ["spring", "meet"],
         text: "3/20 選方案 B 才需要，上午去。",
         todo: "是否採用方案 B、票價與兒童票年齡級距、表演場次" },
-      { kind: "門票", when: "3/20 · B", title: "磁浮鐵道館",
+      { kind: "門票", when: "3/20 · B", title: "磁浮鐵道館", who: ["spring", "meet"],
         text: "3/20 選方案 B 才需要，下午去。",
         todo: "票價與兒童票年齡級距、休館日以官網為準" }
     ],
@@ -415,7 +420,7 @@ window.TRIP = {
     ],
     bookingsTitle: "要訂位的餐",
     bookings: [
-      { kind: "訂位", when: "3/15 午", title: "高山 · 飛驒牛午餐",
+      { kind: "訂位", when: "3/15 午", title: "高山 · 飛驒牛午餐", who: ["spring", "village"],
         text: "14 人（9 大 5 小），行程排 11:30–13:00，接在宮川朝市後面。",
         todo: "餐廳、14 人團體座位、兒童餐點" }
     ],

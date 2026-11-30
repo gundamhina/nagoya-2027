@@ -993,7 +993,7 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 
 /* 航班卡片 */
 .fgroups{display:flex;flex-direction:column;gap:clamp(18px,2.4vw,26px);margin-top:clamp(16px,2vw,22px);}
-.fgroup{display:flex;flex-direction:column;gap:10px;}
+.fgroup > .fpair{margin-top:10px;}
 .fgroup .flight-h{align-items:center;gap:10px;}
 .fgroup .flight-h .kanji{writing-mode:horizontal-tb;letter-spacing:0;padding:5px 8px;font-family:var(--round);}
 .fgroup .flight-h .nm{font-size:20px;letter-spacing:.06em;}
@@ -1075,3 +1075,63 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 @keyframes wx-snow{to{background-position:27px 54px;}}
 @media(prefers-reduced-motion:reduce){.hero-art::after{animation:none!important;}}
 .foot a{border-bottom:1px solid var(--rule);}
+
+/* ── 選家庭（選了就知道組別和坐哪台車） ── */
+/* 頁首按鈕：顯示目前是哪一組，點了重新選 */
+.teambtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;color:var(--ink);background:var(--mustard-2);
+  border:2px solid var(--edge);border-radius:99px;padding:2px 11px 2px 4px;cursor:pointer;-webkit-user-select:none;user-select:none;}
+.teambtn .kanji{font-size:12px;line-height:1;padding:4px 6px;border:2px solid var(--edge);border-radius:99px;background:var(--chip);color:var(--pastel-ink);}
+.teambtn:not(:has(.kanji)){padding-left:11px;}
+.teambtn:active{background:var(--mustard);}
+/* 選組畫面 */
+.teampick{width:min(92vw,420px);max-height:90dvh;padding:0;border:var(--line);border-radius:24px;background:var(--paper);color:var(--ink);}
+.teampick::backdrop{background:rgba(62,58,57,.55);}
+.tp-in{display:flex;flex-direction:column;gap:8px;padding:20px 18px 18px;}
+.tp-in h2{margin:0;font-size:24px;font-weight:400;letter-spacing:.04em;}
+.tp-in p{margin:0 0 4px;font-size:13px;line-height:1.8;color:var(--body);}
+.tp-b{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;font:inherit;color:var(--ink);
+  background:var(--card);border:var(--line);border-radius:18px;padding:9px 13px;cursor:pointer;}
+.tp-b .kanji{grid-row:1 / span 2;font-size:15px;line-height:1;padding:8px 9px;border:2px solid var(--edge);border-radius:12px;background:var(--chip);color:var(--pastel-ink);}
+.tp-b .nm{font-size:18px;letter-spacing:.04em;}
+.tp-b .ct{grid-column:2;font-size:12.5px;color:var(--body);}
+.tp-b.is-mine,.tp-b:active{background:var(--mustard-2);}
+.tp-all{font:inherit;font-size:13.5px;color:var(--body);background:none;border:2px dashed var(--dash);border-radius:99px;padding:8px 14px;cursor:pointer;margin-top:4px;}
+@media (hover:hover) and (pointer:fine){.tp-b:hover{background:var(--mustard-2);}.tp-all:hover{color:var(--ink);border-color:var(--edge);}}
+/* 自己那組：卡片加底色、名字後面一顆「你們這組」 */
+.group.is-mine{background:var(--mustard-2);}
+.minetag{display:inline-block;margin-left:8px;font-size:11.5px;letter-spacing:.04em;line-height:1.6;padding:0 9px;vertical-align:3px;
+  color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;white-space:nowrap;}
+/* 別組的日子和項目變淡，還是看得到 */
+.dchip.is-off,.plan li.is-off,.row-sum.is-off{opacity:.42;}
+.dchip.is-off[aria-selected="true"]{opacity:.75;}
+.offnote{align-self:flex-start;font-size:12.5px;line-height:1.6;padding:1px 11px;color:var(--body);background:var(--card);border:2px dashed var(--dash);border-radius:99px;}
+/* 自己那一家：旅伴名單、金澤入住表的那一列加底色 */
+.row.is-mine{background:var(--mustard-2);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:12px;border-bottom-color:transparent;}
+.group .k .minetag{vertical-align:0;}
+/* 手機頁首放不下版號和家庭按鈕，版號只留頁尾那個 */
+@media(max-width:600px){.meta-full .ver{display:none;}}
+/* 航班每組可以收折：點組名那一列。右邊的字提示現在是展開還是收起 */
+.fgroup > summary{list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none;}
+.fgroup > summary::-webkit-details-marker{display:none;}
+.fgroup > summary::after{content:"展開 ▾";margin-left:auto;font-size:12px;color:var(--body);border:2px solid var(--edge);border-radius:99px;padding:1px 10px;background:var(--card);white-space:nowrap;}
+.fgroup[open] > summary::after{content:"收起 ▴";}
+/* 別組的航班：標題變淡；展開來看的時候卡片也淡一點 */
+.fgroup.is-off > summary{opacity:.45;}
+.fgroup.is-off[open] > summary{opacity:.7;}
+.fgroup.is-off > .fpair{opacity:.7;}
+
+/* ── 別組的內容：變淡、收折 ── */
+/* 小塊的（動線、統計、三組卡片、名單、時間軸、集章）只變淡 */
+.route-row.is-off,.stat.is-off,.group.is-off,.row.is-off,.tl tr.is-off,.stamp.is-off,.linkline.is-off{opacity:.42;}
+/* 清單和整段的：收進一個預設收起來的區塊，點那一列展開 */
+.fold{margin-top:14px;}
+.fold > summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;color:var(--body);
+  padding:7px 8px 7px 16px;border:2px dashed var(--dash);border-radius:99px;-webkit-user-select:none;user-select:none;}
+.fold > summary::-webkit-details-marker{display:none;}
+.fold > summary::after{content:"展開 ▾";margin-left:auto;font-size:12px;color:var(--body);border:2px solid var(--edge);border-radius:99px;padding:1px 10px;background:var(--card);white-space:nowrap;}
+.fold[open] > summary::after{content:"收起 ▴";}
+.fold > :not(summary){opacity:.62;}
+.fold > .sec:first-of-type{margin-top:clamp(20px,2.6vw,30px);}
+@media (hover:hover) and (pointer:fine){.fold > summary:hover{border-color:var(--edge);color:var(--ink);}}
+/* 城市地圖只剩一張時不用留兩欄 */
+.citymaps:has(> .citymap:only-child){grid-template-columns:minmax(0,1fr);max-width:760px;}
