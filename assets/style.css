@@ -1200,6 +1200,11 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-city button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:4px 14px;cursor:pointer;-webkit-user-select:none;user-select:none;}
 .pl-city button[aria-selected="true"]{background:var(--mustard);color:var(--pastel-ink);}
 .pl-city button.is-off{opacity:.45;}
+/* 類型篩選：比城市頁籤小一號 */
+.pl-type{margin-top:8px;}
+.pl-type:empty{display:none;}
+.pl-type button{font-size:12.5px;padding:2px 12px;border-width:1.5px;}
+.pl-type button[aria-selected="true"]{background:var(--sky);}
 .pl-list{display:flex;flex-direction:column;margin-top:12px;border:var(--line);border-radius:var(--r);background:var(--card);padding:4px 10px;}
 .pl-row{display:flex;align-items:center;gap:6px;border-bottom:2px dashed var(--rule);}
 .pl-row:last-child{border-bottom:0;}

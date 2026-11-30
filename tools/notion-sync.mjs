@@ -1,6 +1,6 @@
 /*
  * 從 Notion「網站同步用（公開內容）」讀五張表，寫成 assets/notion-data.js（window.TRIP_NOTION）。
- * GitHub Actions 每 30 分鐘跑一次（.github/workflows/notion-sync.yml），也可以手動跑：
+ * GitHub Actions 每 10 分鐘跑一次（.github/workflows/notion-sync.yml），也可以手動跑：
  *   NOTION_TOKEN=ntn_xxx node tools/notion-sync.mjs
  * 只用 Node 內建的 fetch，不需要 npm。
  *

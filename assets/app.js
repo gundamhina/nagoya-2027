@@ -113,7 +113,8 @@ document.addEventListener("alpine:init", function () {
             /* 等 Alpine 把目標分頁顯示出來再捲，否則目標還在 display:none 裡 */
             self.$nextTick(function () {
               var t = document.getElementById(j.getAttribute("data-jump"));
-              if (t) { showDayOf(t); t.scrollIntoView(); }
+              /* 換頁後直接跳過去，不用平滑捲動：剛打開網頁時平滑捲動會被版面變動打斷，停在頁頂 */
+              if (t) { showDayOf(t); t.scrollIntoView({ behavior: "instant" }); }
             });
             return;
           }

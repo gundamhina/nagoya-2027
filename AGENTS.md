@@ -41,7 +41,7 @@ python tools/serve.py
 
 - 航班、票價、人數、分攤金額都是真實資料，**不要臆測或自行補值**。數字不確定就標「待確認」，不要填推估值而不註明。
 - **內容只有一份：`assets/trip-data.js`。** 行程、人數、航班、住宿、提醒、氣溫、打包清單都在這裡。改內容只改這個檔案，**不要把文字直接寫進 HTML 或樣板**。
-- **例外：每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那五張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 30 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。
+- **例外：每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那五張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 10 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
@@ -60,7 +60,7 @@ python tools/serve.py
 | `assets/render.js` | 樣板：依 `data-v2` 佔位產生內容，加上倒數與打包清單 |
 | `assets/app.js` | 互動層：分頁切換、頁首壓縮、區塊漸入（Alpine 元件） |
 | `assets/alpine.min.js` | Alpine.js 3，內嵌 |
-| `assets/leaflet/` | Leaflet 1.9.4（地點地圖，BSD-2，授權檔在同一個資料夾），第一次切到交通頁才由 `render.js` 載入，網址帶 `trip-data.js` 的 `ver` 當快取參數 |
+| `assets/leaflet/` | Leaflet 1.9.4（地點地圖，BSD-2，授權檔在同一個資料夾），地圖第一次出現在畫面上才由 `render.js` 載入，網址帶 `trip-data.js` 的 `ver` 當快取參數 |
 | `assets/style.css` | 全站樣式。v3 起是日系繪本風：扁平粗線插畫、和紙白底、3px 墨灰粗框圓角卡片、膠囊按鈕、粉圓體（Huninn）；色票在檔案最上面。檔案前半是版面結構，後半「繪本風外觀」蓋上外框、底色、字體 |
 | `assets/hero-art.svg` | 首頁封面插畫（合掌村、名古屋城、樂高積木、新幹線）；標題、標籤、倒數在 HTML，內容在 `trip-data.js` 的 `overview.hero` |
 | `assets/cover-2027-wide.webp`、`assets/route-2027.png` | v2 的膠彩封面與動線圖，v3 起頁面不再使用。交通頁的動線圖改由 `render.js` 的 `route-art` 畫 |
@@ -69,7 +69,7 @@ python tools/serve.py
 | `sw.js` | 離線快取：網頁先上網、assets 先用快取；安裝時讀 index.html 引用的檔案，版本號不用在這裡改。`assets/notion-data.js` 例外，跟網頁一樣先上網 |
 | `tools/notion-sync.mjs` | 讀 Notion 五張表（每日行程、時間軸、門票、出發前確認、地點）、寫成 `assets/notion-data.js`。手動跑：`NOTION_TOKEN=... node tools/notion-sync.mjs` |
 | `assets/notion-data.js` | 自動產生，不要手改。沒有版本號參數，同步更新時不改版號、不寫 CHANGELOG |
-| `.github/workflows/notion-sync.yml` | 每 30 分鐘同步一次，有變才 commit（作者 notion-sync）並觸發部署；密鑰在 repo Secrets 的 `NOTION_TOKEN`，Actions 頁可以手動 Run workflow |
+| `.github/workflows/notion-sync.yml` | 每 10 分鐘同步一次（GitHub 排程常晚幾分鐘，最慢約 20 分鐘），有變才 commit（作者 notion-sync）並觸發部署；密鑰在 repo Secrets 的 `NOTION_TOKEN`，Actions 頁可以手動 Run workflow |
 
 分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 優惠券、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。
 
