@@ -1157,3 +1157,102 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 /* 出發前確認：Notion 上打勾的是全團已確認，不能在這裡取消 */
 .item.is-team{cursor:default;}
 .item.is-team .tx::after{content:"全團已確認";margin-left:8px;font-size:11.5px;padding:0 8px;border:2px solid var(--edge);border-radius:99px;background:var(--green-2);color:var(--green-ink);text-decoration:none;display:inline-block;}
+
+/* ── 今天卡：旅途中首頁最上面 ── */
+.tcard{margin-bottom:clamp(18px,2.4vw,26px);padding:16px 18px 16px;
+  background:var(--card);border:var(--line);border-radius:var(--r);box-shadow:0 0 0 4px var(--mustard) inset;}
+.tc-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.tc-h .k{font-size:13px;letter-spacing:.06em;padding:2px 11px;border:2px solid var(--edge);border-radius:99px;background:var(--mustard);color:var(--pastel-ink);}
+.tc-h .dt{font-size:13.5px;color:var(--body);}
+.tc-t{font-size:clamp(21px,2.6vw,26px);line-height:1.4;letter-spacing:.04em;}
+.tc-off{margin:0;font-size:13.5px;color:var(--body);}
+.tc-in{display:flex;flex-direction:column;gap:12px;}
+.tc-in.is-off .tc-t,.tc-in.is-off .tc-off{opacity:.7;}
+.tc-plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;}
+.tc-plan li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:2px 10px;padding:7px 10px;border-radius:12px;}
+.tc-plan li.no-t{grid-template-columns:minmax(0,1fr);}
+.tc-plan .tm{font-size:14px;color:var(--ink);white-space:nowrap;}
+.tc-plan .tx{font-size:14.5px;line-height:1.6;}
+.tc-plan .ptag{margin-left:6px;vertical-align:1px;}
+.tc-plan .st{display:inline-block;margin-right:6px;font-size:11.5px;line-height:1.5;padding:0 8px;border:2px solid var(--edge);border-radius:99px;vertical-align:1px;}
+.tc-plan li.is-now{background:var(--mustard-2);}
+.tc-plan li.is-now .st{background:var(--mustard);color:var(--pastel-ink);}
+.tc-plan li.is-next .st{background:var(--card);}
+.tc-plan li.is-done{opacity:.45;}
+.tc-night{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:10px;border-top:2px dashed var(--rule);}
+.tc-night .k{font-size:12.5px;color:var(--salmon-ink);}
+.tc-night .v{font-size:15px;}
+.tc-links{display:flex;flex-wrap:wrap;gap:8px;}
+.tc-btn{font:inherit;font-size:13.5px;color:var(--ink);background:var(--mustard-2);border:2px solid var(--edge);border-radius:99px;padding:5px 13px;cursor:pointer;}
+.tc-btn:active{background:var(--mustard);}
+.tc-sos{background:var(--salmon-2);color:var(--salmon-ink);}
+@media(max-width:600px){.tc-plan li{grid-template-columns:minmax(0,1fr);gap:0;}}
+/* 家庭按鈕掛在 .mast 下：桌機排在版號區和深淺色按鈕中間；手機排在深淺色按鈕前面。頁首壓縮時只留組別那個字 */
+.teambtn{flex:none;}
+@media(max-width:600px){.teambtn{order:2;}}
+body.is-cond .teambtn{padding:2px;}
+body.is-cond .teambtn:has(.kanji) .nm{display:none;}
+body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
+
+/* ── 地點清單・排路線 ── */
+#v2-places{scroll-margin-top:110px;}
+.pl-city{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:14px;}
+.pl-city button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:4px 14px;cursor:pointer;-webkit-user-select:none;user-select:none;}
+.pl-city button[aria-selected="true"]{background:var(--mustard);color:var(--pastel-ink);}
+.pl-city button.is-off{opacity:.45;}
+.pl-list{display:flex;flex-direction:column;margin-top:12px;border:var(--line);border-radius:var(--r);background:var(--card);padding:4px 10px;}
+.pl-row{display:flex;align-items:center;gap:6px;border-bottom:2px dashed var(--rule);}
+.pl-row:last-child{border-bottom:0;}
+.pl-row[hidden]{display:none;}
+.pl-pick{flex:1;min-width:0;display:grid;grid-template-columns:30px auto 1fr;grid-template-areas:"no nm ty" "no nt nt";align-items:center;gap:1px 8px;
+  font:inherit;color:var(--ink);text-align:left;background:none;border:0;padding:10px 4px;cursor:pointer;-webkit-user-select:none;user-select:none;}
+.pl-pick .no{grid-area:no;width:26px;height:26px;display:grid;place-items:center;border:2.5px solid var(--edge);border-radius:50%;font-size:13px;background:var(--card);}
+.pl-pick[aria-pressed="true"] .no{background:var(--mustard);color:var(--pastel-ink);}
+.pl-pick .nm{grid-area:nm;font-size:16px;}
+.pl-pick .ty{grid-area:ty;justify-self:start;font-size:11px;padding:0 8px;border:2px solid var(--rule);border-radius:99px;color:var(--body);}
+.pl-pick .nt{grid-area:nt;font-size:12.5px;color:var(--muted);}
+.pl-go{flex:none;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--edge);border-radius:50%;font-size:14px;color:var(--ink);background:var(--card);}
+/* 排路線列：選了點才出現，固定在畫面底部 */
+.pl-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;}
+.pl-bar[hidden]{display:none;}
+.pl-bar-in{pointer-events:auto;max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 14px;
+  background:var(--paper);border:var(--line);border-radius:20px;box-shadow:0 4px 0 var(--edge);}
+.pl-bar .cnt{font-size:14px;}
+.pl-bar select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 10px;}
+.pl-bar .here{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--body);}
+.pl-bar .go{flex:1 0 100%;text-align:center;font-size:15px;color:var(--pastel-ink);background:var(--mustard);border:2.5px solid var(--edge);border-radius:99px;padding:8px 14px;}
+.pl-bar .clr{font:inherit;font-size:12.5px;color:var(--body);background:none;border:0;text-decoration:underline;cursor:pointer;}
+.pl-bar .tip{flex:1 0 100%;margin:0;font-size:12px;color:var(--salmon-ink);}
+.pl-bar .tip:empty{display:none;}
+@media(min-width:700px){.pl-bar .go{flex:0 0 auto;margin-left:auto;}}
+.pl-bar .go{order:5;}
+.pl-bar .tip{order:6;}
+/* 排路線列蓋在畫面底部時，頁面最下面多留空間，不會擋住最後幾個地點 */
+body:has(.pl-bar:not([hidden])){padding-bottom:200px;}
+
+/* ── 測試面板（連點頁尾版號五下）── */
+.foot .v{cursor:default;-webkit-user-select:none;user-select:none;}
+.dbg{position:fixed;left:10px;bottom:10px;z-index:40;max-width:min(92vw,320px);font-size:13px;}
+.dbg-tab{font:inherit;font-size:12.5px;color:#fff;background:#3e3a39;border:2px solid #3e3a39;border-radius:99px;padding:4px 12px;cursor:pointer;}
+.dbg-in{margin-top:6px;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--paper);border:var(--line);border-radius:16px;box-shadow:0 4px 0 var(--edge);}
+.dbg-in[hidden]{display:none;}
+.dbg-in label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--body);}
+.dbg-in select,.dbg-in input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:10px;padding:3px 6px;max-width:200px;}
+.dbg-b{display:flex;gap:8px;}
+.dbg-b button{flex:1;font:inherit;font-size:13px;border:2px solid var(--edge);border-radius:99px;padding:5px 0;cursor:pointer;background:var(--card);color:var(--ink);}
+.dbg-b .apply{background:var(--mustard);color:var(--pastel-ink);}
+.dbg-in p{margin:0;font-size:11.5px;line-height:1.6;color:var(--muted);}
+/* 今天卡換日期 */
+.tc-nav{width:30px;height:30px;display:grid;place-items:center;font:inherit;font-size:18px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:50%;cursor:pointer;padding:0;}
+.tc-nav:disabled{opacity:.3;cursor:default;}
+.tc-pick{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 8px;}
+.tc-h .k.is-other{background:var(--sky);}
+.tc-back{margin-left:auto;font:inherit;font-size:12.5px;color:var(--body);background:none;border:2px dashed var(--dash);border-radius:99px;padding:2px 10px;cursor:pointer;}
+.tc-nav:active,.tc-back:active{background:var(--mustard-2);}
+/* 封面插畫內嵌後的大小（跟原本的 <img> 一樣）；天氣不好：藏太陽、顯示灰雲、天空和雲變灰 */
+.hero-art > svg{display:block;width:100%;height:auto;aspect-ratio:2/1;}
+@media(min-width:900px){.hero-art > svg{aspect-ratio:11/5;}}
+.hero-art.is-bad .ha-sun{display:none;}
+.hero-art.is-bad .ha-gloom{display:inline;}
+.hero-art.is-bad .ha-sky{fill:#cfd8de;}
+.hero-art.is-bad .ha-c1,.hero-art.is-bad .ha-c2{fill:#e6e9ec;}

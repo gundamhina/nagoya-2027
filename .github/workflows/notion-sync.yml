@@ -22,7 +22,10 @@ jobs:
       - name: 讀 Notion
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-        run: node tools/notion-sync.mjs
+        # 還沒設定密鑰就跳過，不要每 30 分鐘失敗一次
+        run: |
+          if [ -z "$NOTION_TOKEN" ]; then echo "還沒設定 NOTION_TOKEN，跳過"; exit 0; fi
+          node tools/notion-sync.mjs
       - name: 有變動就 commit、推上去、部署
         env:
           GH_TOKEN: ${{ github.token }}

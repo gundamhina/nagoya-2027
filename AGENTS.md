@@ -16,7 +16,7 @@ python tools/serve.py
 
 開 `http://localhost:8777/index.html`。伺服器用 `python tools/serve.py`（同 `http.server`，多送 `Cache-Control: no-store`），改檔案後重整就是新的。用 `python -m http.server` 也行，但手機瀏覽器會把 `assets/` 下同一個 `?vX.Y` 的檔案快取起來，改了 app.js、style.css 重整仍是舊的，看起來像沒修好；網址加 `?r=1` 只繞過 index.html，繞不過 assets。
 
-`sw.js` 在 localhost 不會啟用，免得改了檔案還看到快取裡的舊版；要測離線就在網址加 `?sw=1`。網址加 `?today=2027-03-15` 可以模擬旅途中的某一天，看「今天」入口與自動跳轉。加 `?wx=rain` 或 `?wx=snow` 可以模擬封面插畫的下雨、下雪。選家庭記在 localStorage 的 `nagoya2027.family`（`people.families` 的 `id`，或 `all`）；清掉這個鍵再重新整理，就會再跳出選擇畫面。
+`sw.js` 在 localhost 不會啟用，免得改了檔案還看到快取裡的舊版；要測離線就在網址加 `?sw=1`。網址加 `?today=2027-03-15` 可以模擬旅途中的某一天，看首頁的今天卡（模擬時把現在當作中午 12 點，`&now=08:00` 可以改時間）。也可以連點頁尾版號五下打開測試面板，用選的。加 `?wx=rain`、`?wx=snow` 或 `?wx=cloud` 可以模擬封面插畫的下雨、下雪、陰天。選家庭記在 localStorage 的 `nagoya2027.family`（`people.families` 的 `id`，或 `all`）；清掉這個鍵再重新整理，就會再跳出選擇畫面。
 
 手機連不到 localhost。需要手機實測的改動，先講清楚這個限制，問維護者要不要先發一版上去測，等他答應再推。不要替他決定。
 
@@ -41,7 +41,7 @@ python tools/serve.py
 
 - 航班、票價、人數、分攤金額都是真實資料，**不要臆測或自行補值**。數字不確定就標「待確認」，不要填推估值而不註明。
 - **內容只有一份：`assets/trip-data.js`。** 行程、人數、航班、住宿、提醒、氣溫、打包清單都在這裡。改內容只改這個檔案，**不要把文字直接寫進 HTML 或樣板**。
-- **例外：每天的行程、時間軸、門票、出發前確認改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那四張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 30 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。
+- **例外：每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那五張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 30 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
@@ -66,7 +66,7 @@ python tools/serve.py
 | `assets/favicon.svg` | 瀏覽器分頁圖示 |
 | `manifest.webmanifest`、`assets/icons/` | 加到主畫面用的名稱與圖示（192、512、iPhone 180）；圖示是山吹黃底墨灰「旅」，跟 favicon 同色 |
 | `sw.js` | 離線快取：網頁先上網、assets 先用快取；安裝時讀 index.html 引用的檔案，版本號不用在這裡改。`assets/notion-data.js` 例外，跟網頁一樣先上網 |
-| `tools/notion-sync.mjs` | 讀 Notion 四張表、寫成 `assets/notion-data.js`。手動跑：`NOTION_TOKEN=... node tools/notion-sync.mjs` |
+| `tools/notion-sync.mjs` | 讀 Notion 五張表（每日行程、時間軸、門票、出發前確認、地點）、寫成 `assets/notion-data.js`。手動跑：`NOTION_TOKEN=... node tools/notion-sync.mjs` |
 | `assets/notion-data.js` | 自動產生，不要手改。沒有版本號參數，同步更新時不改版號、不寫 CHANGELOG |
 | `.github/workflows/notion-sync.yml` | 每 30 分鐘同步一次，有變才 commit（作者 notion-sync）並觸發部署；密鑰在 repo Secrets 的 `NOTION_TOKEN`，Actions 頁可以手動 Run workflow |
 

@@ -106,6 +106,48 @@ window.TRIP = {
      * lines：k = rail 鐵路 / road 主要道路；areas：k = park 公園 / hill 山丘 / sea 海，r 是半徑（公尺），t 是標在色塊上的字
      * heading、dates：地圖左上角的手寫標題；bbox = [南, 西, 北, 東]；scale = 比例尺代表幾公尺 */
     cityMapsTitle: "城市地圖",
+    /* 地點清單・排路線：勾幾個地點，照勾的順序開 Google 地圖導航。
+       這份是備用；實際內容在 Notion「地點」表維護，同步後會蓋掉這份。q 是丟給 Google 地圖找的字（日文最準，也可以是座標） */
+    places: {
+      title: "地點清單・排路線",
+      lead: "點地點加進路線，照點的順序走，再按「用 Google 地圖排路線」開導航。現場想加地點，在 Notion 的「地點」表加一列，網站半小時內會跟上。",
+      modes: { driving: "開車", walking: "走路", transit: "大眾運輸" },
+      transitNote: "大眾運輸只能排一個目的地，中間的點會被略過。",
+      manyNote: "超過 5 個點時，手機沒裝 Google 地圖 App 的話可能只排得到前幾個。",
+      list: [
+      { name: "金澤四季亭", city: "金澤", type: "住宿", q: "石川県金沢市堀川町23-35", note: "3/14–3/17 住宿" },
+      { name: "金澤站", city: "金澤", type: "車站", q: "金沢駅", note: "" },
+      { name: "近江町市場", city: "金澤", type: "景點", q: "近江町市場", note: "海鮮丼・早點去" },
+      { name: "東茶屋街", city: "金澤", type: "景點", q: "ひがし茶屋街", note: "金箔霜淇淋" },
+      { name: "兼六園", city: "金澤", type: "景點", q: "兼六園", note: "日本三名園" },
+      { name: "黃金站住處", city: "名古屋", type: "住宿", q: "35.15593,136.86772", note: "3/17–3/23 預計" },
+      { name: "名古屋站", city: "名古屋", type: "車站", q: "名古屋駅", note: "" },
+      { name: "榮", city: "名古屋", type: "購物", q: "栄駅 名古屋", note: "3/19" },
+      { name: "名古屋城", city: "名古屋", type: "景點", q: "名古屋城", note: "看金鯱" },
+      { name: "LaLaport", city: "名古屋", type: "購物", q: "ららぽーと名古屋みなとアクルス", note: "3/21" },
+      { name: "AEON 茶屋", city: "名古屋", type: "購物", q: "イオンモール名古屋茶屋", note: "3/21 備案" },
+      { name: "水族館", city: "名古屋", type: "景點", q: "名古屋港水族館", note: "3/20 B" },
+      { name: "樂高樂園", city: "名古屋", type: "景點", q: "レゴランド・ジャパン", note: "3/18" },
+      { name: "磁浮鐵道館", city: "名古屋", type: "景點", q: "リニア・鉄道館", note: "3/20 B" },
+      { name: "宮川朝市", city: "高山", type: "景點", q: "宮川朝市", note: "早上才有" },
+      { name: "三町老街", city: "高山", type: "景點", q: "上三之町", note: "上三之町一帶" },
+      { name: "中橋", city: "高山", type: "景點", q: "中橋 高山", note: "紅色拱橋・拍照" },
+      { name: "高山陣屋", city: "高山", type: "景點", q: "高山陣屋", note: "地標，這次不進去" },
+      { name: "高山站", city: "高山", type: "車站", q: "高山駅", note: "" },
+      { name: "せせらぎ公園停車場", city: "合掌村", type: "停車", q: "せせらぎ公園駐車場 白川郷", note: "多數遊覽車停這裡" },
+      { name: "であい橋", city: "合掌村", type: "景點", q: "であい橋 白川郷", note: "吊橋・過庄川" },
+      { name: "明善寺", city: "合掌村", type: "景點", q: "明善寺 白川郷", note: "合掌造的寺" },
+      { name: "和田家", city: "合掌村", type: "景點", q: "和田家 白川郷", note: "重要文化財・可入內" },
+      { name: "城跡展望台", city: "合掌村", type: "景點", q: "荻町城跡展望台", note: "拍全景" },
+      { name: "巴士站", city: "合掌村", type: "車站", q: "白川郷バスターミナル", note: "白川郷（荻町）" },
+      { name: "唐吉訶德", city: "名古屋", type: "購物", q: "ドン・キホーテ 栄本店", note: "栄本店・24 小時" },
+      { name: "松坂屋", city: "名古屋", type: "購物", q: "松坂屋名古屋店", note: "滿 3,000 日圓 5%" },
+      { name: "Alpen NAGOYA", city: "名古屋", type: "購物", q: "Alpen NAGOYA", note: "免稅＋5%" },
+      { name: "電視塔", city: "名古屋", type: "景點", q: "中部電力 MIRAI TOWER", note: "" },
+      { name: "綠洲 21", city: "名古屋", type: "景點", q: "オアシス21", note: "" },
+      { name: "矢場町站", city: "名古屋", type: "車站", q: "矢場町駅", note: "" }
+      ]
+    },
     cityMapsNote: "示意圖，位置照真實經緯度排，只畫鐵路和幾條大路。點地點開 Google 地圖。位置、河流、鐵路與道路資料 © OpenStreetMap contributors。",
     cityMaps: [
       { id: "kanazawa", title: "金澤", bbox: [36.555, 136.640, 36.587, 136.676], scale: 500,
@@ -272,6 +314,10 @@ window.TRIP = {
        只放已經確定或行程裡寫明的內容，沒有的時間不要補 */
     ways: { fly: "飛機", bus: "包車", car: "開車", walk: "步行" },
     mustLabel: "必去",
+    /* 旅途中首頁最上面的「今天」卡 */
+    todayCard: { today: "今天", tomorrow: "明天", yesterday: "昨天", back: "回今天", now: "現在", next: "下一個",
+                 night: "今晚住", nightOf: "當晚住", map: "今天的地圖", mapOf: "這天的地圖", full: "看今天完整行程", fullOf: "看這天完整行程", route: "排路線", sos: "緊急電話",
+                 off: "今天不在你們這組的行程裡", taxi: "給司機看的地址" },
     planNote: "時間軸只列已經確定的時間；沒寫時間的還沒定。",
     /* 選家庭：第一次進站會問，之後記在手機上。選了哪一家，就知道是哪一組（people.families 的 group）、坐哪台車（people.cars 的 families） */
     team: { title: "你是哪一家？", text: "選了之後，倒數和行程會以你們那一組為主，名古屋的租車也會標出你們那台；別組的行程會變淡，還是看得到。之後可以從頁首換。",

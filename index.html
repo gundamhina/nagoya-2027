@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v3.3">
+<link rel="stylesheet" href="assets/style.css?v3.4">
 </head>
 <body id="top" x-data="app" x-init="init()" :class="{ 'is-cond': cond }">
 <div class="wrap">
@@ -34,15 +34,16 @@
     </a>
     <div class="mast-meta">
       <div class="meta-full full">
-        <button type="button" class="teambtn" id="teambtn" aria-haspopup="dialog"></button>
         <span class="lab">弥生</span>
-        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.3</a>
+        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.4</a>
       </div>
       <div class="meta-mini mini">
         <span class="cd"><span class="k">倒數</span><span class="n" x-text="$refs.cdn ? ($refs.cdn.dataset.final || $refs.cdn.textContent) : '—'">—</span><span class="u">天</span></span>
         <button type="button" class="to-top" @click="window.scrollTo({ top: 0, behavior: 'smooth' })">↑ 頂端</button>
       </div>
     </div>
+    <!-- 選家庭：直接掛在 .mast 下，頁首壓縮後也還在（壓縮時只留組別那個字） -->
+    <button type="button" class="teambtn" id="teambtn" aria-haspopup="dialog"></button>
     <!-- 深淺色：只有圖示，直接掛在 .mast 下，不在 .full/.mini 裡。桌機在最右邊；手機完整形態排在章印那一行的右上角，壓縮後回到最右邊（見 style.css .theme） -->
     <button type="button" class="theme" @click="cycleTheme()" :title="themeLabel()" :aria-label="themeLabel()">
       <svg x-show="theme === 'auto'" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
@@ -73,9 +74,11 @@
 
 <section id="overview" :class="{ 'is-active': page === 'overview' }">
   <div class="ov-top"><span class="ov-h">總覽</span><span class="jst">日本時間 <b id="jst">--:--</b></span></div>
+  <!-- 旅途中才有：今天卡（下一個行程、今晚住哪、地圖、緊急電話），放在封面上面 -->
+  <div data-v2="today"></div>
   <!-- 封面卡：上面是插畫（assets/hero-art.svg），下面是標籤、標題、日期和倒數，內容在 trip-data.js 的 overview.hero -->
   <div class="hero-card">
-    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.3" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
+    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.4" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
     <div class="hero-body">
       <div data-v2="hero-tags"></div>
       <h1 data-v2="hero-title">北陸・名古屋</h1>
@@ -91,7 +94,6 @@
       <p class="ln" data-v2="hero-tagline"></p>
     </div>
   </div>
-  <div data-v2="today"></div>
   <div data-v2="flights"></div>
   <div class="route">
     <div class="route-body">
@@ -140,6 +142,7 @@
   </div>
   <div data-v2="route-art"></div>
   <div data-v2="citymaps"></div>
+  <div data-v2="places"></div>
   <div data-v2="journey"></div>
 </section>
 
@@ -204,16 +207,16 @@
 
 <footer class="foot">
   <span>名古屋・北陸 2027 我們的春日旅帖</span>
-  <span class="v">v3.3</span>
+  <span class="v">v3.4</span>
   <span>待確認安排請以訂房確認信與出發前官方資訊為準。即時天氣與一週預報來自 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>。</span>
 </footer>
 
 </div>
-<script src="assets/trip-data.js?v3.3"></script>
+<script src="assets/trip-data.js?v3.4"></script>
 <!-- Notion 同步出來的行程（自動產生，沒有版本號：sw.js 對它固定先上網抓） -->
 <script src="assets/notion-data.js"></script>
-<script src="assets/render.js?v3.3"></script>
-<script src="assets/app.js?v3.3"></script>
-<script src="assets/alpine.min.js?v3.3" defer></script>
+<script src="assets/render.js?v3.4"></script>
+<script src="assets/app.js?v3.4"></script>
+<script src="assets/alpine.min.js?v3.4" defer></script>
 </body>
 </html>

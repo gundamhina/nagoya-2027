@@ -168,13 +168,7 @@ document.addEventListener("alpine:init", function () {
         this.align(false);
         this.syncTabs();
 
-        /* 旅途中打開網站（網址沒指定分頁時），直接跳到今天的行程 */
-        var today = window.TRIP && window.TRIP.today;
-        if (today && !location.hash) {
-          this.go("itinerary");
-          /* Alpine 剛啟動時分頁還沒切過去，等畫面套用完再捲 */
-          this.$nextTick(function () { setTimeout(function () { var el = document.getElementById(today.id); if (el) { showDayOf(el); el.scrollIntoView({ block: "start", behavior: "instant" }); } }, 80); });
-        }
+        /* 旅途中打開網站時留在總覽：最上面的今天卡已經有今天要的東西（v3.4 起不再自動跳到行程頁） */
 
         /* 離線快取（sw.js）。本地開發時不啟用，免得改了檔案還看到快取裡的舊版；要測就在網址加 ?sw=1 */
         if ("serviceWorker" in navigator && (location.hostname !== "localhost" || /[?&]sw=1/.test(location.search))) {

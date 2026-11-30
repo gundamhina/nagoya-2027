@@ -277,6 +277,7 @@
       return out;
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
+    if (N.places && N.places.length) T.transport.places.list = N.places;
     if (N.reminders) {
       it.reminders = N.reminders.map(function (r) { return r.text; });
       it.remindersDone = N.reminders.filter(function (r) { return r.done; }).map(function (r) { return r.text; });
@@ -348,14 +349,66 @@
     T.itinerary.days.forEach(function (d, i) { if (d.date === key) T.today = { date: d.date, wd: d.wd, title: d.title, n: dayNo(i), id: "v2-day-" + d.date.replace("/", "-") }; });
   })();
 
+  /* 今天卡的內容：第 i 天。旅途中放在首頁最上面，打開網站一個畫面看完當天要的東西；左右箭頭、日期選單可以切到明天或任何一天。
+     只有真的今天才照日本現在的時間標「現在」「下一個」，過去的變淡（模擬時用網址的 now，沒帶就當作中午）。
+     選了家庭時只列自己這組的項目；那天不在自己這組行程裡就只留一行說明。 */
+  function todayCard(i) {
+    var c = T.itinerary.todayCard, it = T.itinerary, d = it.days[i], ti = it.days.map(function (x) { return x.date; }).indexOf(T.today.date), rel = i - ti;
+    var n = dayNo(i), id = "v2-day-" + d.date.replace("/", "-");
+    var label = rel === 0 ? c.today : rel === 1 ? c.tomorrow : rel === -1 ? c.yesterday : d.date + "（" + d.wd + "）";
+    var head = '<div class="tc-h"><button type="button" class="tc-nav" data-tc="' + (i - 1) + '"' + (i ? "" : " disabled") + ' aria-label="前一天">‹</button>' +
+      '<span class="k' + (rel ? " is-other" : "") + '">' + label + (n ? " · " + n + "日目" : "") + "</span>" +
+      '<select class="tc-pick" aria-label="選日期">' + each(it.days, function (x, k) { return '<option value="' + k + '"' + (k === i ? " selected" : "") + ">" + x.date + "（" + x.wd + "）</option>"; }) + "</select>" +
+      '<button type="button" class="tc-nav" data-tc="' + (i + 1) + '"' + (i < it.days.length - 1 ? "" : " disabled") + ' aria-label="後一天">›</button>' +
+      (rel ? '<button type="button" class="tc-back" data-tc="' + ti + '">' + c.back + "</button>" : "") + "</div>" +
+      '<a class="tc-t" href="#itinerary" data-jump="' + id + '">' + d.title + (d.choice ? " " + d.choice : "") + "</a>";
+    if (ME && !n) return '<div class="tc-in is-off">' + head + '<p class="tc-off">' + c.off + "</p></div>";
+    /* 日本現在幾分（從 0 點算）；不是今天就不標 */
+    var mins = -1;
+    if (!rel) {
+      var q = new URLSearchParams(location.search), simNow = /^(\d{1,2}):(\d{2})$/.exec(q.get("now") || "");
+      mins = 720;
+      if (simNow) mins = +simNow[1] * 60 + +simNow[2];
+      else if (!q.get("today")) {
+        try { var hm = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }).split(":"); mins = +hm[0] * 60 + +hm[1]; } catch (e) {}
+      }
+    }
+    function span(p) {
+      var m = p.t && p.t.match(/(\d{1,2}):(\d{2})(?:\s*[–-]\s*(\d{1,2}):(\d{2}))?/);
+      if (!m) return null;
+      var a = +m[1] * 60 + +m[2];
+      return [a, m[3] ? +m[3] * 60 + +m[4] : a];
+    }
+    var items = (d.plan || []).filter(function (p) { return mineItem(p, d); });
+    var now = -1, next = -1;
+    if (mins >= 0) items.forEach(function (p, k) {
+      var r = span(p);
+      if (!r) return;
+      if (r[0] <= mins && mins <= r[1]) now = k;
+      if (next < 0 && r[0] > mins) next = k;
+    });
+    var list = items.length ? '<ol class="tc-plan">' + each(items, function (p, k) {
+      var r = span(p), st = k === now ? "now" : k === next ? "next" : mins >= 0 && r && r[1] < mins ? "done" : "";
+      return '<li class="' + (st ? "is-" + st : "") + (p.t ? "" : " no-t") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' +
+        (st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "") + p.text +
+        (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span></li>";
+    }) + "</ol>" : "";
+    /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」 */
+    var stayKey = /金澤/.test(d.night) ? "kanazawa" : /名古屋/.test(d.night) ? "nagoya" : null, a = stayKey && taxi(stayKey);
+    var night = d.night ? '<div class="tc-night"><span class="k">' + (rel ? c.nightOf : c.night) + '</span><span class="v">' + d.night + "</span>" +
+      (a ? '<button type="button" class="tc-btn"' + big(a.ja, T.emergency.taxi.pre, a.name) + ">" + c.taxi + " ⤢</button>" : "") + "</div>" : "";
+    var links = '<div class="tc-links">' + (d.map ? '<a class="tc-btn" href="#itinerary" data-jump="v2-map-' + d.map + '">' + (rel ? c.mapOf : c.map) + "</a>" : "") +
+      '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#journey" data-jump="v2-places">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
+    return '<div class="tc-in' + (rel ? " is-other" : "") + '">' + head + list + night + links + "</div>";
+  }
+
   var views = {
     "overview-lead": function () { return T.overview.lead; },
     "hero-line": function () { return T.overview.heroLine; },
+    /* 今天卡（內容在上面的 todayCard），只在旅途中出現；換日期在下面的互動區塊 */
     today: function () {
-      var t = T.today;
-      if (!t) return "";
-      return '<a class="today" href="#itinerary" data-jump="' + t.id + '"><span class="k">今天' + (t.n ? " · " + t.n + "日目" : "") + '</span><span class="t">' + t.date + "（" + t.wd + "）" + t.title +
-        '</span><span class="ar">打開今天的行程</span></a>';
+      if (!T.today) return "";
+      return '<div class="tcard" id="tcard">' + todayCard(T.itinerary.days.map(function (x) { return x.date; }).indexOf(T.today.date)) + "</div>";
     },
     "hero-tags": function () {
       var n = span[1] - span[0] + 1;
@@ -581,6 +634,20 @@
         }) + '</svg><figcaption><span class="mf-t">動線</span><span class="mf-n">不照比例。實線是移動，虛線是 3/15 高山一日往返。</span></figcaption></figure>';
     },
 
+    /* 地點清單・排路線：城市頁籤＋清單。點的順序、底部的排路線列在下面的互動區塊處理 */
+    places: function () {
+      var P = T.transport.places, cities = [];
+      P.list.forEach(function (p) { if (p.city && cities.indexOf(p.city) < 0) cities.push(p.city); });
+      return '<div id="v2-places">' + sec(P.title) + '<p class="fine tl-intro">' + P.lead + "</p>" +
+        '<div class="pl-city" role="tablist">' + each(["全部"].concat(cities), function (c) {
+          return '<button type="button" role="tab" data-city="' + c + '"' + (c === "全部" || myPlace(c) ? "" : ' class="is-off"') + ">" + c + "</button>";
+        }) + '</div><div class="pl-list" id="pl-list">' + each(P.list, function (p, i) {
+          return '<div class="pl-row" data-city="' + attr(p.city) + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
+            '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
+            '<a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
+        }) + "</div></div>";
+    },
+
     citymaps: function () {
       var t = T.transport;
       /* 走路逛街的街道地圖放在行程頁當天，這裡列入口 */
@@ -763,6 +830,22 @@
     upd();
   })();
 
+  /* ---------- 封面插畫改成內嵌 SVG ----------
+     <img> 裡的 SVG 從網頁改不到，內嵌之後天氣不好時才能藏太陽、天空變灰（style.css 的 .hero-art.is-bad）。
+     抓不到檔案就留著原本的 <img>，只是看不到這個變化。 */
+  (function () {
+    var img = document.querySelector(".hero-art img");
+    if (!img || !window.fetch) return;
+    fetch(img.src).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var box = document.createElement("div");
+      box.innerHTML = t;
+      var svg = box.querySelector("svg");
+      if (!svg) return;
+      svg.setAttribute("aria-label", img.alt);
+      img.parentNode.replaceChild(svg, img);
+    }).catch(function () {});
+  })();
+
   /* ---------- 封面插畫上的即時天氣 ----------
      問 Open-Meteo 目的地現在的天氣：左上角寫地點、天氣、氣溫；下雨或下雪就在圖上畫出來（動態在 CSS）。
      這是字型以外唯一向外部服務要資料的地方。查不到（沒網路、服務掛掉）就什麼都不顯示。
@@ -774,13 +857,15 @@
     var fixed = cfg.team && cfg.team[T.team];
     var place = cfg.places.filter(function (p) { return fixed ? p.name === fixed : !p.from || p.from <= ymd; }).pop();
     function show(code, temp) {
-      var kind = wxKind(code);
-      if (kind === "snow" || kind === "rain") art.classList.add("is-" + kind);
+      /* 下雨、下雪、陰天或霧：太陽藏起來、天空變灰（is-bad）；雨雪另外畫雨絲雪花 */
+      var kind = wxKind(code), gloomy = code === 3 || (code >= 45 && code <= 48);
+      if (kind === "snow" || kind === "rain") art.classList.add("is-" + kind, "is-bad");
+      else if (gloomy) art.classList.add("is-cloud", "is-bad");
       chip.textContent = place.name + "現在 " + wxLabel(code) + (temp == null ? "" : " " + Math.round(temp) + "°");
       chip.hidden = false;
     }
-    var sim = /[?&]wx=(rain|snow)/.exec(location.search);
-    if (sim) { show(sim[1] === "rain" ? 63 : 73, null); return; }
+    var sim = /[?&]wx=(rain|snow|cloud)/.exec(location.search);
+    if (sim) { show({ rain: 63, snow: 73, cloud: 3 }[sim[1]], null); return; }
     if (!window.fetch) return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude=" + place.ll[0] + "&longitude=" + place.ll[1] + "&current=weather_code,temperature_2m")
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -823,6 +908,123 @@
         });
       })
       .catch(function () {});
+  })();
+
+  /* ---------- 地點清單・排路線 ----------
+     點一個地點就加到路線最後面（再點一次拿掉），編號是走的順序。選了點之後畫面底下出現一條排路線列：
+     交通方式、要不要從現在的位置出發，按下去開 Google 地圖導航網址（不用接任何服務）。 */
+  (function () {
+    var list = document.getElementById("pl-list");
+    if (!list) return;
+    var P = T.transport.places, picked = [], tabs = document.querySelector(".pl-city"), city;
+    /* 預設城市：旅途中是今天在的地方，否則是自己這組第一個會去的地方，都沒有就看全部 */
+    var cities = [].map.call(tabs.querySelectorAll("[data-city]"), function (b) { return b.getAttribute("data-city"); });
+    if (T.today) {
+      var d = T.itinerary.days.filter(function (x) { return x.date === T.today.date; })[0];
+      city = { takayama: "高山", shirakawa: "合掌村" }[d.map] || (/金澤/.test(d.night) ? "金澤" : /名古屋/.test(d.night) ? "名古屋" : "全部");
+    } else city = ME ? (ME.places.filter(function (p) { return cities.indexOf(p) >= 0; })[0] || "全部") : "全部";
+    var bar = document.createElement("div");
+    bar.className = "pl-bar";
+    bar.hidden = true;
+    bar.innerHTML = '<div class="pl-bar-in"><span class="cnt"></span><select aria-label="交通方式">' + Object.keys(P.modes).map(function (k) { return '<option value="' + k + '">' + P.modes[k] + "</option>"; }).join("") +
+      '</select><label class="here"><input type="checkbox" checked>從現在位置出發</label><a class="go" target="_blank" rel="noopener noreferrer">用 Google 地圖排路線</a><button type="button" class="clr">清除</button><p class="tip"></p></div>';
+    document.body.appendChild(bar);
+    var sel = bar.querySelector("select"), here = bar.querySelector(".here input"), go = bar.querySelector(".go"), tip = bar.querySelector(".tip");
+    function showCity(c) {
+      city = c;
+      [].forEach.call(tabs.querySelectorAll("[data-city]"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-city") === c); });
+      [].forEach.call(list.children, function (r) { r.hidden = c !== "全部" && r.getAttribute("data-city") !== c; });
+      sel.value = c === "名古屋" ? "driving" : "walking";
+      update();
+    }
+    function url() {
+      var q = picked.map(function (i) { return encodeURIComponent(P.list[i].q); }), u = "https://www.google.com/maps/dir/?api=1&travelmode=" + sel.value;
+      if (!here.checked && q.length > 1) u += "&origin=" + q.shift();
+      u += "&destination=" + q.pop();
+      if (q.length && sel.value !== "transit") u += "&waypoints=" + q.join("%7C");
+      return u;
+    }
+    function update() {
+      [].forEach.call(list.querySelectorAll(".pl-pick"), function (b) {
+        var k = picked.indexOf(+b.getAttribute("data-i"));
+        b.setAttribute("aria-pressed", k >= 0);
+        b.querySelector(".no").textContent = k >= 0 ? k + 1 : "";
+      });
+      bar.hidden = !picked.length || document.body.getAttribute("data-page") !== "journey";
+      if (!picked.length) return;
+      bar.querySelector(".cnt").textContent = "已選 " + picked.length + " 個";
+      go.href = url();
+      tip.textContent = sel.value === "transit" && picked.length > 1 ? P.transitNote : picked.length > 5 ? P.manyNote : "";
+    }
+    tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (b) showCity(b.getAttribute("data-city")); });
+    list.addEventListener("click", function (e) {
+      var b = e.target.closest(".pl-pick");
+      if (!b) return;
+      var i = +b.getAttribute("data-i"), k = picked.indexOf(i);
+      if (k >= 0) picked.splice(k, 1); else if (picked.length < 10) picked.push(i);
+      update();
+    });
+    sel.addEventListener("change", update);
+    here.addEventListener("change", update);
+    bar.querySelector(".clr").addEventListener("click", function () { picked = []; update(); });
+    /* 只在交通頁顯示排路線列：app.js 換頁時會改網址片段 */
+    function page() { document.body.setAttribute("data-page", (location.hash || "#overview").slice(1)); update(); }
+    window.addEventListener("hashchange", page);
+    page();
+    showCity(city);
+  })();
+
+  /* ---------- 今天卡換日期：左右箭頭、日期選單、回今天 ---------- */
+  (function () {
+    var box = document.getElementById("tcard");
+    if (!box) return;
+    function show(i) { if (i >= 0 && i < T.itinerary.days.length) box.innerHTML = todayCard(i); }
+    box.addEventListener("click", function (e) { var b = e.target.closest("[data-tc]"); if (b && !b.disabled) show(+b.getAttribute("data-tc")); });
+    box.addEventListener("change", function (e) { if (e.target.classList.contains("tc-pick")) show(+e.target.value); });
+  })();
+
+  /* ---------- 測試面板：連點頁尾的版號五下打開或關掉 ----------
+     選日期、時間、天氣，按「套用」就換成網址參數（today、now、wx）重新整理，其他程式照原本讀網址的方式運作。
+     開著測試時左下角一直顯示目前模擬的狀態。開關記在這支手機上。 */
+  (function () {
+    var KEY = "nagoya2027.debug", v = document.querySelector(".foot .v"), on = false, taps = 0, timer;
+    try { on = localStorage.getItem(KEY) === "1"; } catch (e) {}
+    var qs = new URLSearchParams(location.search), sim = qs.get("today") || qs.get("now") || qs.get("wx");
+    if (v) v.addEventListener("click", function () {
+      taps += 1; clearTimeout(timer); timer = setTimeout(function () { taps = 0; }, 1500);
+      if (taps < 5) return;
+      taps = 0; on = !on;
+      try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
+      if (on) build(); else { var p = document.getElementById("dbg"); if (p) p.remove(); if (sim) location.search = ""; }
+    });
+    function build() {
+      if (document.getElementById("dbg")) return;
+      var y = T.start.slice(0, 4), days = T.itinerary.days;
+      var box = document.createElement("div");
+      box.id = "dbg";
+      box.className = "dbg";
+      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
+        '<div class="dbg-in" hidden><label>日期<select class="d"><option value="">不模擬（今天）</option>' + days.map(function (d) {
+          var p = d.date.split("/"), val = y + "-" + (p[0] < 10 ? "0" : "") + p[0] + "-" + (p[1] < 10 ? "0" : "") + p[1];
+          return '<option value="' + val + '">' + d.date + "（" + d.wd + "）" + d.title.slice(0, 10) + "</option>";
+        }).join("") + '</select></label><label>時間<input class="t" type="time" step="900"></label>' +
+        '<label>天氣<select class="w"><option value="">真實天氣</option><option value="cloud">陰天</option><option value="rain">下雨</option><option value="snow">下雪</option></select></label>' +
+        '<div class="dbg-b"><button type="button" class="apply">套用</button><button type="button" class="reset">清除</button></div>' +
+        '<p>時間只影響今天卡的「現在／下一個」，沒選就當作中午。再連點頁尾版號五下關掉面板。</p></div>';
+      document.body.appendChild(box);
+      var d = box.querySelector(".d"), t = box.querySelector(".t"), w = box.querySelector(".w"), inn = box.querySelector(".dbg-in"), tab = box.querySelector(".dbg-tab");
+      d.value = qs.get("today") || ""; t.value = qs.get("now") || ""; w.value = qs.get("wx") || "";
+      tab.addEventListener("click", function () { inn.hidden = !inn.hidden; tab.setAttribute("aria-expanded", !inn.hidden); });
+      box.querySelector(".apply").addEventListener("click", function () {
+        var q = new URLSearchParams();
+        if (d.value) q.set("today", d.value);
+        if (t.value) q.set("now", t.value);
+        if (w.value) q.set("wx", w.value);
+        location.search = q.toString();
+      });
+      box.querySelector(".reset").addEventListener("click", function () { location.search = ""; });
+    }
+    if (on) build();
   })();
 
   /* ---------- 日圓換算：匯率記在這支手機上 ---------- */
@@ -879,7 +1081,8 @@
   (function () {
     var btn = document.getElementById("teambtn"), c = T.itinerary.team;
     if (!btn) return;
-    btn.innerHTML = FAM ? '<span class="kanji g-' + ME.id + '">' + ME.tag + "</span>" + FAM.adults : c.allShort;
+    btn.innerHTML = FAM ? '<span class="kanji g-' + ME.id + '">' + ME.tag + '</span><span class="nm">' + FAM.adults + "</span>" : '<span class="nm">' + c.allShort + "</span>";
+    btn.setAttribute("aria-label", "現在看的是：" + (FAM ? famName(FAM) : c.allShort) + "。點一下換");
     var dlg = document.createElement("dialog");
     dlg.className = "teampick";
     dlg.innerHTML = '<div class="tp-in"><h2>' + c.title + "</h2><p>" + c.text + "</p>" + each(T.people.families, function (f) {

@@ -1,6 +1,6 @@
 # 名古屋・北陸 2027
 
-目前版本：**v3.3**（2026-11-30）
+目前版本：**v3.4**（2026-11-30）
 
 靜態旅遊資訊統整頁：[開啟網站](https://gundamhina.github.io/nagoya-2027/)
 
@@ -8,7 +8,7 @@
 
 單頁站台。`index.html` 一個外框，十個分頁用網址片段切換：總覽、旅伴、時間軸、交通、住宿資訊、行程、美食、行前、優惠券、緊急。
 
-- `assets/trip-data.js`：內容來源。每天的行程、時間軸、門票、出發前確認改在 Notion 維護，由 `tools/notion-sync.mjs` 定時寫成 `assets/notion-data.js`。
+- `assets/trip-data.js`：內容來源。每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護，由 `tools/notion-sync.mjs` 定時寫成 `assets/notion-data.js`。
 - `assets/render.js`：樣板。
 - `assets/app.js`：互動層（Alpine 元件）。
 - `assets/alpine.min.js`：Alpine.js 3，內嵌。

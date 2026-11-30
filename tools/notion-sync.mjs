@@ -1,5 +1,5 @@
 /*
- * 從 Notion「網站同步用（公開內容）」讀四張表，寫成 assets/notion-data.js（window.TRIP_NOTION）。
+ * 從 Notion「網站同步用（公開內容）」讀五張表，寫成 assets/notion-data.js（window.TRIP_NOTION）。
  * GitHub Actions 每 30 分鐘跑一次（.github/workflows/notion-sync.yml），也可以手動跑：
  *   NOTION_TOKEN=ntn_xxx node tools/notion-sync.mjs
  * 只用 Node 內建的 fetch，不需要 npm。
@@ -15,7 +15,8 @@ const DB = {
   days: "428ec1d8dd4481388046fdbe18d6daef",     // 每日行程
   plan: "428ec1d8dd44813fb4aae7ef9d1aa4ec",     // 時間軸
   tickets: "428ec1d8dd4481c3a9bdfd098838129c",  // 門票
-  todos: "428ec1d8dd4481539f01e1829db805d3"     // 出發前確認
+  todos: "428ec1d8dd4481539f01e1829db805d3",    // 出發前確認
+  places: "428ec1d8dd448191b214d037940b388c"    // 地點
 };
 const OUT = fileURLToPath(new URL("../assets/notion-data.js", import.meta.url));
 
@@ -79,7 +80,11 @@ export function build(t) {
     tickets: t.tickets.filter((r) => r["項目"]).sort(byOrder).map((r) => ({
       kind: line(r["類別"]) || "", when: line(r["日期"]) || "", title: line(r["項目"]), text: line(r["說明"]) || "", todo: line(r["待確認"]), who: list(r["組別"])
     })),
-    reminders: t.todos.filter((r) => r["事項"]).sort(byOrder).map((r) => ({ text: line(r["事項"]), done: !!r["已完成"] }))
+    reminders: t.todos.filter((r) => r["事項"]).sort(byOrder).map((r) => ({ text: line(r["事項"]), done: !!r["已完成"] })),
+    /* q 是丟進 Google 地圖網址的字，不跳脫（網站端會 encodeURIComponent），沒填就用名稱 */
+    places: (t.places || []).filter((r) => r["名稱"]).sort(byOrder).map((r) => ({
+      name: line(r["名稱"]), city: r["城市"] || "", type: r["類型"] || "", q: r["地圖搜尋"] || r["名稱"], note: line(r["備註"]) || ""
+    }))
   };
 }
 
@@ -97,7 +102,7 @@ async function main() {
   const old = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
   if (out === old) { console.log("Notion 沒有變動"); return; }
   writeFileSync(OUT, out);
-  console.log("已更新 assets/notion-data.js：" + t.days.length + " 天、" + t.plan.length + " 個時間軸項目、" + t.tickets.length + " 張門票、" + t.todos.length + " 件待確認");
+  console.log("已更新 assets/notion-data.js：" + t.days.length + " 天、" + t.plan.length + " 個時間軸項目、" + t.tickets.length + " 張門票、" + t.todos.length + " 件待確認、" + t.places.length + " 個地點");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(e.message); process.exit(1); });

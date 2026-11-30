@@ -1,30 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-label="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線">
-  <!-- v3 封面插畫：扁平粗線。左合掌村、中名古屋城、右樂高積木，前面一列新幹線 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線">
+  <!-- v3 封面插畫：扁平粗線。左合掌村、中名古屋城、右樂高積木，前面一列新幹線。
+       網頁會把這個檔內嵌進頁面，天氣不好時用 style.css 的 .hero-art.is-bad 藏太陽、天空變灰、顯示 ha-gloom 那朵灰雲；class 都加 ha- 前綴，免得跟網頁撞名 -->
   <style>
-    .rays{transform-origin:690px 80px;animation:spin 48s linear infinite}
-    .c1{animation:drift 9s ease-in-out infinite alternate}
-    .c2{animation:drift 12s ease-in-out infinite alternate-reverse}
-    .plane{animation:bob 4.5s ease-in-out infinite alternate}
-    .train{animation:roll 7s ease-in-out infinite alternate}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    @keyframes drift{from{transform:translateX(-10px)}to{transform:translateX(16px)}}
-    @keyframes bob{from{transform:translate(-6px,4px)}to{transform:translate(8px,-5px)}}
-    @keyframes roll{from{transform:translateX(-14px)}to{transform:translateX(10px)}}
-    @media (prefers-reduced-motion:reduce){.rays,.c1,.c2,.plane,.train{animation:none}}
+    .ha-rays{transform-origin:690px 80px;animation:ha-spin 48s linear infinite}
+    .ha-c1{animation:ha-drift 9s ease-in-out infinite alternate}
+    .ha-c2{animation:ha-drift 12s ease-in-out infinite alternate-reverse}
+    .ha-plane{animation:ha-bob 4.5s ease-in-out infinite alternate}
+    .ha-train{animation:ha-roll 7s ease-in-out infinite alternate}
+    @keyframes ha-spin{to{transform:rotate(360deg)}}
+    @keyframes ha-drift{from{transform:translateX(-10px)}to{transform:translateX(16px)}}
+    @keyframes ha-bob{from{transform:translate(-6px,4px)}to{transform:translate(8px,-5px)}}
+    @keyframes ha-roll{from{transform:translateX(-14px)}to{transform:translateX(10px)}}
+    .ha-gloom{display:none;animation:ha-drift 14s ease-in-out infinite alternate}
+    @media (prefers-reduced-motion:reduce){.ha-rays,.ha-c1,.ha-c2,.ha-plane,.ha-train,.ha-gloom{animation:none}}
   </style>
   <g stroke="#3e3a39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
     <!-- 天空 -->
-    <rect x="0" y="0" width="800" height="400" fill="#dceef7" stroke="none"/>
+    <rect class="ha-sky" x="0" y="0" width="800" height="400" fill="#dceef7" stroke="none"/>
     <!-- 太陽 -->
-    <g>
-      <path class="rays" d="M690 30 V14 M690 146 V130 M630 80 H614 M766 80 H750 M648 38 L637 27 M732 122 L743 133 M648 122 L637 133 M732 38 L743 27" fill="none"/>
+    <g class="ha-sun">
+      <path class="ha-rays" d="M690 30 V14 M690 146 V130 M630 80 H614 M766 80 H750 M648 38 L637 27 M732 122 L743 133 M648 122 L637 133 M732 38 L743 27" fill="none"/>
       <circle cx="690" cy="80" r="36" fill="#f6d27a"/>
     </g>
+    <!-- 天氣不好時蓋住太陽的灰雲（平常藏起來） -->
+    <path class="ha-gloom" d="M600 112 q0-30 32-30 q10-34 54-32 q36 0 44 32 q32 2 32 32 q0 26-30 26 h-104 q-28 0-28-28 z" fill="#d5dbe0"/>
     <!-- 雲 -->
-    <path class="c1" d="M86 124 q0-24 26-24 q8-26 40-24 q28 0 34 26 q24 2 24 24 q0 20-22 20 h-82 q-20 0-20-22 z" fill="#fffefb"/>
-    <path class="c2" d="M470 96 q0-18 20-18 q8-20 32-18 q22 0 26 20 q18 2 18 18 q0 16-17 16 h-62 q-17 0-17-18 z" fill="#fffefb"/>
+    <path class="ha-c1" d="M86 124 q0-24 26-24 q8-26 40-24 q28 0 34 26 q24 2 24 24 q0 20-22 20 h-82 q-20 0-20-22 z" fill="#fffefb"/>
+    <path class="ha-c2" d="M470 96 q0-18 20-18 q8-20 32-18 q22 0 26 20 q18 2 18 18 q0 16-17 16 h-62 q-17 0-17-18 z" fill="#fffefb"/>
     <!-- 飛機 -->
-    <g class="plane"><g transform="translate(250 54) rotate(-8)">
+    <g class="ha-plane"><g transform="translate(250 54) rotate(-8)">
       <path d="M-6 26 l-16 -26 h16 l22 22 z" fill="#f2a497"/>
       <path d="M-14 26 q4 -14 22 -14 h84 q22 0 30 14 q-8 14 -30 14 h-84 q-18 0 -22 -14 z" fill="#fffefb"/>
       <path d="M40 30 l-26 34 h18 l36 -34 z" fill="#f2a497"/>
@@ -78,7 +82,7 @@
     <path d="M-10 356 H810 M-10 370 H810" fill="none" stroke-width="3"/>
     <path d="M12 356 v14 M44 356 v14 M76 356 v14 M108 356 v14 M140 356 v14 M172 356 v14 M204 356 v14 M236 356 v14 M268 356 v14 M300 356 v14 M332 356 v14 M364 356 v14 M396 356 v14 M428 356 v14" fill="none" stroke-width="2.5"/>
     <!-- 新幹線 -->
-    <g class="train">
+    <g class="ha-train">
     <path d="M440 354 V328 q0 -10 10 -10 H700 q50 0 82 36 Z" fill="#fffefb"/>
     <path d="M440 342 H766 L778 350 H440 Z" fill="#f2a497" stroke-width="3"/>
     <path d="M462 326 h26 v10 h-26 z M502 326 h26 v10 h-26 z M542 326 h26 v10 h-26 z M582 326 h26 v10 h-26 z M622 326 h26 v10 h-26 z M662 326 h26 v10 h-26 z" fill="#a8d3e6" stroke-width="3"/>
