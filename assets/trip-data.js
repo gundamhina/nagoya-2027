@@ -29,10 +29,10 @@ window.TRIP = {
                team 是選了組別時固定查哪裡：小聚只在北陸、相逢只在名古屋 */
             weather: { places: [{ name: "金澤", ll: [36.578, 136.648] }, { name: "名古屋", ll: [35.17, 136.882], from: "2027-03-17" }], team: { village: "金澤", meet: "名古屋" } } },
     stats: [
-      { k: "同行旅伴",   v: "15 人",      n: "10 大 5 小 · 三個組別" },
+      { k: "同行旅伴",   mine: "people", v: "15 人",      n: "10 大 5 小 · 三個組別" },
       { k: "金澤同住",   place: "金澤", v: "14 人",      n: "3/14、3/15：14 人<br>3/16：14 人；祈絜是否同住未定" },
       { k: "名古屋同住", place: "名古屋", v: "12 人",      n: "3/18 起 8 大 4 小<br>3/17 悠旅 11 人；祈絜是否同住未定" },
-      { k: "春日旅程",   v: "3/13–3/23", n: "各組出發與回台日期不同" }
+      { k: "春日旅程",   mine: "period", v: "3/13–3/23", n: "各組出發與回台日期不同" }
     ],
     lead: "",
     route: [
@@ -275,7 +275,7 @@ window.TRIP = {
     planNote: "時間軸只列已經確定的時間；沒寫時間的還沒定。",
     /* 選家庭：第一次進站會問，之後記在手機上。選了哪一家，就知道是哪一組（people.families 的 group）、坐哪台車（people.cars 的 families） */
     team: { title: "你是哪一家？", text: "選了之後，倒數和行程會以你們那一組為主，名古屋的租車也會標出你們那台；別組的行程會變淡，還是看得到。之後可以從頁首換。",
-            all: "先看全部", allShort: "全部", mine: "你們這組", myFam: "你們家", myCar: "你們這台", others: "不是你們這組的", off: "這天不在你們這組的行程裡" },
+            all: "先看全部", allShort: "全部", mine: "你們這組", myFam: "你們家", myCar: "你們這台", others: "不是你們這組的", whole: "全團", off: "這天不在你們這組的行程裡" },
     /*
      * crew：當日同行組別；note：總表「當日安排」的分流或未定說明
      * stay：總表住宿欄（null 表示「—」）；night：每天細項的「當晚」
@@ -585,11 +585,14 @@ window.TRIP = {
     lead: "三月的北陸還在冬天的尾巴。先看氣溫決定行李，再把清單一項一項打勾。",
     source: "気象庁 平年值 1991–2020",
     weather: [
-      { place: "金澤",   tag: "3/13 — 3/17", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=170010", hi: "11.6°", lo: "3.4°",  note: "月均溫 7.3℃ · 月降水約 120mm。雨雪都多，旬間由 5℃ 升到 9℃。" },
-      { place: "高山",   tag: "3/15 一日遊",  fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=210020", hi: "9.8°",  lo: "−1.6°", note: "月均溫 3.4℃ · 月降雪約 29cm，最深積雪約 18cm。當冬天準備。" },
-      { place: "名古屋", tag: "3/17 — 3/23", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=230010", hi: "14.5°", lo: "4.6°",  note: "月均溫 9.2℃ · 月降水約 116mm。全程最暖的一段。" }
+      { place: "金澤",   ll: [36.578, 136.648], tag: "3/13 — 3/17", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=170010", hi: "11.6°", lo: "3.4°",  note: "月均溫 7.3℃ · 月降水約 120mm。雨雪都多，旬間由 5℃ 升到 9℃。" },
+      { place: "高山",   ll: [36.146, 137.252], tag: "3/15 一日遊",  fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=210020", hi: "9.8°",  lo: "−1.6°", note: "月均溫 3.4℃ · 月降雪約 29cm，最深積雪約 18cm。當冬天準備。" },
+      { place: "名古屋", ll: [35.17, 136.882], tag: "3/17 — 3/23", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=230010", hi: "14.5°", lo: "4.6°",  note: "月均溫 9.2℃ · 月降水約 116mm。全程最暖的一段。" }
     ],
     forecastNote: "上面是 30 年平均。出發前一週點各地的「氣象廳預報」看實際天氣，日本氣象廳的週間預報最多看到 7 天。",
+    /* 未來一週預報：打開網頁時向 Open-Meteo 查，查不到整區不顯示。經緯度在上面 weather 的 ll */
+    weekTitle: "未來一週", weekSource: "Open-Meteo",
+    weekNote: "從今天起七天的當地預報。預報最多只看得到未來 16 天，所以要到 3 月初才會出現旅行那幾天；落在旅行期間的日子會加黃框。",
     clothingTitle: "穿衣建議",
     clothing: "日夜溫差約 8℃，用可疊穿的方式處理：發熱衣＋薄毛衣或刷毛＋防風外套，白天熱了脫一件就好。3/15 高山一日遊要當冬天準備 — 高山三月平均最低 −1.6℃，月降雪約 29cm，最深積雪約 18cm，圍巾手套毛帽和防水鞋帶上，小孩再多一組替換衣物與暖暖包。北陸三月雨雪都多（金澤月降水約 120mm、名古屋約 116mm），輕便雨衣比傘好用，尤其小孩。名古屋比金澤暖約 2℃，最後幾天可以少穿一層。",
     packingNote: "打勾狀態存在你自己的瀏覽器裡，換裝置或清除資料就會消失，不會同步給其他旅伴。加到主畫面：iPhone 用 Safari 按「分享」→「加入主畫面」；Android 用 Chrome 按右上角選單 →「加到主畫面」。",

@@ -1135,3 +1135,22 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 @media (hover:hover) and (pointer:fine){.fold > summary:hover{border-color:var(--edge);color:var(--ink);}}
 /* 城市地圖只剩一張時不用留兩欄 */
 .citymaps:has(> .citymap:only-child){grid-template-columns:minmax(0,1fr);max-width:760px;}
+
+/* ── 行前頁：未來一週預報 ── */
+#wk[hidden]{display:none;}
+.wk{display:flex;flex-direction:column;gap:12px;margin-top:clamp(16px,2vw,22px);}
+.wk-p{border:var(--line);border-radius:var(--r);background:var(--card);padding:12px 10px 10px;}
+.wk-p .pl{display:block;font-size:19px;letter-spacing:.06em;padding:0 6px 6px;}
+.wk-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+.wk-c{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border:2px solid transparent;border-radius:12px;min-width:0;}
+.wk-c .w{font-size:12px;color:var(--ink);}
+.wk-c .dt{font-size:10.5px;color:var(--muted);}
+.wk-c .tic{width:26px;height:26px;margin:3px 0 2px;stroke:var(--edge);stroke-width:1.7;}
+.wk-c .hi{font-size:14.5px;line-height:1.2;}
+.wk-c .lo{font-size:12.5px;line-height:1.2;color:#5f97c9;}
+.wk-c .pp{font-size:10.5px;color:var(--body);min-height:1.4em;}
+.wk-c.is-today{background:var(--mustard-2);}
+.wk-c.is-trip{border-color:var(--mustard);}
+/* 日期區間（3/14–3/23）不要在破折號後面斷行 */
+.stat .v{white-space:nowrap;}
+@media(max-width:700px){.stat .v{font-size:24px;}}

@@ -300,6 +300,21 @@
     return myPlace(place) ? html : '<details class="fold"><summary>' + label + "（" + T.itinerary.team.others + "）</summary>" + html + "</details>";
   }
 
+  /* WMO 天氣代碼轉成中文，以及歸成四類（給圖示和封面的雨雪效果用） */
+  function wxLabel(c) {
+    if (c === 0) return "晴";
+    if (c <= 2) return "多雲";
+    if (c === 3) return "陰";
+    if (c <= 48) return "霧";
+    if (c <= 57) return "毛毛雨";
+    if (c <= 67) return c === 61 ? "小雨" : c === 65 ? "大雨" : "雨";
+    if (c <= 77) return c === 71 ? "小雪" : c === 75 ? "大雪" : "雪";
+    if (c <= 82) return "陣雨";
+    if (c <= 86) return "陣雪";
+    return "雷雨";
+  }
+  function wxKind(c) { return (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : c >= 51 ? "rain" : c >= 2 ? "cloud" : "sun"; }
+
   /* 旅途中的今天：對到行程的哪一天，寫進 T.today 給 app.js 自動跳過去 */
   (function () {
     var y = +T.start.slice(0, 4);
@@ -359,7 +374,11 @@
 
     overview: function () {
       return '<div class="stats">' + each(T.overview.stats, function (s) {
-        return '<div class="stat' + offCls(myPlace(s.place)) + '"><span class="k">' + s.k + '</span><span class="v">' + s.v + '</span><span class="n">' + s.n + "</span></div>";
+        /* 選了家庭時，標了 mine 的統計換成自己那組的數字，全團的縮成下面一行小字 */
+        var v = s.v, n = s.n, c = ME && s.mine ? ME.count.split(" · ") : null;
+        if (c && s.mine === "people") { v = c[0]; n = c[1] + " · " + T.itinerary.team.whole + " " + s.v; }
+        if (c && s.mine === "period") { v = ME.period; n = T.itinerary.team.whole + " " + s.v; }
+        return '<div class="stat' + offCls(myPlace(s.place)) + '"><span class="k">' + s.k + '</span><span class="v">' + v + '</span><span class="n">' + n + "</span></div>";
       }) + '</div><div class="sec"><span class="sec-n">三組旅伴</span><span class="bar"></span></div>' + groupsHtml();
     },
 
@@ -626,6 +645,10 @@
             w.hi + '</span><span class="k">日最高</span></span><span class="c"><span class="lo">' + w.lo + '</span><span class="k">日最低</span></span></div><span class="n">' + w.note + "</span>" +
             (w.fc ? '<a class="wx-fc" href="' + attr(w.fc) + '" target="_blank" rel="noopener noreferrer">氣象廳預報 ↗</a>' : "") + "</div>";
         }, '<div class="wx">', "</div>") + (p.forecastNote ? '<p class="fine">' + p.forecastNote + "</p>" : "") +
+        '<div id="wk" hidden><div class="sec"><span class="sec-t">' + p.weekTitle + '</span><span class="sec-s">' + p.weekSource + '</span><span class="bar"></span></div>' +
+        fold(p.weather.filter(function (w) { return w.ll; }), function (w) { return myPlace(w.place); }, function (w) {
+          return '<div class="wk-p" data-wk="' + w.ll.join(",") + '"><span class="pl">' + w.place + '</span><div class="wk-d"></div></div>';
+        }, '<div class="wk">', "</div>") + '<p class="fine">' + p.weekNote + "</p></div>" +
         '<div class="note" style="margin-top:clamp(28px,3.4vw,42px)"><h3>' + p.clothingTitle + "</h3>" + p.clothing + "</div>";
     }
   };
@@ -725,23 +748,10 @@
     var ymd = NOW.getFullYear() + "-" + pad(NOW.getMonth() + 1) + "-" + pad(NOW.getDate());
     var fixed = cfg.team && cfg.team[T.team];
     var place = cfg.places.filter(function (p) { return fixed ? p.name === fixed : !p.from || p.from <= ymd; }).pop();
-    /* WMO 天氣代碼 */
-    function label(c) {
-      if (c === 0) return "晴";
-      if (c <= 2) return "多雲";
-      if (c === 3) return "陰";
-      if (c <= 48) return "霧";
-      if (c <= 57) return "毛毛雨";
-      if (c <= 67) return c === 61 ? "小雨" : c === 65 ? "大雨" : "雨";
-      if (c <= 77) return c === 71 ? "小雪" : c === 75 ? "大雪" : "雪";
-      if (c <= 82) return "陣雨";
-      if (c <= 86) return "陣雪";
-      return "雷雨";
-    }
     function show(code, temp) {
-      var snow = (code >= 71 && code <= 77) || code === 85 || code === 86, rain = !snow && code >= 51;
-      if (snow) art.classList.add("is-snow"); else if (rain) art.classList.add("is-rain");
-      chip.textContent = place.name + "現在 " + label(code) + (temp == null ? "" : " " + Math.round(temp) + "°");
+      var kind = wxKind(code);
+      if (kind === "snow" || kind === "rain") art.classList.add("is-" + kind);
+      chip.textContent = place.name + "現在 " + wxLabel(code) + (temp == null ? "" : " " + Math.round(temp) + "°");
       chip.hidden = false;
     }
     var sim = /[?&]wx=(rain|snow)/.exec(location.search);
@@ -750,6 +760,43 @@
     fetch("https://api.open-meteo.com/v1/forecast?latitude=" + place.ll[0] + "&longitude=" + place.ll[1] + "&current=weather_code,temperature_2m")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j && j.current) show(j.current.weather_code, j.current.temperature_2m); })
+      .catch(function () {});
+  })();
+
+  /* ---------- 行前頁的未來一週預報 ----------
+     一次問完三個地方（Open-Meteo 可以一次給多組經緯度）。查不到就整區不顯示，上面的 30 年平均照樣在。 */
+  (function () {
+    var box = document.getElementById("wk");
+    if (!box || !window.fetch) return;
+    var rows = Array.prototype.slice.call(box.querySelectorAll("[data-wk]"));
+    if (!rows.length) return;
+    var ICON = {
+      sun: '<circle cx="12" cy="12" r="4.6" fill="var(--mustard)"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8"/>',
+      cloud: '<path d="M7 18h10.2a3.6 3.6 0 0 0 .5-7.2 5.2 5.2 0 0 0-9.9-1.4A4.3 4.3 0 0 0 7 18z" fill="var(--card)"/>',
+      rain: '<path d="M7 14.5h10.2a3.6 3.6 0 0 0 .5-7.2 5.2 5.2 0 0 0-9.9-1.4A4.3 4.3 0 0 0 7 14.5z" fill="var(--card)"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" stroke="var(--water)"/>',
+      snow: '<path d="M7 14.5h10.2a3.6 3.6 0 0 0 .5-7.2 5.2 5.2 0 0 0-9.9-1.4A4.3 4.3 0 0 0 7 14.5z" fill="var(--card)"/><path d="M8 18.6h.01M12 20.4h.01M16 18.6h.01" stroke="var(--water)" stroke-width="2.6"/>'
+    };
+    var WD = "日一二三四五六", yr = T.start.slice(0, 4), d = T.itinerary.days;
+    function inTrip(md) { return d.some(function (x) { return x.date === md; }); }
+    var ll = rows.map(function (r) { return r.getAttribute("data-wk").split(","); });
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + ll.map(function (x) { return x[0]; }).join(",") + "&longitude=" + ll.map(function (x) { return x[1]; }).join(",") +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=7")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        var list = Array.isArray(j) ? j : [j];
+        rows.forEach(function (row, k) {
+          var day = list[k] && list[k].daily;
+          if (!day) return;
+          row.querySelector(".wk-d").innerHTML = each(day.time, function (t, i) {
+            var p = t.split("-"), md = +p[1] + "/" + +p[2], code = day.weather_code[i], pp = day.precipitation_probability_max[i];
+            return '<div class="wk-c' + (i ? "" : " is-today") + (p[0] === yr && inTrip(md) ? " is-trip" : "") + '" title="' + wxLabel(code) + '"><span class="w">' + (i ? WD.charAt(new Date(+p[0], p[1] - 1, +p[2]).getDay()) : "今天") +
+              '</span><span class="dt">' + md + '</span><svg class="tic" viewBox="0 0 24 24" role="img" aria-label="' + wxLabel(code) + '">' + ICON[wxKind(code)] + '</svg><span class="hi">' +
+              Math.round(day.temperature_2m_max[i]) + '°</span><span class="lo">' + Math.round(day.temperature_2m_min[i]) + '°</span><span class="pp">' + (pp == null ? "" : pp + "%") + "</span></div>";
+          });
+          box.hidden = false;
+        });
+      })
       .catch(function () {});
   })();
 
