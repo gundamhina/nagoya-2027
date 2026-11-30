@@ -258,6 +258,31 @@
     });
   }
 
+  /* 行程、時間軸、門票、出發前確認改在 Notion 維護。tools/notion-sync.mjs 定時把 Notion 的四張表寫成
+     assets/notion-data.js（window.TRIP_NOTION）；有這個檔就蓋掉 trip-data.js 裡的同一塊，沒有就照 trip-data.js。
+     Notion 上的組別、交通方式是中文（春、飛機），在這裡換成網站的代號；地圖（map）這些 Notion 沒有的欄位照 trip-data.js 同一天的。 */
+  (function (N) {
+    if (!N) return;
+    var it = T.itinerary, way = {};
+    for (var k in it.ways) way[it.ways[k]] = k;
+    function gid(tag) { var g = T.groups.filter(function (x) { return x.tag === tag; })[0]; return g ? g.id : null; }
+    function gids(a) { return a ? a.map(gid).filter(Boolean) : null; }
+    if (N.days && N.days.length) it.days = N.days.map(function (d) {
+      var base = it.days.filter(function (x) { return x.date === d.date; })[0] || {}, out = {};
+      for (var b in base) out[b] = base[b];
+      for (var n in d) out[n] = d[n];
+      out.crew = gids(d.crew) || [];
+      out.pending = d.pending ? gid(d.pending) : null;
+      out.plan = d.plan.map(function (p) { return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who) }; });
+      return out;
+    });
+    if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
+    if (N.reminders) {
+      it.reminders = N.reminders.map(function (r) { return r.text; });
+      it.remindersDone = N.reminders.filter(function (r) { return r.done; }).map(function (r) { return r.text; });
+    }
+  })(window.TRIP_NOTION);
+
   /* 現在的日期。網址加 ?today=2027-03-15 可以模擬旅途中的某一天（測試用） */
   var NOW = (function () {
     var q = /[?&]today=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
@@ -491,7 +516,7 @@
           '<span class="w">' + d.wd + '</span><span class="d">' + d.date.split("/")[1] + '</span><span class="n">' + (dayNo(i) ? dayNo(i) + "日目" : "—") + "</span></button>";
       }) + "</div>";
       function plan(d) {
-        if (!d.plan) return "";
+        if (!d.plan || !d.plan.length) return "";
         return '<ol class="plan">' + each(d.plan, function (p) {
           return '<li class="' + (p.t ? "" : "no-t") + (mineItem(p, d) ? "" : " is-off") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text +
             (p.way || p.must ? '<span class="ptags">' + (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span>" : "") + "</span></li>";
@@ -902,10 +927,11 @@
     try { done = JSON.parse(localStorage.getItem(TD)) || {}; } catch (e) { done = {}; }
     function draw() {
       var n = 0;
+      var all = T.itinerary.remindersDone || [];
       box.innerHTML = each(T.itinerary.reminders, function (t) {
-        var on = !!done[t];
+        var team = all.indexOf(t) >= 0, on = team || !!done[t];
         if (on) n += 1;
-        return '<button class="item" type="button" aria-pressed="' + on + '" data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
+        return '<button class="item' + (team ? " is-team" : "") + '" type="button" aria-pressed="' + on + '"' + (team ? " disabled" : "") + ' data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
       });
       document.getElementById("td-count").textContent = "已確認 " + n + " / " + T.itinerary.reminders.length;
     }

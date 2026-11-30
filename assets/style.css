@@ -1154,3 +1154,6 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 /* 日期區間（3/14–3/23）不要在破折號後面斷行 */
 .stat .v{white-space:nowrap;}
 @media(max-width:700px){.stat .v{font-size:24px;}}
+/* 出發前確認：Notion 上打勾的是全團已確認，不能在這裡取消 */
+.item.is-team{cursor:default;}
+.item.is-team .tx::after{content:"全團已確認";margin-left:8px;font-size:11.5px;padding:0 8px;border:2px solid var(--edge);border-radius:99px;background:var(--green-2);color:var(--green-ink);text-decoration:none;display:inline-block;}
