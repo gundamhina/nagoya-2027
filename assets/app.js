@@ -21,7 +21,7 @@ function applyTheme(t) {
   if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
   var dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   var meta = document.getElementById("theme-color");
-  if (meta) meta.setAttribute("content", dark ? "#1a1d1b" : "#efece3");
+  if (meta) meta.setAttribute("content", dark ? "#1e1c19" : "#fffcf6");
 }
 applyTheme(readTheme());
 
@@ -99,6 +99,11 @@ document.addEventListener("alpine:init", function () {
         window.addEventListener("popstate", function () { self.show(fromHash(), true); });
         window.addEventListener("hashchange", function () { self.show(fromHash(), true); });
 
+        /* 行程頁一次只顯示一天：要捲到某一天（或那天裡面的地圖）之前，先切到那一天。切換本身在 render.js 的 TRIP.showDay */
+        function showDayOf(el) {
+          var day = el.closest(".day");
+          if (day && window.TRIP && window.TRIP.showDay) window.TRIP.showDay(day.id);
+        }
         /* 跨分頁跳到某個區塊，以及行程總表點日期展開 */
         document.addEventListener("click", function (e) {
           var j = e.target.closest("[data-jump]");
@@ -108,7 +113,7 @@ document.addEventListener("alpine:init", function () {
             /* 等 Alpine 把目標分頁顯示出來再捲，否則目標還在 display:none 裡 */
             self.$nextTick(function () {
               var t = document.getElementById(j.getAttribute("data-jump"));
-              if (t) t.scrollIntoView();
+              if (t) { showDayOf(t); t.scrollIntoView(); }
             });
             return;
           }
@@ -116,7 +121,7 @@ document.addEventListener("alpine:init", function () {
           if (d) {
             e.preventDefault();
             var el = document.getElementById("v2-day-" + d.getAttribute("data-day").replace("/", "-"));
-            if (el) el.scrollIntoView();
+            if (el) { showDayOf(el); el.scrollIntoView(); }
           }
         });
 
@@ -168,7 +173,7 @@ document.addEventListener("alpine:init", function () {
         if (today && !location.hash) {
           this.go("itinerary");
           /* Alpine 剛啟動時分頁還沒切過去，等畫面套用完再捲 */
-          this.$nextTick(function () { setTimeout(function () { var el = document.getElementById(today.id); if (el) el.scrollIntoView({ block: "start", behavior: "instant" }); }, 80); });
+          this.$nextTick(function () { setTimeout(function () { var el = document.getElementById(today.id); if (el) { showDayOf(el); el.scrollIntoView({ block: "start", behavior: "instant" }); } }, 80); });
         }
 
         /* 離線快取（sw.js）。本地開發時不啟用，免得改了檔案還看到快取裡的舊版；要測就在網址加 ?sw=1 */
@@ -281,7 +286,7 @@ document.addEventListener("alpine:init", function () {
           }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
         }
         var io = this._io;
-        var pick = ".stats .stat,.groups .group,.ledger .row,.prose .blk,.note,.flight,.ground,.hub,.day,.wx-c,.pack,.map-fig,.toc a,.route,.hero-image,.route-image";
+        var pick = ".stats .stat,.groups .group,.ledger .row,.prose .blk,.note,.fcard,.ground,.hub,.wx-c,.pack,.map-fig,.toc a,.route,.citymap";
         Array.prototype.forEach.call(sec.querySelectorAll(pick), function (el, i) {
           if (el.dataset.reveal) return;
           el.dataset.reveal = "1";

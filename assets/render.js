@@ -32,9 +32,9 @@
     return '<div class="ground"><div class="side"><span class="no">' + x.kind + '</span><span class="wh">' + x.when + '</span></div><div class="body"><span class="ti">' +
       x.title + "</span>" + (x.text ? "<p>" + x.text + "</p>" : "") + (x.todo ? '<span class="todo">待確認：' + x.todo + "</span>" : "") + "</div></div>";
   }
-  /* 城市地圖：用經緯度算位置畫成 SVG，再做成手繪樣子。
-   * 線條：每條線描兩次，每次在路徑上加一點隨機偏移，像鉛筆來回描。亂數有固定種子，每次打開長得一樣。
-   * 水：底下一條寬的淡藍水彩帶，上面兩條細線。地點：水彩圓斑＋小插圖＋手寫字（Klee One）。 */
+  /* 城市地圖：用經緯度算位置畫成 SVG，扁平粗線的繪本風。
+   * 線條一筆畫完、不抖動。水是一條淡藍色帶；地點是白底粗框圓圈裡放小插圖，旁邊圓體字。
+   * 樹和色塊的位置用固定種子的亂數，每次打開長得一樣。 */
   function cityMap(m) {
     var s = m.bbox[0], w = m.bbox[1], n = m.bbox[2], e = m.bbox[3];
     var cos = Math.cos((s + n) / 2 * Math.PI / 180), W = m.w || 600, IS = m.icon || 1.25, Q = IS / 1.25, K = W / ((e - w) * cos), H = Math.round((n - s) * K);
@@ -51,20 +51,7 @@
       }
       return d;
     }
-    /* 把折線每 16px 切一點，每點偏移 ±amp */
-    function wobble(p, amp) {
-      var out = [];
-      for (var i = 0; i < p.length - 1; i++) {
-        var a = p[i], b = p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(len / 16));
-        for (var j = 0; j < k; j++) {
-          var t = j / k;
-          out.push([a[0] + (b[0] - a[0]) * t + (rnd() - 0.5) * amp, a[1] + (b[1] - a[1]) * t + (rnd() - 0.5) * amp]);
-        }
-      }
-      out.push([p[p.length - 1][0] + (rnd() - 0.5) * amp, p[p.length - 1][1] + (rnd() - 0.5) * amp]);
-      return out;
-    }
-    function sketch(p, cls, amp) { return '<path class="' + cls + '" d="' + curve(wobble(p, amp)) + '"/><path class="' + cls + ' cm-2" d="' + curve(wobble(p, amp)) + '"/>'; }
+    function sketch(p, cls) { return '<path class="' + cls + '" d="' + curve(p) + '"/>'; }
     function blob(x, y, r, cls) {
       var p = [], a0 = rnd() * 6.28, k = 12;
       for (var i = 0; i <= k; i++) { var a = a0 + i / k * 6.28, rr = r * (0.82 + rnd() * 0.3); p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
@@ -72,10 +59,7 @@
     }
     function byName(nm) { return m.points.filter(function (p) { return p.n === nm; })[0]; }
 
-    /* 邊框：四條邊各自描兩次，角落故意多畫出去一點 */
-    var o = 10, frame = [[[o - 6, o], [W - o + 5, o]], [[W - o, o - 5], [W - o, H - o + 6]], [[W - o + 6, H - o], [o - 5, H - o]], [[o, H - o + 5], [o, o - 6]]]
-      .map(function (l) { return sketch(l, "cm-frame", 3); }).join("");
-    /* 色塊：公園綠、山丘綠加小山、海藍，都是水彩暈開的形狀；公園和山丘上撒小樹 */
+    /* 色塊：公園綠、山丘綠加小山、海藍，形狀不規則；公園和山丘上撒小樹 */
     var areas = "", trees = "", alabels = "";
     function tree(x, y, big) {
       var r = big ? 7 : 5;
@@ -101,7 +85,7 @@
     });
     (m.areas || []).filter(function (a) { return a.k === "band"; }).forEach(function (a) {
       var p1 = xy(a.a), p2 = xy(a.b), bw = a.w * K / 111320;
-      areas += '<path class="cm-band" stroke-width="' + f(bw) + '" d="' + curve(wobble([p1, p2], 4)) + '"/>';
+      areas += '<path class="cm-band" stroke-width="' + f(bw) + '" d="' + curve([p1, p2]) + '"/>';
       for (var i = 0; i < 9; i++) { var t = 0.06 + i * 0.11; trees += tree(p1[0] + (p2[0] - p1[0]) * t + (rnd() - 0.5) * bw * 0.5, p1[1] + (p2[1] - p1[1]) * t, rnd() > 0.5); }
       if (a.t) alabels += '<text class="cm-at" transform="rotate(90 ' + f(p1[0] + bw * 0.9) + " " + f((p1[1] + p2[1]) / 2) + ')" x="' + f(p1[0] + bw * 0.9) + '" y="' + f((p1[1] + p2[1]) / 2) + '" text-anchor="middle">' + a.t + "</text>";
     });
@@ -109,10 +93,10 @@
     var roads = "", rails = "";
     (m.lines || []).forEach(function (l) {
       var p = l.p.map(xy);
-      if (l.k === "road") { roads += sketch(p, "cm-road", 1.6); return; }
-      if (l.k === "street") { roads += '<path class="cm-street" d="' + curve(wobble(p, 1.2)) + '"/>'; return; }
-      if (l.k === "path") { roads += '<path class="cm-path" d="' + curve(wobble(p, 1)) + '"/>'; return; }
-      rails += sketch(p, "cm-rail", 1.2);
+      if (l.k === "road") { roads += sketch(p, "cm-road"); return; }
+      if (l.k === "street") { roads += '<path class="cm-street" d="' + curve(p) + '"/>'; return; }
+      if (l.k === "path") { roads += '<path class="cm-path" d="' + curve(p) + '"/>'; return; }
+      rails += sketch(p, "cm-rail");
       for (var i = 0; i < p.length - 1; i++) {
         var a = p[i], b = p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
         for (var t = 6; t < len; t += 11) {
@@ -121,16 +105,13 @@
         }
       }
     });
-    /* 左上角手寫標題、兩個角落貼紙膠帶 */
-    var head = m.heading ? '<g transform="rotate(-2 40 58)"><text class="cm-h" x="40" y="62">' + m.heading + '</text><text class="cm-hd" x="42" y="88">' + (m.dates || "") + "</text>" +
-      sketch([[38, 70], [40 + m.heading.length * 30, 67]], "cm-hu", 2) + "</g>" : "";
-    var tape = '<rect class="cm-tape" x="-18" y="-9" width="64" height="20" transform="translate(18 14) rotate(-32)"/>' +
-      '<rect class="cm-tape cm-tape-2" x="-46" y="-9" width="64" height="20" transform="translate(' + (W - 18) + ' 14) rotate(30)"/>';
+    /* 左上角標題與日期 */
+    var head = m.heading ? '<text class="cm-h" x="26" y="52">' + m.heading + '</text><text class="cm-hd" x="28" y="78">' + (m.dates || "") + "</text>" : "";
     var wash = "", lines = "";
     m.water.forEach(function (l) {
       var p = l.p.map(xy);
       if (l.k === "river") wash += '<path class="cm-wash" d="' + curve(p) + '"' + (l.w ? ' style="stroke-width:' + l.w + 'px"' : "") + "/>";
-      lines += sketch(p, l.k === "river" ? "cm-river" : "cm-coast", 2.2);
+      lines += sketch(p, l.k === "river" ? "cm-river" : "cm-coast");
     });
     var waves = each((m.sea && m.sea.waves) || [], function (ll) {
       var c = xy(ll), x = c[0], y = c[1];
@@ -160,12 +141,12 @@
       m.rings.forEach(function (g) {
         var rr = g.r * K / 111320, pts = [];
         for (var i = 0; i <= 28; i++) { var a = i / 28 * 6.283; pts.push([hc[0] + Math.cos(a) * rr, hc[1] + Math.sin(a) * rr]); }
-        rings += '<path class="cm-ring" d="' + curve(wobble(pts, 2)) + '"/><text class="cm-ring-t" x="' + f(hc[0] + rr * 0.77 + 6) + '" y="' + f(hc[1] + rr * 0.64 + 4) + '">' + g.t + "</text>";
+        rings += '<path class="cm-ring" d="' + curve(pts) + '"/><text class="cm-ring-t" x="' + f(hc[0] + rr * 0.77 + 6) + '" y="' + f(hc[1] + rr * 0.64 + 4) + '">' + g.t + "</text>";
       });
     }
     /* 路線：依 route 順序把地點連成紅色虛線；steps 有對到地點的，在地點左上角標號碼 */
     var route = "", badges = {};
-    if (m.route && m.route.length > 1) route = '<path class="cm-route" d="' + curve(wobble(m.route.map(function (nm) { return xy(byName(nm).ll); }), 3)) + '"/>';
+    if (m.route && m.route.length > 1) route = '<path class="cm-route" d="' + curve(m.route.map(function (nm) { return xy(byName(nm).ll); })) + '"/>';
     var no = 0;
     (m.steps || []).forEach(function (st) { no++; if (st.n) badges[st.n] = (badges[st.n] ? badges[st.n] + "・" : "") + no; });
     var marks = each(m.points, function (p) {
@@ -185,21 +166,19 @@
       var tone = p.kind === "stay" ? "cm-blob-stay" : p.icon === "garden" || p.icon === "castle" ? "cm-blob-green" : "cm-blob";
       /* 標籤放上方時，名稱再往上推一行，小註寫在名稱和圖示之間，才不會壓到圖示 */
       var pos = { r: [30 * Q, 8, "start"], l: [-30 * Q, 8, "end"], t: [0, (p.sub ? -52 : -32) * Q, "middle"], b: [0, 44 * Q, "middle"] }[p.pos || "r"];
-      var rot = f((rnd() - 0.5) * 5);
       var tx = x + pos[0], ty = y + pos[1];
-      var label = '<g transform="rotate(' + rot + " " + f(tx) + " " + f(ty) + ')"><text class="cm-n' + (p.kind === "stay" ? " cm-n-stay" : "") + '" x="' + f(tx) + '" y="' + f(ty) + '" text-anchor="' + pos[2] + '">' + p.n + "</text>" +
+      var label = '<g><text class="cm-n' + (p.kind === "stay" ? " cm-n-stay" : "") + '" x="' + f(tx) + '" y="' + f(ty) + '" text-anchor="' + pos[2] + '">' + p.n + "</text>" +
         (p.sub ? '<text class="cm-s" x="' + f(tx) + '" y="' + f(ty + 20 * Q) + '" text-anchor="' + pos[2] + '">' + p.sub + "</text>" : "") + "</g>";
       var href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.q || p.n);
       return '<a' + (p.cat ? ' class="cm-c-' + p.cat + '"' : "") + ' href="' + attr(href) + '" target="_blank" rel="noopener noreferrer"><title>' + p.n + "：開 Google 地圖</title>" +
-        blob(x, y, 28 * Q, tone) + '<g class="cm-ic" transform="translate(' + f(x) + " " + f(y) + ') scale(' + IS + ')">' + (ICON[p.icon] || ICON.dot) + "</g>" + label +
+        '<circle class="cm-dot ' + tone + '" cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(24 * Q) + '"/>' + '<g class="cm-ic" transform="translate(' + f(x) + " " + f(y) + ') scale(' + IS + ')">' + (ICON[p.icon] || ICON.dot) + "</g>" + label +
         (badges[p.n] ? '<circle class="cm-no" cx="' + f(x - 22) + '" cy="' + f(y - 22) + '" r="12"/><text class="cm-no-t" x="' + f(x - 22) + '" y="' + f(y - 17) + '" text-anchor="middle">' + badges[p.n] + "</text>" : "") + "</a>";
     });
     var bar = m.scale * K / 111320, bx = 30, by = H - 34;
-    var scale = sketch([[bx, by], [bx + bar, by]], "cm-bar", 1.5) + '<path class="cm-bar" d="M' + bx + " " + (by - 7) + "v7M" + f(bx + bar) + " " + (by - 7) + 'v7"/>' +
+    var scale = sketch([[bx, by], [bx + bar, by]], "cm-bar") + '<path class="cm-bar" d="M' + bx + " " + (by - 7) + "v7M" + f(bx + bar) + " " + (by - 7) + 'v7"/>' +
       '<text class="cm-s" x="' + bx + '" y="' + (by - 12) + '">' + (m.scale >= 1000 ? m.scale / 1000 + " km" : m.scale + " m") + "</text>";
     var north = '<g class="cm-north" transform="translate(' + (W - 44) + "," + (H - 60) + ')"><path class="cm-ink" d="M0 -20 L6 4 L0 0 L-6 4 Z"/><path class="ic" d="M0 0 L6 4 L0 22 L-6 4"/><text y="-26" text-anchor="middle">N</text></g>';
     var sea = m.sea ? (function (c) { return '<text class="cm-sea" x="' + f(c[0]) + '" y="' + f(c[1]) + '" text-anchor="middle">' + m.sea.t + "</text>"; })(xy(m.sea.ll)) : "";
-    var fid = "cm-wob-" + m.id;
     var steps = m.steps ? (m.steps.length ? '<ol class="cm-steps">' + each(m.steps, function (st) {
       return "<li>" + (st.t ? '<span class="tm">' + st.t + "</span>" : "") + "<span>" + st.text + "</span></li>";
     }) + "</ol>" : "") + (m.stepsNote ? '<p class="fine" style="margin:6px 0 0">' + m.stepsNote + "</p>" : "") : "";
@@ -207,19 +186,16 @@
     var filters = m.filters ? '<div class="cm-filter" role="radiogroup" aria-label="篩選地點">' + each(m.filters, function (fl, i) {
       return '<label><input type="radio" name="cmf-' + m.id + '" value="' + fl.v + '"' + (i ? "" : " checked") + ">" + fl.t + "</label>";
     }) + "</div>" : "";
-    return '<figure class="citymap' + (m.kind ? " cm-" + m.kind : "") + (m.dense ? " cm-dense" : "") + '">' + filters + '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + attr(m.title + "手繪示意地圖") + '">' +
-      '<defs><filter id="' + fid + '"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>' +
-      '<filter id="' + fid + '-g"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="5" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0.09 0"/></filter></defs>' +
-      '<rect width="' + W + '" height="' + H + '" filter="url(#' + fid + '-g)"/>' +
-      '<clipPath id="' + fid + '-c"><rect x="' + o + '" y="' + o + '" width="' + (W - o * 2) + '" height="' + (H - o * 2) + '"/></clipPath>' +
-      '<g clip-path="url(#' + fid + '-c)"><g filter="url(#' + fid + ')">' + areas + wash + "</g>" + roads + lines + waves + rails + trees + "</g>" +
-      frame + tape + head + alabels + rings + route + links + rivers + sea + scale + north +
+    return '<figure class="citymap' + (m.kind ? " cm-" + m.kind : "") + (m.dense ? " cm-dense" : "") + '">' + filters + '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + attr(m.title + "示意地圖") + '">' +
+      areas + wash + roads + lines + waves + rails + trees +
+      head + alabels + rings + route + links + rivers + sea + scale + north +
       '<g class="cm-marks">' + marks + "</g></svg>" +
       '<figcaption><span class="mf-t">' + m.title + "</span>" + steps + "</figcaption></figure>";
   }
   /* 地點小插圖：以 (0,0) 為中心、約 32px 大。ic＝墨線，其餘 class 是填色 */
   var ICON = {
     dot: '<circle class="cm-ink" r="5"/>',
+    plane: '<path class="ic cm-f-mark" d="M-3 1 L-9 -10 H-4 L5 -2 Z M-2 6 L-6 13 H-1 L6 4 Z"/><path class="ic cm-f-paper" d="M-15 4 L10 -5 Q17 -6 15 -1 Q14 2 9 3 L-8 9 Q-13 10 -15 4 Z"/>',
     stay: '<path class="ic cm-f-mark" d="M-15 -1 L0 -15 L15 -1 Z"/><path class="ic cm-f-paper" d="M-11 -1 V13 H11 V-1"/><path class="ic" d="M-3 13 V5 H3 V13"/>',
     station: '<rect class="ic cm-f-paper" x="-11" y="-14" width="22" height="23" rx="6"/><rect class="ic" x="-7" y="-10" width="14" height="7" rx="2"/><circle class="cm-ink" cx="-5.5" cy="3" r="1.8"/><circle class="cm-ink" cx="5.5" cy="3" r="1.8"/><path class="ic" d="M-7 9 L-11 15 M7 9 L11 15"/>',
     market: '<path class="ic cm-f-mark" d="M-14 -9 H14 L12 -3 H-12 Z"/><path class="ic" d="M-7 -9 L-6 -3 M0 -9 V-3 M7 -9 L6 -3"/><path class="ic cm-f-paper" d="M-11 -3 V12 H11 V-3"/><path class="ic cm-f-water" d="M-7 5 Q-1 0 5 5 Q-1 10 -7 5 Z M5 5 L9 2 V8 Z"/>',
@@ -246,6 +222,29 @@
     oasis: '<ellipse class="ic cm-f-water" cy="-5" rx="14" ry="4.5"/><path class="ic" d="M-7 -1 L-9 13 M7 -1 L9 13 M-12 13 H12"/>',
     train: '<path class="ic cm-f-paper" d="M-16 7 H9 Q18 7 17 1 Q13 -7 -16 -7 Z"/><path class="ic" d="M-12 -3 H8"/><path class="ic cm-f-water" d="M9 -5 Q14 -3 15 0 H9 Z"/><path class="ic" d="M-18 12 H18"/><circle class="cm-ink" cx="-10" cy="9" r="1.8"/><circle class="cm-ink" cx="4" cy="9" r="1.8"/>'
   };
+  /* 航班卡片：每組一列，去程粉紅、回程水色。首頁與交通頁共用。
+     飛行時間用起降的當地時間算：日本比台灣快 1 小時，去程扣 1 小時、回程加 1 小時 */
+  function flightCards() {
+    function mins(x) { var p = x.split(":"); return +p[0] * 60 + +p[1]; }
+    function dur(f) {
+      var m = mins(f.to[2]) - mins(f.from[2]) + (f.dir === "去程" ? -60 : 60);
+      if (m < 0) m += 1440;
+      return Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分" : "");
+    }
+    function end(a, right) {
+      return '<span class="c' + (right ? " r" : "") + '"><span class="tm">' + a[2] + '</span><span class="ap"><b>' + a[1] + "</b> " + a[0] + "</span></span>";
+    }
+    var plane = '<svg class="tic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13.5 20 6.5c1.2-.4 2 .8 1 1.7L7.5 17.5 3 13.5zM9 11 6 5.5 8.5 5l5 4.5M11 15l-1 5 2-.5 3-6"/></svg>';
+    return '<div class="fgroups">' + each(T.groups, function (g) {
+      return '<div class="fgroup"><div class="flight-h"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="ct">' + g.people + '</span></div><div class="fpair">' +
+        each(T.transport.flights[g.id], function (f) {
+          return '<div class="fcard ' + (f.dir === "去程" ? "fc-out" : "fc-back") + '"><div class="fc-h"><span class="fc-dir">' + plane + f.dir + '</span><span class="fc-date">' + f.date + "</span></div>" +
+            '<div class="fc-t">' + end(f.from) + '<span class="mid">' + plane + "<span>" + dur(f) + "</span></span>" + end(f.to, true) + "</div>" +
+            '<span class="fc-n">' + (f.v2label || f.label) + (f.note ? "，" + f.note : "") + "</span></div>";
+        }) + "</div></div>";
+    }) + "</div>";
+  }
+
   /* 每天細項的小標題與清單，在 v2 版面改成段落內換行 */
   function flatten(html) {
     return html.replace(/<h3>(.*?)<\/h3><ul>(.*?)<\/ul>/g, function (m, h, ul) {
@@ -275,7 +274,11 @@
       return '<a class="today" href="#itinerary" data-jump="' + t.id + '"><span class="k">今天 · ' + t.n + '日目</span><span class="t">' + t.date + "（" + t.wd + "）" + t.title +
         '</span><span class="ar">打開今天的行程</span></a>';
     },
-    "hero-jp": function () { return T.overview.hero.jp; },
+    "hero-tags": function () {
+      return '<div class="tags">' + each(T.overview.hero.tags || [], function (t) { return '<span class="tag tag-' + t.c + '">' + t.t + "</span>"; }) + "</div>";
+    },
+    flights: function () { return sec("航班資訊") + flightCards() + '<p class="fine">' + T.transport.flightTimeNote + "</p>"; },
+    "hero-countnote": function () { return (T.overview.hero.countFrom || {}).note || ""; },
     "hero-title": function () { return T.overview.hero.title; },
     "hero-dates": function () { return T.overview.hero.dates; },
     "hero-tagline": function () { return T.overview.hero.line; },
@@ -349,16 +352,7 @@
 
     journey: function () {
       var t = T.transport;
-      function end(a, right) {
-        return '<span class="c' + (right ? " r" : "") + '"><span class="tm">' + a[2] + '</span><span class="ap">' + a[1] + " " + a[0] + "</span></span>";
-      }
-      return sec("航班", "", "margin-top:0") + '<div class="ledger">' + each(T.groups, function (g) {
-        return '<div class="flight"><div class="flight-h"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="ct">' + g.people + '</span></div><div class="legs">' +
-          each(t.flights[g.id], function (f) {
-            return '<div class="leg"><span class="k">' + f.dir + " " + f.date + '</span><div class="leg-t">' + end(f.from) + '<span class="dash"></span>' + end(f.to, true) +
-              '</div><span class="mt">' + (f.v2label || f.label) + (f.note ? "，" + f.note : "") + "</span></div>";
-          }) + "</div></div>";
-      }) + '</div><p class="fine">' + t.flightTimeNote + "</p>" +
+      return sec("航班") + flightCards() + '<p class="fine">' + t.flightTimeNote + "</p>" +
         sec("地面交通") + '<div class="ledger">' + each(t.ground, todoRow) + "</div>" +
         sec(t.mapsTitle) + '<div class="maps">' + each(t.maps, function (m) {
           return '<figure class="map-fig"><a href="' + attr(m.src) + '" target="_blank" rel="noopener noreferrer">' +
@@ -415,14 +409,27 @@
 
     itinerary: function () {
       var it = T.itinerary;
+      /* 上面一排日期按鈕，一次只顯示一天。預設是今天（旅途中）或第一天 */
+      var first = T.today ? T.today.date : it.days[0].date;
+      var picker = '<div class="daypick" id="daypick" role="tablist" aria-label="選日期">' + each(it.days, function (d, i) {
+        return '<button type="button" class="dchip' + (T.today && T.today.date === d.date ? " is-today" : "") + '" role="tab" aria-selected="' + (d.date === first) + '" data-pick="v2-day-' + d.date.replace("/", "-") + '">' +
+          '<span class="w">' + d.wd + '</span><span class="d">' + d.date.split("/")[1] + '</span><span class="n">' + (i + 1) + "日目</span></button>";
+      }) + "</div>";
+      function plan(d) {
+        if (!d.plan) return "";
+        return '<ol class="plan">' + each(d.plan, function (p) {
+          return '<li' + (p.t ? "" : ' class="no-t"') + ">" + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text +
+            (p.way || p.must ? '<span class="ptags">' + (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span>" : "") + "</span></li>";
+        }) + "</ol>";
+      }
       var days = each(it.days, function (d, i) {
         var chips = [];
         if (d.choice) chips.push("二擇一");
         if (d.extra) chips.push(d.extra);
         if (d.pending) chips.push(group(d.pending).tag + " 住宿未定");
-        return '<div class="day' + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">' + (i + 1) + "日目</span></div>" +
+        return '<div class="day' + (d.date === first ? " is-on" : "") + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">' + (i + 1) + "日目</span></div>" +
           '<div class="body"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + '</span><span class="crew">' +
-          each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" + flatten(d.detail) +
+          each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" + plan(d) + flatten(d.detail) +
           '<div class="day-f"><span>當晚：' + d.night + "</span>" + each(chips, function (c) { return '<span class="warnc">' + c + "</span>"; }) + "</div></div>" +
           (d.map ? '<div class="day-map" id="v2-map-' + d.map + '">' + cityMap(it.walkMaps.filter(function (w) { return w.id === d.map; })[0]) + "</div>" : "") + "</div>";
       });
@@ -440,14 +447,37 @@
             '<div class="sum-s">' + (d.stay ? '<span class="cell">' + d.stay + "</span>" + crew(d.crew) +
               (d.pending ? '<span class="cell-s warnc">' + group(d.pending).tag + " 住宿未定</span>" : "") : '<span class="cell-s">—</span>') + "</div></div>";
         }) + "</div>";
-      return periods + summary + sec("每天細項") + '<div class="ledger">' + days + "</div>" +
+      return periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
         '</p><a href="#people" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + '<div class="ledger">' + each(it.tickets, todoRow) + "</div>" +
-        sec(it.remindersTitle) + '<div class="ledger">' + each(it.reminders, function (r) {
-          return '<div class="row row-rem row-plain"><span class="cell-t">' + r + "</span></div>";
-        }) + "</div>" +
+        sec(it.remindersTitle, '<span id="td-count"></span>') + '<div class="pack" id="todos"></div>' +
         (it.stamps ? sec(it.stampsTitle, '<span id="st-count"></span>') + '<div class="stamps" id="stamps"></div><p class="fine">' + it.stampsNote + "</p>" : "");
+    },
+
+    /* 交通頁最上面的動線示意圖：不照比例，只表達先後順序與進出的機場。地名、日期取自 overview.route */
+    "route-art": function () {
+      var r = T.overview.route, P = [
+        { x: 82,  y: 168, ic: "plane",   n: "小松機場", s: "3/13 · 3/14 抵達" },
+        { x: 235, y: 92,  ic: "lantern", n: r[0].place, s: r[0].when },
+        { x: 478, y: 60,  ic: "street",  n: r[1].place, s: r[1].when },
+        { x: 398, y: 186, ic: "gassho",  n: r[2].place, s: r[2].when },
+        { x: 585, y: 218, ic: "castle",  n: r[3].place, s: r[3].when },
+        { x: 722, y: 142, ic: "plane",   n: "中部機場", s: "3/23 回台" }
+      ];
+      function arc(a, b, bend, cls) {
+        var mx = (P[a].x + P[b].x) / 2, my = (P[a].y + P[b].y) / 2;
+        return '<path class="' + cls + '" d="M' + P[a].x + " " + P[a].y + "Q" + mx + " " + (my + bend) + " " + P[b].x + " " + P[b].y + '"/>';
+      }
+      return '<figure class="citymap route-art"><svg viewBox="0 0 800 300" role="img" aria-label="動線示意圖：小松機場、金澤、高山、合掌村、名古屋、中部機場">' +
+        '<path class="cm-area-sea" d="M0 0 H300 Q230 70 130 78 Q50 86 0 150 Z"/><path class="cm-area-sea" d="M800 300 H640 Q660 262 716 262 Q770 262 800 214 Z"/>' +
+        '<text class="cm-sea" x="74" y="48" text-anchor="middle" style="font-size:18px">日本海</text><text class="cm-sea" x="742" y="288" text-anchor="middle" style="font-size:15px">伊勢灣</text>' +
+        '<path class="ic cm-f-hill" d="M300 150 q26 -44 52 0 M338 150 q20 -32 40 0 M500 150 q26 -44 52 0 M540 150 q18 -30 36 0"/>' +
+        arc(0, 1, -24, "cm-route") + arc(1, 3, 34, "cm-route") + arc(3, 4, 30, "cm-route") + arc(4, 5, 30, "cm-route") + arc(1, 2, -40, "cm-link") +
+        each(P, function (p) {
+          return '<circle class="cm-dot' + (p.ic === "plane" ? " cm-blob-stay" : "") + '" cx="' + p.x + '" cy="' + p.y + '" r="24"/><g transform="translate(' + p.x + " " + p.y + ')">' + ICON[p.ic] + "</g>" +
+            '<text class="cm-n" x="' + p.x + '" y="' + (p.y + 48) + '" text-anchor="middle">' + p.n + '</text><text class="cm-s" x="' + p.x + '" y="' + (p.y + 67) + '" text-anchor="middle">' + p.s + "</text>";
+        }) + '</svg><figcaption><span class="mf-t">動線</span><span class="mf-n">不照比例。實線是移動，虛線是 3/15 高山一日往返。</span></figcaption></figure>';
     },
 
     citymaps: function () {
@@ -548,32 +578,120 @@
     if (el.tagName === "DIV") el.outerHTML = html; else { el.innerHTML = html; el.removeAttribute("data-v2"); }
   });
 
-  /* ---------- 倒數 ---------- */
-  var s = T.start.split("-");
-  /* 用今天零點算，不用現在的時刻，不然白天一過就差一天 */
-  var diff = Math.round((new Date(+s[0], s[1] - 1, +s[2]) - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / 864e5);
-  var n = document.getElementById("cd-n"), u = document.getElementById("cd-u");
-  var days = diff > 0 ? diff : diff > -11 ? 1 - diff : 0;
-  u.textContent = diff > 0 ? "天後出發" : diff > -11 ? "旅程第幾天" : "旅程已結束";
+  /* ---------- 分頁籤與目次前面的小圖示，依連結到的頁面對應 ---------- */
+  var ICONS = {
+    overview: '<path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3.3 2.4-5 5.5-5s5.5 1.7 5.5 5"/><circle cx="17" cy="9" r="2.3"/><path d="M15.6 14.2c2.9-.3 4.9 1.2 4.9 4.6"/>',
+    timeline: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    journey: '<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M8.5 21l1.5-5M15.5 21 14 16"/><circle cx="9.5" cy="13" r=".6"/><circle cx="14.5" cy="13" r=".6"/>',
+    stay: '<path d="M3 19V7M3 14h18v5M21 14v-2.5a2 2 0 0 0-2-2h-8V14"/><circle cx="7" cy="11" r="1.7"/>',
+    itinerary: '<path d="M6 21V4M6 4h11l-2.5 4 2.5 4H6"/>',
+    food: '<path d="M4 11h16c0 4.5-3.6 8-8 8s-8-3.5-8-8z"/><path d="M9 8c1-1.5 0-3 0-4M13 8c1-1.5 0-3 0-4"/>',
+    prep: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12.5l2 2 4-4"/>',
+    coupon: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="2 2.4"/>',
+    emergency: '<path d="M12 4 21 19H3z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".6"/>'
+  };
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs a, .toc a"), function (a) {
+    var d = ICONS[a.getAttribute("href").slice(1)];
+    if (d) a.insertAdjacentHTML("afterbegin", '<svg class="tic" viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>");
+  });
+
+  /* ---------- 倒數：天、時、分、秒，算到第一班飛機起飛（overview.hero.countFrom） ---------- */
+  var s = T.start.split("-"), cf = T.overview.hero.countFrom || { time: "00:00" }, hm = cf.time.split(":");
+  var target = new Date(+s[0], s[1] - 1, +s[2], +hm[0], +hm[1]);
+  /* 網址用 ?today= 模擬時，從那天中午開始往後走 */
+  var loaded = Date.now();
+  function nowMs() { return NOW.getTime() + (Date.now() - loaded); }
+  function pad(x) { return (x < 10 ? "0" : "") + x; }
+  var n = document.getElementById("cd-n"), u = document.getElementById("cd-u"), cd = n.closest(".cd");
+  var cdH = document.getElementById("cd-h"), cdM = document.getElementById("cd-m"), cdS = document.getElementById("cd-s");
+  var days, running = false, before = nowMs() < target;
+  if (before) {
+    days = Math.floor((target - nowMs()) / 864e5);
+    u.textContent = "天";
+  } else {
+    /* 出發後：旅程第幾天，用今天零點算 */
+    var diff = Math.round((new Date(+s[0], s[1] - 1, +s[2]) - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / 864e5);
+    days = diff > -11 ? 1 - diff : 0;
+    u.textContent = diff > -11 ? "旅程第幾天" : "旅程已結束";
+    cd.classList.add("is-trip");
+  }
   /* 最終值另外記在 data-final：頁首壓縮列的倒數在 Alpine 初始化時讀一次，不能讀到跑動中的數字 */
-  n.dataset.final = days ? String(days) : "—";
-  /* 數字從 0 跑到目標，1.6 秒、五次方 ease-out：前半秒衝到 150 以上，後面一秒慢慢一格一格停在目標，
-     像里程表落定。這是唯一一個用 JS 跑的動態：改的是文字內容，CSS 動不了。
+  n.dataset.final = days ? String(days) : before ? "0" : "—";
+  function tick() {
+    var ms = Math.max(0, target - nowMs());
+    cdH.textContent = pad(Math.floor(ms / 36e5) % 24);
+    cdM.textContent = pad(Math.floor(ms / 6e4) % 60);
+    cdS.textContent = pad(Math.floor(ms / 1e3) % 60);
+    if (!running) n.textContent = String(Math.floor(ms / 864e5));
+    if (ms > 0) setTimeout(tick, 1000 - (Date.now() % 1000));
+  }
+  /* 天數從 0 跑到目標，1.6 秒、五次方 ease-out，像里程表落定；時分秒照實際時間走。
      使用者關掉動態、或是數字是「—」，直接顯示。 */
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!days || still || document.hidden || !window.requestAnimationFrame) { n.textContent = n.dataset.final; }
   else {
-    var t0 = null, done = false;
+    var t0 = null;
+    running = true;
     requestAnimationFrame(function step(t) {
-      if (done) return;
+      if (!running) return;
       if (t0 === null) t0 = t;
       var p = Math.min(1, (t - t0) / 1600);
       n.textContent = String(Math.round(days * (1 - Math.pow(1 - p, 5))));
-      if (p < 1) requestAnimationFrame(step); else done = true;
+      if (p < 1) requestAnimationFrame(step); else { running = false; n.textContent = n.dataset.final; }
     });
     /* 分頁在背景時 requestAnimationFrame 不會跑，時間到直接落到最終值 */
-    setTimeout(function () { done = true; n.textContent = n.dataset.final; }, 2200);
+    setTimeout(function () { running = false; n.textContent = n.dataset.final; }, 2200);
   }
+  if (before) tick();
+
+  /* ---------- 日本時間：每分鐘整點更新 ---------- */
+  (function () {
+    var el = document.getElementById("jst");
+    if (!el) return;
+    function upd() {
+      try { el.textContent = new Date().toLocaleTimeString("zh-TW", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }); } catch (e) { return; }
+      setTimeout(upd, 60000 - (Date.now() % 60000));
+    }
+    upd();
+  })();
+
+  /* ---------- 封面插畫上的即時天氣 ----------
+     問 Open-Meteo 目的地現在的天氣：左上角寫地點、天氣、氣溫；下雨或下雪就在圖上畫出來（動態在 CSS）。
+     這是字型以外唯一向外部服務要資料的地方。查不到（沒網路、服務掛掉）就什麼都不顯示。
+     網址加 ?wx=rain 或 ?wx=snow 可以模擬（測試用）。 */
+  (function () {
+    var art = document.querySelector(".hero-art"), chip = document.getElementById("wx-now"), cfg = T.overview.hero.weather;
+    if (!art || !chip || !cfg) return;
+    var ymd = NOW.getFullYear() + "-" + pad(NOW.getMonth() + 1) + "-" + pad(NOW.getDate());
+    var place = cfg.places.filter(function (p) { return !p.from || p.from <= ymd; }).pop();
+    /* WMO 天氣代碼 */
+    function label(c) {
+      if (c === 0) return "晴";
+      if (c <= 2) return "多雲";
+      if (c === 3) return "陰";
+      if (c <= 48) return "霧";
+      if (c <= 57) return "毛毛雨";
+      if (c <= 67) return c === 61 ? "小雨" : c === 65 ? "大雨" : "雨";
+      if (c <= 77) return c === 71 ? "小雪" : c === 75 ? "大雪" : "雪";
+      if (c <= 82) return "陣雨";
+      if (c <= 86) return "陣雪";
+      return "雷雨";
+    }
+    function show(code, temp) {
+      var snow = (code >= 71 && code <= 77) || code === 85 || code === 86, rain = !snow && code >= 51;
+      if (snow) art.classList.add("is-snow"); else if (rain) art.classList.add("is-rain");
+      chip.textContent = place.name + "現在 " + label(code) + (temp == null ? "" : " " + Math.round(temp) + "°");
+      chip.hidden = false;
+    }
+    var sim = /[?&]wx=(rain|snow)/.exec(location.search);
+    if (sim) { show(sim[1] === "rain" ? 63 : 73, null); return; }
+    if (!window.fetch) return;
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + place.ll[0] + "&longitude=" + place.ll[1] + "&current=weather_code,temperature_2m")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.current) show(j.current.weather_code, j.current.temperature_2m); })
+      .catch(function () {});
+  })();
 
   /* ---------- 日圓換算：匯率記在這支手機上 ---------- */
   (function () {
@@ -624,6 +742,51 @@
   document.getElementById("pk-reset").addEventListener("click", function () { packed = {}; save(); paint(); });
 
   paint();
+
+  /* ---------- 行程頁：點日期切到那一天。換 class，彈一下的動態在 CSS ---------- */
+  (function () {
+    var pick = document.getElementById("daypick"), box = document.getElementById("days");
+    if (!pick || !box) return;
+    T.showDay = function (id) {
+      Array.prototype.forEach.call(box.children, function (el) { el.classList.toggle("is-on", el.id === id); });
+      Array.prototype.forEach.call(pick.children, function (b) {
+        var on = b.getAttribute("data-pick") === id;
+        b.setAttribute("aria-selected", on);
+        /* 選到的日期按鈕捲進看得到的地方；只動這一排，不用 scrollIntoView 以免整頁跟著捲 */
+        if (on) pick.scrollLeft = b.offsetLeft - pick.offsetLeft - (pick.clientWidth - b.offsetWidth) / 2;
+      });
+    };
+    pick.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pick]");
+      if (b) T.showDay(b.getAttribute("data-pick"));
+    });
+  })();
+
+  /* ---------- 出發前一起確認：打勾狀態記在這支手機上 ---------- */
+  (function () {
+    var box = document.getElementById("todos");
+    if (!box) return;
+    var TD = "nagoya2027.todo", done = {};
+    try { done = JSON.parse(localStorage.getItem(TD)) || {}; } catch (e) { done = {}; }
+    function draw() {
+      var n = 0;
+      box.innerHTML = each(T.itinerary.reminders, function (t) {
+        var on = !!done[t];
+        if (on) n += 1;
+        return '<button class="item" type="button" aria-pressed="' + on + '" data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
+      });
+      document.getElementById("td-count").textContent = "已確認 " + n + " / " + T.itinerary.reminders.length;
+    }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest(".item");
+      if (!b) return;
+      var k = b.getAttribute("data-k");
+      if (done[k]) delete done[k]; else done[k] = 1;
+      try { localStorage.setItem(TD, JSON.stringify(done)); } catch (x) {}
+      draw();
+    });
+    draw();
+  })();
 
   /* ---------- 小孩集章：蓋了哪幾天記在這支手機上 ---------- */
   (function () {

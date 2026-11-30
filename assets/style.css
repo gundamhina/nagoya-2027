@@ -1,29 +1,39 @@
-/* 名古屋・北陸 2027 · v2 旅帖 — 和紙 + 明體 + 近單色。與舊版 assets/style.css 完全獨立。 */
+/* 名古屋・北陸 2027 · v3 旅帖：繪本風。扁平粗線插畫、奶油色底、粗黑框大圓角卡片、膠囊按鈕、圓體字。
+   檔案分兩段：前半是版面結構（格線、間距、頁首釘住、手機左右滑），後半「繪本風外觀」蓋上外框、底色、字體。
+   深色：html[data-theme] 由 app.js 依使用者選擇寫入；沒選（自動）就跟系統。
+   --edge 是卡片粗框的顏色；--pastel-ink 是黃、粉、綠色塊上的字，深色模式也固定深色。
+   深色的兩段內容相同，CSS 沒辦法只寫一次同時給屬性選擇器和 media query 用。 */
 :root{
-  --paper:#efece3; --ink:#17201c; --body:#3e463f; --muted:#5b625a;
-  --rule:#ccc8b9; --dark:#1d2e28; --on-dark:#efece3; --mark:#9c3b26; --gold:#b8a882;
-  --tl-spring:#e3e5d8; --tl-village:#ebe3d0; --tl-meet:#e6dfe2; --tl-stripe:#ddd9cc; --dash:#9c9788;
-  --g-spring:#3b5a46; --g-village:#6e5a3b; --g-meet:#5e4a63;   /* 三組名牌：春＝松綠、鄉＝土黃、祈＝紫藤，跟時間軸色塊同色相 */
-  --mincho:"Shippori Mincho","Noto Serif TC","PMingLiU",serif;
-  color-scheme:light;
+  /* 色票照參考規格：和紙白底、墨灰粗框，珊瑚粉、山吹黃、水色、若竹綠；-2 是同色的淡底，-ink 是放在淡底上的字 */
+  --paper:#fffcf6; --card:#fffefb; --ink:#3e3a39; --body:#5a5553; --muted:#8b8480;
+  --rule:#ebe3d6; --dark:#3e3a39; --on-dark:#fffcf6; --mark:#c9543f; --gold:#e3b23f;
+  --edge:#3e3a39; --pastel-ink:#3e3a39;
+  --mustard:#f6d27a; --mustard-2:#fdf0cd; --salmon:#f2a497; --salmon-2:#fde8e3; --salmon-ink:#b9503f;
+  --green:#b9daa5; --green-2:#e8f3df; --green-ink:#4f7a3c; --sky:#a8d3e6; --sky-2:#e2f1f8;
+  --g-spring:#cfe6c0; --g-village:#f9e2a8; --g-meet:#ddd0ec;
+  --tl-spring:#e8f3df; --tl-village:#fdf0cd; --tl-meet:#efe7f6; --tl-stripe:#ebe3d6; --dash:#bdb3a6;
+  --mincho:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;
+  --round:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;
+  --line:3px solid var(--edge); --r:20px;
 }
-/* 深色：html[data-theme] 由 app.js 依使用者選擇寫入；沒選（自動）就跟系統。
-   --dark 是章印、名牌那些深底色塊，深色下要比頁面底稍亮才看得出來；上面的字走 --on-dark，不跟 --paper 連動。
-   兩段內容相同，CSS 沒辦法只寫一次同時給屬性選擇器和 media query 用。 */
 :root[data-theme="dark"]{
-  --paper:#1a1d1b; --ink:#ebe6d9; --body:#c6c1b3; --muted:#979488;
-  --rule:#383c38; --dark:#2c4038; --mark:#d8735a; --gold:#c9b98f;
-  --tl-spring:#28312b; --tl-village:#33302a; --tl-meet:#322e37; --tl-stripe:#383c38; --dash:#6d6b61;
-  --g-spring:#476b55; --g-village:#7d6846; --g-meet:#6c5871;
-  color-scheme:dark;
+  --paper:#1e1c19; --card:#292622; --ink:#f1eadf; --body:#d2c9bb; --muted:#9e9486;
+  --rule:#3d3833; --dark:#3a352f; --on-dark:#f1eadf; --mark:#ef8a70; --gold:#e3b23f;
+  --edge:#675e53;
+  --mustard:#e8c268; --mustard-2:#4a3f22; --salmon:#dc9485; --salmon-2:#45302a; --salmon-ink:#f0a08c;
+  --green:#a9cd94; --green-2:#2e3a27; --green-ink:#b4d79c; --sky:#8fbdd2; --sky-2:#26323a;
+  --g-spring:#b4d6a0; --g-village:#ecd29b; --g-meet:#d6c4e4;
+  --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-stripe:#3d3833; --dash:#6d6458;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --paper:#1a1d1b; --ink:#ebe6d9; --body:#c6c1b3; --muted:#979488;
-    --rule:#383c38; --dark:#2c4038; --mark:#d8735a; --gold:#c9b98f;
-    --tl-spring:#28312b; --tl-village:#33302a; --tl-meet:#322e37; --tl-stripe:#383c38; --dash:#6d6b61;
-    --g-spring:#476b55; --g-village:#7d6846; --g-meet:#6c5871;
-    color-scheme:dark;
+    --paper:#1e1c19; --card:#292622; --ink:#f1eadf; --body:#d2c9bb; --muted:#9e9486;
+    --rule:#3d3833; --dark:#3a352f; --on-dark:#f1eadf; --mark:#ef8a70; --gold:#e3b23f;
+    --edge:#675e53;
+    --mustard:#e8c268; --mustard-2:#4a3f22; --salmon:#dc9485; --salmon-2:#45302a; --salmon-ink:#f0a08c;
+    --green:#a9cd94; --green-2:#2e3a27; --green-ink:#b4d79c; --sky:#8fbdd2; --sky-2:#26323a;
+    --g-spring:#b4d6a0; --g-village:#ecd29b; --g-meet:#d6c4e4;
+    --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-stripe:#3d3833; --dash:#6d6458;
   }
 }
 *{box-sizing:border-box;}
@@ -32,7 +42,7 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;-webkit-tap-highlight-
 a,button,label{touch-action:manipulation;}
 body{
   margin:0;background:var(--paper);color:var(--ink);
-  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-family:var(--round);
   font-variant-numeric:tabular-nums;padding-bottom:clamp(70px,9vw,130px);
 }
 a{color:inherit;text-decoration:none;}
@@ -72,72 +82,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--mark);outline-offse
 h1{margin:0;font-family:var(--mincho);font-size:clamp(42px,8vw,92px);font-weight:500;
   letter-spacing:.14em;line-height:1.12;}
 .lead{margin:0;max-width:34em;font-size:15px;line-height:2.2;color:var(--body);text-wrap:pretty;}
-
-/* 首頁封面 */
-.hero{display:flex;flex-direction:column;gap:clamp(22px,3vw,34px);
-  padding:clamp(34px,5vw,68px) 0 clamp(40px,6vw,74px);}
-/* 兩張大圖（封面、動線）當「圖版」處理，讓它們服從版面而不是反過來：
-   1. 裁切：封面只留中段的標題與山景，動線圖裁掉圖內的日程卡（資料在頁面上已經有）。手機另一組比例，只看得到中央。
-   2. 降飽和：粉櫻、藍玻璃、全彩招牌壓回全站的綠棕金。
-   3. 紙感：疊一層紙色 multiply，圖像印在同一張紙上，不是貼上去的亮面照片。
-   4. 裝裱：細墨線、不加投影、有圖說。點圖開原尺寸看完整版。 */
-.plate{width:100%;min-width:0;max-width:100%;margin:0;}
-.plate a{position:relative;display:block;overflow:hidden;border:1px solid var(--ink);background:var(--paper);}
-.plate a::after{content:"";position:absolute;inset:0;background:#efece3;mix-blend-mode:multiply;opacity:.32;pointer-events:none;}
-.plate img{display:block;width:100%;max-width:100%;height:auto;object-fit:cover;
-  filter:saturate(.62) contrast(.96);transition:filter .4s ease;}
-@media (hover:hover) and (pointer:fine){.plate a:hover img{filter:saturate(.85) contrast(.98);}}
-.plate figcaption{display:flex;justify-content:space-between;gap:16px;margin-top:12px;
-  font-size:11px;letter-spacing:.18em;color:var(--muted);}
-.plate figcaption .k{font-weight:700;letter-spacing:.3em;}
-/* 封面：新圖本身是紙色低飽和、沒有文字，只微調；標題疊在中上方的霧和天空上。
-   字固定墨綠，不跟深色模式換，因為圖永遠是淺的；紙色光暈讓字在遠山上也讀得清。 */
-.hero-image img{aspect-ratio:16/9;filter:saturate(.9);}
-.hero-image{position:relative;}
-.hero-image a::after{opacity:.12;}
-/* 標題直排（縦書き），從右往左讀：引言、書名、日期、副標四欄，壓在圖中央的霧和天空上、村子上方停住。
-   書名用 Zen Old Mincho 900，只有這五個字換字型，其他仍是 Shippori。 */
-.hero-title{position:absolute;z-index:1;top:clamp(20px,3vw,34px);right:50%;
-  writing-mode:vertical-rl;text-orientation:mixed;
-  display:flex;flex-direction:column;align-items:flex-start;gap:clamp(10px,1.5vw,20px);
-  color:#1d2e28;text-shadow:0 0 22px rgba(239,236,227,.95),0 0 6px rgba(239,236,227,.9);}
-.hero-title .jp{font-family:var(--mincho);font-size:clamp(10px,1.2vw,14px);letter-spacing:.34em;padding-top:.3em;}
-.hero-title h1{margin:0;font-family:"Zen Old Mincho",var(--mincho);font-weight:900;font-size:clamp(32px,4vw,48px);letter-spacing:.12em;line-height:1;}
-.hero-title .dt{font-family:var(--mincho);font-size:clamp(12px,1.4vw,16px);letter-spacing:.22em;padding-top:.2em;}
-.hero-title .ln{font-size:clamp(10px,1.05vw,12px);letter-spacing:.24em;padding-top:.3em;}
-.route-image img{aspect-ratio:1672/672;object-position:50% 0;}  /* 日程卡帶從第 680 列開始，留 8px 餘裕 */
-:root[data-theme="dark"] .plate img{filter:saturate(.55) contrast(.96) brightness(.82);}
-:root[data-theme="dark"] .plate a::after{opacity:.18;}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .plate img{filter:saturate(.55) contrast(.96) brightness(.82);}
-  :root:not([data-theme="light"]) .plate a::after{opacity:.18;}
-}
-@media(max-width:700px){
-  /* 手機：圖改 4:3 靠右對齊，合掌村、名古屋城、樂高都在；標題橫排、縮小，疊在左上角的天空上，
-     不佔圖外的版面。字仍固定墨綠加紙色光暈。 */
-  .hero-image img{aspect-ratio:4/3;object-position:100% 50%;}
-  .hero-title{top:12px;right:auto;left:14px;writing-mode:horizontal-tb;align-items:flex-start;text-align:left;gap:5px;}
-  .hero-title .jp{font-size:9px;letter-spacing:.2em;}
-  .hero-title h1{font-size:clamp(26px,8vw,32px);letter-spacing:.1em;}
-  .hero-title .dt{font-size:11px;letter-spacing:.16em;}
-  .hero-title .ln{font-size:9.5px;letter-spacing:.14em;}
-  .hero-title .jp,.hero-title .dt,.hero-title .ln{padding-top:0;}
-  .hero-seal{right:10px;top:10px;width:56px;gap:2px;}
-  .hero-seal .k{font-size:8px;letter-spacing:.2em;}
-  .hero-seal .n{font-size:20px;}
-  .hero-seal .u{font-size:8px;}
-  /* 動線圖：4:3 框裡把圖放大到 941/690 倍高，下排日程卡落在框外，橫向對到地名密集的那一段 */
-  .route-image a{aspect-ratio:4/3;}
-  .route-image img{aspect-ratio:auto;height:140%;width:auto;max-width:none;position:relative;left:50%;transform:translateX(-56%);}
-  .plate figcaption{flex-direction:column;gap:4px;}
-}
-/* 倒數：朱印，蓋在圖右上角、日輪旁邊。顏色固定朱紅，底下一層半透明紙色，深色模式圖壓暗後仍看得清。 */
-.hero-seal{position:absolute;z-index:1;right:clamp(14px,3vw,34px);top:clamp(14px,3vw,34px);
-  width:clamp(64px,7.6vw,84px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  border:1.5px solid #9c3b26;color:#9c3b26;background:rgba(239,236,227,.6);transform:rotate(-3deg);}
-.hero-seal .k{font-size:9px;font-weight:700;letter-spacing:.3em;}
-.hero-seal .n{font-family:var(--mincho);font-size:clamp(22px,2.8vw,30px);font-weight:500;line-height:1;}
-.hero-seal .u{font-size:8.5px;letter-spacing:.1em;white-space:nowrap;}
 
 
 /* 動線區塊 */
@@ -231,24 +175,12 @@ h1{margin:0;font-family:var(--mincho);font-size:clamp(42px,8vw,92px);font-weight
 .note h3{margin:0 0 6px;font-family:var(--mincho);font-size:19px;font-weight:500;letter-spacing:.08em;color:var(--mark);}
 .fine{margin:clamp(26px,3vw,36px) 0 0;font-size:12.5px;line-height:2;color:var(--muted);text-wrap:pretty;}
 
-/* 航班 */
-.flight{display:flex;flex-direction:column;gap:clamp(20px,2.4vw,28px);
-  padding:clamp(28px,3.4vw,42px) 0;border-bottom:1px solid var(--rule);}
+/* 航班：組別標題列 */
 .flight-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 18px;}
 .flight-h .kanji{font-family:var(--mincho);font-size:15px;letter-spacing:.34em;line-height:1;
   color:var(--on-dark);background:var(--chip,var(--dark));padding:8px 6px;writing-mode:vertical-rl;}
 .flight-h .nm{font-family:var(--mincho);font-size:clamp(24px,3vw,32px);font-weight:500;letter-spacing:.12em;}
 .flight-h .ct{font-size:12px;letter-spacing:.14em;color:var(--muted);}
-.legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:clamp(22px,2.8vw,40px);}
-.leg{display:flex;flex-direction:column;gap:14px;min-width:0;}
-.leg .k{font-size:10px;font-weight:700;letter-spacing:.3em;color:var(--mark);}
-.leg-t{display:flex;align-items:flex-end;gap:clamp(12px,2vw,20px);}
-.leg-t .c{display:flex;flex-direction:column;gap:5px;}
-.leg-t .c.r{align-items:flex-end;}
-.leg-t .tm{font-family:var(--mincho);font-size:clamp(25px,3.2vw,34px);font-weight:500;line-height:1;}
-.leg-t .ap{font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--muted);}
-.leg-t .dash{flex:1;min-width:26px;height:1px;background:var(--rule);margin-bottom:9px;}
-.leg .mt{font-size:12px;line-height:1.9;color:var(--muted);}
 
 /* 地面交通 */
 .ground{display:grid;grid-template-columns:clamp(74px,10vw,110px) minmax(0,1fr);
@@ -384,7 +316,6 @@ h1{margin:0;font-family:var(--mincho);font-size:clamp(42px,8vw,92px);font-weight
 }
 
 /* 動線地圖 */
-.route-image{margin-top:clamp(34px,5vw,68px);}
 #map{position:relative;z-index:0;isolation:isolate;height:clamp(400px,62vh,620px);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);background:#e3dfd3;}
 #map.leaflet-container{font-family:"Noto Sans TC",sans-serif;}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:clamp(20px,3vw,40px);padding-top:clamp(24px,3vw,34px);}
@@ -420,7 +351,7 @@ h1{margin:0;font-family:var(--mincho);font-size:clamp(42px,8vw,92px);font-weight
   .tabs,.legacy,.reset,.cta{display:none;}
   section[hidden]{display:block!important;}
   body{padding-bottom:0;}
-  .day,.flight,.ground,.pack{break-inside:avoid;}
+  .day,.fcard,.ground,.pack{break-inside:avoid;}
 }
 
 /* ── 互動層（Alpine）：頁首釘住、分頁切換、區塊漸入 ──────────
@@ -599,47 +530,35 @@ body.is-cond .tabs a .n{display:none;}
 .combo-list{margin:8px 0 0;padding-left:1.1em;}
 .combo-list li{font-size:12px;line-height:1.85;color:var(--body);margin-bottom:3px;}
 
-/* 城市地圖（交通頁）：手繪風。字用 Klee One（鉛筆手寫），線條描兩次，水是淡藍水彩 */
-:root{--water:#6f97a3;--wash:rgba(127,166,178,.28);}
-:root[data-theme="dark"]{--water:#7ea3ad;--wash:rgba(110,150,160,.22);}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--water:#7ea3ad;--wash:rgba(110,150,160,.22);}}
 /* 金澤接近正方形、名古屋是直長條，欄寬 1.56:1 讓兩張一樣高 */
 .citymaps{display:grid;grid-template-columns:minmax(0,1.56fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start;}
 .citymap{margin:0;}
 .citymap svg{display:block;width:100%;height:auto;background:var(--paper);}
 .citymap figcaption{margin-top:10px;}
 .citymap path{stroke-linecap:round;stroke-linejoin:round;}
-.citymap .cm-2{opacity:.55;}
 .citymap .cm-area-park{fill:rgba(127,162,122,.26);}
 .citymap .cm-area-hill{fill:rgba(140,160,110,.22);}
 .citymap .cm-area-sea{fill:rgba(127,166,178,.22);}
-.citymap .cm-at{font-family:"Klee One",var(--mincho);font-weight:600;font-size:17px;fill:#5f7f58;letter-spacing:.2em;}
+.citymap .cm-at{font-family:var(--round);font-weight:600;font-size:17px;fill:#5f7f58;letter-spacing:.2em;}
 .citymap .cm-f-tree{fill:#9dbb8c;}
 .citymap .cm-f-hill{fill:rgba(157,187,140,.5);}
 .citymap .cm-road{fill:none;stroke:#c9b48a;stroke-width:3.2;}
 .citymap .cm-rail{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:.75;}
 .citymap .cm-tie{stroke:var(--ink);stroke-width:1.1;opacity:.6;}
-.citymap .cm-h{font-family:"Klee One",var(--mincho);font-weight:600;font-size:34px;fill:var(--ink);letter-spacing:.08em;}
-.citymap .cm-hd{font-family:"Klee One",var(--mincho);font-weight:600;font-size:16px;fill:var(--mark);letter-spacing:.12em;}
-.citymap .cm-hu{fill:none;stroke:var(--mark);stroke-width:2;}
-.citymap .cm-tape{fill:rgba(212,120,92,.32);}
-.citymap .cm-tape-2{fill:rgba(127,162,122,.34);}
-.citymap .cm-frame{fill:none;stroke:var(--ink);stroke-width:1.8;}
+.citymap .cm-h{font-family:var(--round);font-weight:600;font-size:34px;fill:var(--ink);letter-spacing:.08em;}
+.citymap .cm-hd{font-family:var(--round);font-weight:600;font-size:16px;fill:var(--mark);letter-spacing:.12em;}
 .citymap .cm-wash{fill:none;stroke:var(--wash);stroke-width:22;}
 .citymap .cm-river{fill:none;stroke:var(--water);stroke-width:1.8;}
 .citymap .cm-coast{fill:none;stroke:var(--water);stroke-width:1.5;}
 .citymap .cm-wave{fill:none;stroke:var(--water);stroke-width:1.8;}
 .citymap .cm-link{fill:none;stroke:var(--mark);stroke-width:2.2;stroke-dasharray:2 7;}
-.citymap .cm-lt,.citymap .cm-n,.citymap .cm-s,.citymap .cm-rv,.citymap .cm-sea,.citymap .cm-north text{font-family:"Klee One",var(--mincho);font-weight:600;}
+.citymap .cm-lt,.citymap .cm-n,.citymap .cm-s,.citymap .cm-rv,.citymap .cm-sea,.citymap .cm-north text{font-family:var(--round);font-weight:600;}
 .citymap .cm-lt{font-size:17px;fill:var(--mark);}
 .citymap .cm-rv{font-size:19px;fill:var(--water);letter-spacing:.3em;}
 .citymap .cm-sea{font-size:26px;fill:var(--water);letter-spacing:.5em;}
 .citymap .cm-n{font-size:25px;fill:var(--ink);}
 .citymap .cm-n-stay{fill:var(--mark);}
 .citymap .cm-s{font-size:16px;fill:var(--muted);}
-.citymap .cm-blob{fill:rgba(184,168,130,.3);}
-.citymap .cm-blob-stay{fill:rgba(201,106,79,.22);}
-.citymap .cm-blob-green{fill:rgba(106,142,98,.26);}
 .citymap .ic{fill:none;stroke:var(--ink);stroke-width:1.7;}
 .citymap .cm-ink{fill:var(--ink);}
 .citymap .cm-f-paper{fill:var(--paper);}
@@ -663,7 +582,7 @@ body.is-cond .tabs a .n{display:none;}
 .citymap .cm-band{fill:none;stroke:rgba(127,162,122,.28);stroke-linecap:round;}
 .citymap .cm-route{fill:none;stroke:var(--mark);stroke-width:3.2;stroke-dasharray:9 7;opacity:.85;}
 .citymap .cm-no{fill:var(--mark);}
-.citymap .cm-no-t{font-family:"Klee One",var(--mincho);font-weight:600;font-size:15px;fill:#fff;}
+.citymap .cm-no-t{font-family:var(--round);font-weight:600;font-size:15px;fill:#fff;}
 .cm-steps{margin:10px 0 0;padding:0;list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:6px;}
 .cm-steps li{counter-increment:st;display:flex;gap:10px;align-items:baseline;font-size:12.5px;line-height:1.8;color:var(--body);}
 .cm-steps li::before{content:counter(st);flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mark);color:#fff;font-size:11px;font-weight:700;line-height:1;}
@@ -682,7 +601,7 @@ body.is-cond .tabs a .n{display:none;}
 .citymap .cm-f-snow{fill:#fbfaf6;}
 .stay-map{max-width:720px;margin-bottom:clamp(18px,2.4vw,28px);}
 .citymap .cm-ring{fill:none;stroke:var(--mark);stroke-width:1.6;stroke-dasharray:4 7;opacity:.55;}
-.citymap .cm-ring-t{font-family:"Klee One",var(--mincho);font-weight:600;font-size:15px;fill:var(--mark);opacity:.8;}
+.citymap .cm-ring-t{font-family:var(--round);font-weight:600;font-size:15px;fill:var(--mark);opacity:.8;}
 .cm-dense .cm-n{font-size:21px;}
 .cm-dense .cm-s{font-size:14px;}
 /* 地圖分類按鈕：選到某一類時，其他有分類的地點藏起來；住處、車站沒有分類，一直顯示 */
@@ -734,7 +653,7 @@ body.is-cond .tabs a .n{display:none;}
   padding:0 0 6px;text-align:left;cursor:pointer;display:block;}
 @media (hover:hover) and (pointer:fine){.big-btn:hover{color:var(--mark);}}
 .big-addr{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;}
-.big-addr .hint{display:block;margin-top:6px;font-family:"Noto Sans TC",sans-serif;font-size:12px;letter-spacing:.12em;color:var(--mark);}
+.big-addr .hint{display:block;margin-top:6px;font-family:var(--round);font-size:12px;letter-spacing:.12em;color:var(--mark);}
 /* 放大卡：整個螢幕，字越大越好 */
 .bigcard{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;
   background:var(--paper);color:var(--ink);}
@@ -755,7 +674,7 @@ body.is-cond .tabs a .n{display:none;}
 .stamp .w{font-size:10px;letter-spacing:.16em;}
 .stamp .g{margin-top:auto;margin-bottom:10px;font-family:var(--mincho);font-size:30px;line-height:1;color:var(--rule);}
 .stamp .s{position:absolute;left:50%;top:58%;width:68%;aspect-ratio:1;border:3px solid var(--mark);border-radius:50%;
-  display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",var(--mincho);font-weight:900;font-size:clamp(28px,6vw,38px);
+  display:flex;align-items:center;justify-content:center;font-family:var(--round);font-weight:900;font-size:clamp(28px,6vw,38px);
   color:var(--mark);opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(1.6);transition:opacity .18s ease,transform .22s cubic-bezier(.3,1.6,.5,1);}
 .stamp[aria-pressed="true"]{border-style:solid;border-color:var(--rule);}
 .stamp[aria-pressed="true"] .s{opacity:.88;transform:translate(-50%,-50%) rotate(-14deg) scale(1);}
@@ -773,3 +692,386 @@ body.is-cond .tabs a .n{display:none;}
 /* 是按鈕不是內容的字，長按不要選取。日文句子、地址按鈕不在這裡，留著讓人複製 */
 .tabs a,.toc a,.item,.stamp,.cm-filter label,.fx-q button,.theme,.to-top,.reset,.mapchip,.sum-d{
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+
+
+/* ── 繪本風外觀：下面這一層只改外框、底色、字體，版面結構沿用上面的規則 ── */
+body{font-family:var(--round);font-weight:500;}
+h1,.sec-t,.blk h3,.note h3{letter-spacing:.04em;}
+
+/* 頁首：章印改成芥末黃圓角方塊，分頁籤是膠囊 */
+.seal{background:var(--mustard);color:var(--pastel-ink);border:var(--line);border-radius:10px;font-family:var(--round);font-weight:700;}
+.lab{font-size:12px;letter-spacing:.14em;color:var(--ink);}
+.ver{font-family:var(--round);border-bottom:0;background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--ink);}
+.theme{border:2px solid var(--edge);color:var(--ink);background:var(--card);}
+.tabs{border:0;gap:8px;padding:6px 0 14px;}
+.tabs a{align-items:center;gap:6px;padding:6px 13px 6px 10px;border:var(--line);border-radius:99px;background:var(--card);
+  color:var(--ink);font-size:13.5px;letter-spacing:.04em;}
+.tabs a .n{display:none;}
+.tabs a[aria-current="page"]{background:var(--mustard);color:var(--pastel-ink);}
+.tic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+body.is-cond .tabs{gap:6px;padding:4px 0 10px;}
+body.is-cond .tabs a{padding:3px 10px 3px 8px;font-size:12.5px;}
+body.is-cond .head-bar{box-shadow:0 2.5px 0 var(--edge);}
+.lab-mini .no{color:var(--salmon-ink);}
+.meta-mini .cd .k{color:var(--salmon-ink);}
+.meta-mini .to-top{border:2px solid var(--edge);border-radius:99px;padding:2px 9px;color:var(--ink);}
+@media(max-width:700px){.tabs{padding-bottom:12px;}}
+
+/* 區段標題：圓圈箭頭＋標題，不畫橫線 */
+.sec{align-items:center;gap:10px;}
+.sec::before{content:"→";display:grid;place-items:center;flex:none;width:26px;height:26px;border:var(--line);border-radius:50%;
+  font-size:14px;font-weight:700;line-height:1;color:var(--salmon-ink);background:var(--card);}
+.sec .bar{visibility:hidden;}
+.sec-t{font-weight:700;font-size:clamp(20px,2.4vw,24px);}
+.head h1{font-weight:700;letter-spacing:.06em;}
+.kicker{color:var(--salmon-ink);letter-spacing:.14em;}
+
+/* 列表、文字區塊：包進粗框圓角卡片，列與列之間用虛線 */
+.ledger{border:var(--line);border-radius:var(--r);background:var(--card);padding:0 clamp(14px,2.2vw,24px);}
+.ledger.thin{border-color:var(--edge);}
+.row,.ground,.day,.item{border-bottom:2px dashed var(--rule);}
+.ledger > :last-child{border-bottom:0;}
+.prose{border-top:0;padding-top:0;}
+.note{border-left:0;background:var(--salmon-2);border-radius:16px;padding:16px 20px;color:var(--body);}
+.note h3{color:var(--salmon-ink);}
+.hub{border:var(--line);border-radius:var(--r);background:var(--card);padding:18px 22px;}
+.cta{background:var(--mustard);color:var(--pastel-ink);border:var(--line);border-radius:99px;}
+@media (hover:hover) and (pointer:fine){.cta:hover{background:var(--salmon);color:var(--pastel-ink);}}
+.crew span,.group .kanji,.flight-h .kanji,.tl tbody th .kanji{color:var(--pastel-ink);border:2px solid var(--edge);border-radius:8px;}
+.foot{border-top:2px dashed var(--rule);}
+.foot .v{font-family:var(--round);color:var(--salmon-ink);}
+
+/* 總覽：標題列＋日本時間 */
+.ov-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:clamp(22px,3vw,34px) 0 14px;}
+.ov-h{font-size:clamp(28px,3.4vw,36px);font-weight:700;letter-spacing:.06em;}
+.jst{font-size:13px;color:var(--body);letter-spacing:.06em;}
+.jst b{font-size:clamp(22px,2.6vw,28px);font-weight:500;color:var(--ink);margin-left:6px;letter-spacing:.02em;}
+
+/* 封面卡 */
+.hero-card{border:var(--line);border-radius:26px;background:var(--card);overflow:hidden;}
+.hero-art{border-bottom:var(--line);background:#dceef7;line-height:0;}
+.hero-art img{display:block;width:100%;height:auto;aspect-ratio:2/1;}
+.hero-body{display:flex;flex-direction:column;gap:12px;padding:clamp(18px,2.6vw,28px) clamp(18px,2.8vw,32px) clamp(20px,2.8vw,30px);}
+.tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{font-size:13px;letter-spacing:.06em;padding:3px 12px;border-radius:99px;border:2px solid;}
+.tag-salmon{background:var(--salmon-2);border-color:var(--salmon);color:var(--salmon-ink);}
+.tag-green{background:var(--green-2);border-color:var(--green);color:var(--green-ink);}
+.tag-sky{background:var(--sky-2);border-color:#9cc2e0;color:var(--ink);}
+.hero-body h1{margin:4px 0 0;font-size:clamp(32px,4.6vw,48px);font-weight:700;letter-spacing:.06em;line-height:1.2;}
+.hero-body .dt{font-size:14px;letter-spacing:.04em;color:var(--body);}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,14px);margin-top:6px;max-width:560px;}
+.cd-b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border:var(--line);border-radius:16px;background:var(--card);}
+.cd-b .n{font-size:clamp(28px,4vw,40px);font-weight:500;line-height:1.1;letter-spacing:.02em;}
+.cd-b .u{font-size:12px;color:var(--body);}
+.cd-d{background:var(--mustard);}
+.cd-d .n,.cd-d .u{color:var(--pastel-ink);}
+.cd.is-trip{grid-template-columns:minmax(0,180px);}
+.cd.is-trip .cd-b:not(.cd-d){display:none;}
+.cd.is-trip + .cd-note{display:none;}
+.cd-note{margin:0;font-size:12.5px;color:var(--body);letter-spacing:.04em;}
+.hero-body .ln{margin:6px 0 0;font-size:13px;color:var(--muted);}
+
+/* 今天入口 */
+.today{background:var(--mustard);color:var(--pastel-ink);border:var(--line);border-radius:var(--r);}
+.today .k{color:var(--pastel-ink);}
+.today .t{font-family:var(--round);font-weight:700;}
+@media (hover:hover) and (pointer:fine){.today:hover{background:var(--salmon);color:var(--pastel-ink);}}
+.today:active{background:var(--salmon);color:var(--pastel-ink);}
+
+/* 動線：卡片，地名前面是黃色圓圈編號 */
+.route{background:var(--card);color:var(--ink);border:var(--line);border-radius:var(--r);margin-top:clamp(22px,3vw,34px);
+  padding:clamp(22px,3vw,34px) clamp(20px,3vw,36px);}
+.route .k{color:var(--salmon-ink);font-size:12px;letter-spacing:.2em;}
+.route-row{border-bottom:2px dashed var(--rule);align-items:center;}
+.route-row:last-child{border-bottom:0;}
+.route-row .no{display:grid;place-items:center;width:30px;height:30px;border:var(--line);border-radius:50%;background:var(--mustard);
+  color:var(--pastel-ink);font-family:var(--round);font-size:12px;font-weight:700;letter-spacing:0;}
+.route-row .pl{font-weight:700;letter-spacing:.06em;}
+.route-row .wh{color:var(--body);font-size:12.5px;letter-spacing:.04em;}
+.vert{color:var(--salmon-ink);font-family:var(--round);font-weight:700;letter-spacing:.4em;}
+
+/* 統計、組別：小卡片 */
+.stats{border-top:0;padding-top:0;gap:clamp(12px,1.6vw,18px);}
+.stat{border:var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px;}
+.stat .k{color:var(--salmon-ink);letter-spacing:.14em;}
+.stat .v{font-weight:700;letter-spacing:.02em;}
+.groups{border-top:0;padding-top:0;gap:clamp(12px,1.6vw,18px);}
+.group{border:var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px;}
+.group .kanji{writing-mode:horizontal-tb;letter-spacing:0;padding:6px 9px;font-family:var(--round);font-weight:700;}
+.group .nm{font-weight:700;}
+
+/* 目次：每一頁一張小卡，前面是圖示 */
+.toc{border-top:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+.toc a{border:var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px;align-items:center;gap:6px 14px;}
+.toc .no{display:none;}
+.toc .tic{width:40px;height:40px;padding:8px;border:var(--line);border-radius:12px;background:var(--mustard-2);stroke-width:1.8;}
+.toc .ti{width:auto;font-weight:700;font-size:clamp(20px,2.4vw,24px);}
+.toc .nt{flex-basis:100%;min-width:0;}
+@media (hover:hover) and (pointer:fine){.toc a:hover{background:var(--mustard-2);}.toc a:hover .ti,.toc a:hover .nt{color:inherit;}}
+.hero-body .dt{text-wrap:balance;}
+@media(max-width:700px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .stat{padding:14px;}
+  .stat .v{font-size:26px;}
+}
+/* 桌機：封面卡的圖裁成寬一點的長條，下面左邊標題、右邊倒數 */
+@media(min-width:900px){
+  .hero-art img{aspect-ratio:11/5;object-fit:cover;object-position:50% 40%;}
+  .hero-body{display:grid;grid-template-columns:minmax(0,1fr) 420px;column-gap:40px;row-gap:10px;align-items:center;}
+  .hero-body .tags{grid-area:1/1;}
+  .hero-body h1{grid-area:2/1;}
+  .hero-body .dt{grid-area:3/1;}
+  .hero-body .ln{grid-area:4/1;margin:0;}
+  .hero-body .cd{grid-area:1/2/4/3;margin:0;}
+  .hero-body .cd-note{grid-area:4/2;}
+}
+
+/* 地圖：扁平粗線。底是淡米色陸地，水是淡藍色帶，路是白色粗線，地點是白底粗框圓圈 */
+:root{--map-land:#f4efdd;--map-road:#fffdf7;--water:#7fb0dd;--wash:#cbe2f3;}
+:root[data-theme="dark"]{--map-land:#2b2924;--map-road:#3d3a33;--water:#7fb0dd;--wash:#2f4658;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--map-land:#2b2924;--map-road:#3d3a33;--water:#7fb0dd;--wash:#2f4658;}}
+.citymap svg{background:var(--map-land);border:var(--line);border-radius:var(--r);}
+.citymap .cm-area-park{fill:#cfe6b8;}
+.citymap .cm-area-hill{fill:#dcebc6;}
+.citymap .cm-area-sea{fill:var(--wash);}
+.citymap .cm-area-village{fill:#f3e2b6;}
+.citymap .cm-band{stroke:#cfe6b8;}
+.citymap .cm-wash{stroke:var(--wash);}
+.citymap .cm-river{display:none;}
+.citymap .cm-coast,.citymap .cm-wave{stroke:var(--water);stroke-width:3;}
+.citymap .cm-road{stroke:var(--map-road);stroke-width:6;}
+.cm-walk .cm-road{stroke-width:9;}
+.citymap .cm-street{stroke:var(--map-road);stroke-width:4;}
+.citymap .cm-path{stroke:var(--dash);stroke-width:2.5;stroke-dasharray:2 7;}
+.citymap .cm-rail{stroke-width:2.2;opacity:1;}
+.citymap .cm-tie{stroke-width:1.8;opacity:1;}
+.citymap text{font-family:var(--round);paint-order:stroke;stroke:var(--map-land);stroke-width:5px;stroke-linejoin:round;}
+.citymap .cm-h{font-size:30px;font-weight:700;letter-spacing:.06em;}
+.citymap .cm-hd{font-size:15px;font-weight:700;fill:var(--salmon-ink);}
+.citymap .cm-n{font-size:22px;font-weight:700;}
+.citymap .cm-n-stay{fill:var(--salmon-ink);}
+.citymap .cm-s{font-size:14px;font-weight:500;fill:var(--body);}
+.citymap .cm-at{font-size:15px;font-weight:700;fill:var(--green-ink);letter-spacing:.14em;}
+.citymap .cm-rv,.citymap .cm-sea{font-weight:700;fill:var(--water);}
+.citymap .cm-lt{font-size:15px;font-weight:700;fill:var(--salmon-ink);}
+.citymap .cm-dot{fill:var(--card);stroke:var(--edge);stroke-width:2.5;}
+.citymap .cm-dot.cm-blob-stay{fill:var(--mustard);}
+.citymap .cm-dot.cm-blob-green{fill:var(--green-2);}
+.citymap .ic{stroke-width:2;}
+.citymap .cm-f-mark{fill:#ea9a88;}
+.citymap .cm-f-gold{fill:#f2c95f;}
+.citymap .cm-f-green,.citymap .cm-f-tree{fill:#a9cf95;}
+.citymap .cm-f-water{fill:#9cc2e0;}
+.citymap .cm-f-paper{fill:var(--card);}
+.citymap .cm-link{stroke:var(--salmon-ink);stroke-width:3;stroke-dasharray:3 8;}
+.citymap .cm-route{stroke:var(--salmon-ink);stroke-width:4;stroke-dasharray:10 8;opacity:1;}
+.citymap .cm-ring{stroke:var(--salmon);stroke-width:2.2;opacity:1;}
+.citymap .cm-ring-t{font-size:14px;font-weight:700;fill:var(--salmon-ink);opacity:1;}
+.citymap .cm-no{fill:var(--mustard);stroke:var(--edge);stroke-width:2.5;}
+.citymap .cm-no-t{fill:var(--pastel-ink);font-weight:700;stroke:none;}
+.citymap .cm-bar{stroke-width:2.5;}
+.citymap .cm-edge{fill:var(--salmon-ink);}
+.citymap .cm-north text{font-size:15px;font-weight:700;}
+.cm-dense .cm-n{font-size:19px;}
+.cm-dense .cm-s{font-size:13px;}
+.cm-steps li::before{background:var(--mustard);color:var(--pastel-ink);border:2px solid var(--edge);width:22px;height:22px;}
+.cm-steps .tm{font-family:var(--round);}
+.cm-filter label{border:2px solid var(--edge);color:var(--ink);background:var(--card);padding:4px 13px;}
+.cm-filter label:has(input:checked){background:var(--mustard);border-color:var(--edge);color:var(--pastel-ink);}
+.mapchip{border:2px solid var(--edge);border-radius:99px;color:var(--ink);background:var(--mustard-2);letter-spacing:.06em;padding:2px 9px;}
+@media (hover:hover) and (pointer:fine){.mapchip:hover{background:var(--mustard);color:var(--pastel-ink);}}
+.citymap figcaption .mf-t{font-weight:700;}
+.citymap svg{clip-path:inset(0 round var(--r));}
+.route-art{margin:0 0 clamp(8px,1.4vw,16px);}
+.route-art figcaption{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;}
+.route-art .mf-n{font-size:12.5px;color:var(--muted);}
+@media(max-width:700px){.route-art .cm-n{font-size:26px;}.route-art .cm-s{font-size:19px;}}
+
+/* ── v3：各頁元件 ── */
+/* 頁標題：比舊版小，跟總覽的「總覽」同一級 */
+.head{padding:clamp(24px,3.4vw,40px) 0 clamp(18px,2.6vw,28px);gap:12px;}
+.head h1{font-size:clamp(32px,4.4vw,46px);line-height:1.2;}
+.lead{line-height:1.95;}
+/* 小標籤：舊版是 10px 加寬字距，圓體下太小，放大一點 */
+.stat .k,.wx-t .k,.legend .k,.cell-w,.row-head .cell-w,.ground .side .no,.ground .side .wh,.day .w,.day .dn,
+.flight-h .ct,.fx .k,.walklinks .k,.today .k,.tl-flight .k,.sum-d .w,.wx-h .tg,.pack-h .no,.sec-n,.sec-s{font-size:12px;letter-spacing:.08em;}
+.no-m,.num{font-family:var(--round);font-weight:700;}
+.no-m,.ground .side .no,.day .dn,.pack-h .no,.sec-n{color:var(--salmon-ink);}
+.inline-link,.cpn,.wx-fc{color:var(--salmon-ink);border-color:var(--salmon);}
+.linkline{font-weight:700;font-size:19px;border-bottom:3px solid var(--mustard);padding-bottom:4px;}
+@media (hover:hover) and (pointer:fine){.linkline:hover{border-color:var(--salmon);color:inherit;}}
+.links a{border:2px solid var(--edge);border-radius:99px;padding:4px 12px;background:var(--card);}
+.citymaps{margin-top:16px;}
+.walklinks .linkline{font-size:16px;}
+
+/* 航班、地面交通、行程 */
+.flight-h .nm,.ground .ti,.day .t,.day .d,.sum-d .d,.sum-p .t,.hub .t,.wx-h .pl,.pack-h .t{font-weight:700;}
+.ground .todo{display:inline-block;width:fit-content;background:var(--salmon-2);border-radius:10px;padding:4px 10px;color:var(--salmon-ink);}
+.day.is-today{background:var(--mustard-2);box-shadow:none;border-radius:14px;margin:0 -10px;padding-left:10px;padding-right:10px;}
+.row-sum.is-today{box-shadow:inset 4px 0 0 var(--mustard);}
+.day-f{font-size:12.5px;}
+
+/* 時間軸表格：整張表包進卡片 */
+.tl-scroll{border:var(--line);border-radius:var(--r);background:var(--card);}
+.tl th:first-child{background:var(--card);}
+.tl th,.tl td{border-color:var(--rule);}
+.tl tr:last-child th,.tl tr:last-child td{border-bottom:0;}
+.tl th:last-child,.tl td:last-child{border-right:0;}
+.tl thead th,.tl td b,.tl tbody th .nm,.tl-flight .tm{font-weight:700;}
+.tl-flight{background:var(--card);border-left:4px solid var(--salmon);border-radius:0 10px 10px 0;}
+.tl-flight .k{color:var(--salmon-ink);}
+.tl-legend i{border:2px solid var(--edge);border-radius:5px;}
+
+/* 氣溫、打包清單 */
+.wx{border-top:0;padding-top:0;gap:clamp(12px,1.6vw,18px);}
+.wx-c{border:var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px;}
+.wx-t .hi,.wx-t .lo{font-weight:700;}
+.wx-t .lo{color:#5f97c9;}
+.wx-fc{border:2px solid var(--edge);border-radius:99px;padding:3px 12px;background:var(--sky-2);color:var(--ink);width:fit-content;}
+.packs{gap:14px;}
+.pack{border:var(--line);border-radius:var(--r);background:var(--card);padding:4px clamp(14px,2.2vw,22px);}
+.pack-h{border-top:0;padding-top:14px;padding-bottom:6px;}
+.pack .item:last-child{border-bottom:0;}
+.item .box{width:20px;height:20px;border:2px solid var(--edge);border-radius:7px;font-size:13px;color:var(--pastel-ink);margin-top:2px;}
+.item[aria-pressed="true"] .box{background:var(--green);border-color:var(--edge);}
+.reset{border:2px solid var(--edge);border-radius:99px;padding:3px 12px;background:var(--card);color:var(--ink);}
+
+/* 日圓換算 */
+.fx{border:var(--line);border-radius:var(--r);background:var(--card);}
+.fx input{font-family:var(--round);font-weight:700;border-bottom:2.5px solid var(--edge);}
+.fx-eq,.fx-out .v{font-family:var(--round);font-weight:700;}
+.fx-out .v{color:var(--salmon-ink);}
+.fx-q button{border:2px solid var(--edge);color:var(--ink);background:var(--mustard-2);padding:4px 13px;}
+
+/* 緊急：日文句子、地址、放大卡 */
+.row-say b{font-weight:700;}
+.row-say::after{color:var(--salmon-ink);}
+.say-k{display:inline-block;font-family:var(--round);font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--salmon-ink);
+  background:var(--salmon-2);border:2px solid var(--salmon);border-radius:99px;padding:3px 13px;}
+.big-btn{font-family:var(--round);font-weight:700;font-size:15px;background:var(--mustard);color:var(--pastel-ink);border:var(--line);border-radius:99px;padding:8px 18px;width:fit-content;}
+@media (hover:hover) and (pointer:fine){.big-btn:hover{background:var(--salmon);color:var(--pastel-ink);}}
+.big-btn:active{background:var(--salmon);color:var(--pastel-ink);}
+.big-addr .hint{font-family:var(--round);color:var(--salmon-ink);}
+.bc-in p{font-family:var(--round);}
+.bc-ja{font-weight:700;}
+
+/* 集章：粗虛線格子，蓋下去是朱紅圓章 */
+.stamp{border:2.5px dashed var(--dash);border-radius:16px;background:var(--card);}
+.stamp[aria-pressed="true"]{border-style:solid;border-color:var(--edge);background:var(--mustard-2);}
+.stamp .d,.stamp .g{font-family:var(--round);font-weight:700;}
+.stamp .s{font-family:var(--round);font-weight:700;border-width:4px;border-color:var(--mark);color:var(--mark);background:rgba(255,253,247,.7);}
+
+/* 路線圖、超商組合圖 */
+.map-fig{border:var(--line);border-radius:var(--r);}
+.map-fig figcaption{border-top:var(--line);}
+.map-fig .mf-t{font-weight:700;font-size:15px;}
+
+/* ── 照參考規格補的：字重、頂端選單、航班卡、行程的日期切換與時間軸 ── */
+/* Huninn 只有一種粗細：標題靠大小分層級，不讓瀏覽器硬加粗；內文裡的 <b> 才加粗 */
+body{font-weight:400;font-synthesis-weight:none;}
+b,strong{font-synthesis-weight:auto;}
+
+/* 頂端選單：圖示在上、字在下，全部分頁一次排開（手機兩排五個）。捲動後壓縮成一排膠囊 */
+.tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:6px 0 10px;border-bottom:var(--line);overflow:visible;white-space:normal;}
+.tabs a{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px;border:3px solid transparent;border-radius:14px;background:none;font-size:12.5px;letter-spacing:0;text-align:center;}
+.tabs a .tic{width:23px;height:23px;}
+.tabs a[aria-current="page"]{border-color:var(--edge);}
+.tabs a[href="#emergency"]:not([aria-current]){color:var(--salmon-ink);}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px;}}
+body.is-cond .tabs{display:flex;overflow-x:auto;white-space:nowrap;gap:6px;padding:4px 0 8px;border-bottom:0;}
+body.is-cond .tabs a{flex-direction:row;gap:5px;padding:3px 10px 3px 8px;border:2px solid var(--edge);border-radius:99px;background:var(--card);font-size:12.5px;}
+body.is-cond .tabs a[aria-current="page"]{background:var(--mustard);}
+body.is-cond .tabs a .tic{width:16px;height:16px;}
+body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
+/* 手機頁首：章印、站名、版號、深淺色排成一行 */
+@media(max-width:600px){
+  .mast{padding:16px 0 8px;flex-wrap:nowrap;gap:10px;}
+  .mast-meta{order:2;flex:0 1 auto;margin-left:auto;}
+  .meta-full .lab{display:none;}
+  .theme{order:3;margin-left:0;}
+}
+
+/* 航班卡片 */
+.fgroups{display:flex;flex-direction:column;gap:clamp(18px,2.4vw,26px);margin-top:clamp(16px,2vw,22px);}
+.fgroup{display:flex;flex-direction:column;gap:10px;}
+.fgroup .flight-h{align-items:center;gap:10px;}
+.fgroup .flight-h .kanji{writing-mode:horizontal-tb;letter-spacing:0;padding:5px 8px;font-family:var(--round);}
+.fgroup .flight-h .nm{font-size:20px;letter-spacing:.06em;}
+.fpair{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;}
+.fcard{display:flex;flex-direction:column;gap:12px;border:var(--line);border-radius:var(--r);padding:14px 16px 12px;min-width:0;}
+.fc-out{background:var(--salmon-2);}
+.fc-back{background:var(--sky-2);}
+.fc-h{display:flex;align-items:center;gap:10px;}
+.fc-dir{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;padding:3px 12px 3px 9px;border:2.5px solid var(--edge);border-radius:99px;color:var(--pastel-ink);}
+.fc-out .fc-dir{background:var(--salmon);}
+.fc-back .fc-dir{background:var(--sky);}
+.fc-dir .tic{width:15px;height:15px;}
+.fc-date{font-size:14px;color:var(--body);letter-spacing:.04em;}
+.fc-t{display:flex;align-items:center;gap:8px;}
+.fc-t .c{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fc-t .c.r{align-items:flex-end;text-align:right;}
+.fc-t .tm{font-size:clamp(30px,8vw,38px);line-height:1;letter-spacing:.01em;}
+.fc-t .ap{font-size:12.5px;color:var(--body);}
+.fc-t .ap b{color:var(--salmon-ink);font-weight:400;letter-spacing:.04em;}
+.fc-back .fc-t .ap b{color:#3f7fa3;}
+.fc-t .mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--body);white-space:nowrap;}
+.fc-t .mid .tic{width:20px;height:20px;}
+.fc-n{font-size:12.5px;line-height:1.7;color:var(--body);}
+
+/* 行程：日期按鈕 */
+.daypick{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin-top:clamp(14px,2vw,20px);scrollbar-width:none;}
+.daypick::-webkit-scrollbar{display:none;}
+.dchip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:54px;padding:7px 8px 6px;font:inherit;color:var(--ink);
+  background:var(--card);border:var(--line);border-radius:16px;cursor:pointer;-webkit-user-select:none;user-select:none;}
+.dchip .w{font-size:11px;color:var(--body);}
+.dchip .d{font-size:22px;line-height:1.1;}
+.dchip .n{font-size:10.5px;color:var(--muted);}
+.dchip.is-today .n{color:var(--salmon-ink);}
+.dchip[aria-selected="true"]{background:var(--mustard);color:var(--pastel-ink);}
+.dchip[aria-selected="true"] .w,.dchip[aria-selected="true"] .n{color:var(--pastel-ink);}
+.dchip:active{transform:scale(.94);}
+.dchip{transition:transform .12s ease;}
+/* 一次只顯示一天，切換時彈一下 */
+.days{margin-top:0;}
+.days > .day{display:none;border-bottom:0;}
+.days > .day.is-on{display:grid;animation:day-pop .38s cubic-bezier(.3,1.5,.5,1) both;}
+@keyframes day-pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.days > .day.is-today{background:none;margin:0;padding-left:0;padding-right:0;}
+/* 時間軸：左邊一條虛線串起圓點 */
+.plan{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;}
+.plan li{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr);gap:4px 10px;padding:0 0 16px 26px;}
+.plan li.no-t{grid-template-columns:minmax(0,1fr);}
+.plan li::before{content:"";position:absolute;left:2px;top:4px;width:14px;height:14px;border:3px solid var(--edge);border-radius:50%;background:var(--mustard);box-sizing:border-box;}
+.plan li.no-t::before{background:var(--card);}
+.plan li::after{content:"";position:absolute;left:8px;top:22px;bottom:2px;border-left:3px dotted var(--dash);}
+.plan li:last-child{padding-bottom:6px;}
+.plan li:last-child::after{display:none;}
+.plan .tm{font-size:14.5px;line-height:1.5;color:var(--ink);white-space:nowrap;}
+.plan .tx{font-size:14.5px;line-height:1.6;color:var(--ink);}
+.ptags{display:inline-flex;flex-wrap:wrap;gap:5px;margin-left:8px;vertical-align:1px;}
+.ptag{font-size:11.5px;line-height:1.5;padding:0 9px;border:2px solid var(--edge);border-radius:99px;color:var(--pastel-ink);white-space:nowrap;}
+.way-fly{background:var(--sky);} .way-bus{background:var(--salmon);} .way-car{background:var(--mustard);} .way-walk{background:var(--green);}
+.ptag.must{background:var(--card);border-color:var(--salmon-ink);color:var(--salmon-ink);}
+@media(max-width:600px){.plan li{grid-template-columns:minmax(0,1fr);}}
+@media(prefers-reduced-motion:reduce){.days > .day.is-on{animation:none;}.dchip{transition:none;}}
+/* 上面已經有日期按鈕，卡片裡不再重複左邊那欄日期 */
+.days > .day.is-on{display:block;padding:clamp(18px,2.4vw,26px) 0;}
+.days .side{display:none;}
+.days .day .body{gap:14px;}
+.days .day-map{margin-top:18px;max-width:none;}
+
+/* 封面插畫上的即時天氣：左上角一顆膠囊寫地點和天氣；下雨、下雪時整張圖蓋一層會動的雨絲或雪花。
+   圖永遠是淺色的，所以膠囊的顏色固定，不跟深色模式換 */
+.hero-art{position:relative;}
+.wx-now{position:absolute;left:12px;bottom:12px;z-index:2;font-size:12.5px;line-height:1.5;letter-spacing:.04em;padding:2px 11px;
+  color:#3e3a39;background:#fffefb;border:2.5px solid #3e3a39;border-radius:99px;}
+.wx-now[hidden]{display:none;}
+.hero-art::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;display:none;}
+.hero-art.is-rain::after{display:block;background:rgba(104,128,152,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath d='M10 3l-3 11M33 25l-3 11' stroke='%236fa5cf' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation:wx-rain .7s linear infinite;}
+.hero-art.is-snow::after{display:block;background:rgba(150,170,190,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cg fill='%23fffefb' stroke='%238fb5cf' stroke-width='2'%3E%3Ccircle cx='10' cy='9' r='4'/%3E%3Ccircle cx='38' cy='34' r='3.2'/%3E%3C/g%3E%3C/svg%3E");
+  animation:wx-snow 4.5s linear infinite;}
+@keyframes wx-rain{to{background-position:-12px 46px;}}
+@keyframes wx-snow{to{background-position:27px 54px;}}
+@media(prefers-reduced-motion:reduce){.hero-art::after{animation:none!important;}}
+.foot a{border-bottom:1px solid var(--rule);}

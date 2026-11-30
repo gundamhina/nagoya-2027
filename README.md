@@ -1,6 +1,6 @@
 # 名古屋・北陸 2027
 
-目前版本：**v2.39**（2026-10-27）
+目前版本：**v3.0**（2026-11-30）
 
 靜態旅遊資訊統整頁：[開啟網站](https://gundamhina.github.io/nagoya-2027/)
 
@@ -13,8 +13,8 @@
 - `assets/app.js`：互動層（Alpine 元件）。
 - `assets/alpine.min.js`：Alpine.js 3，內嵌。
 - `assets/style.css`：樣式。
-- `assets/cover-2027-wide.webp`：首頁封面。
-- `assets/route-2027.png`：交通頁最上面的動線圖。
+- `assets/hero-art.svg`：首頁封面插畫。
+- `assets/cover-2027-wide.webp`、`assets/route-2027.png`：v2 的膠彩封面與動線圖，v3 起頁面不再使用。
 
 v2.5 之前的多頁網址與 `v2/` 網址都保留成轉址頁，對照表在 [AGENTS.md](AGENTS.md)。
 
