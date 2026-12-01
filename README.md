@@ -34,3 +34,11 @@ v2.5 之前的多頁網址與 `v2/` 網址都保留成轉址頁，對照表在 [
 2. **Notion 寫入用的連線**：[Notion 連線設定](https://www.notion.so/profile/integrations) → New integration，名稱例如「旅帖網站寫入」，權限只勾 Read content、Update content、Insert content；Access 只選「網站同步用（公開內容）」那一頁。複製金鑰。
 3. **環境變數**：Cloudflare 的 Pages 專案 → Settings → Variables and Secrets，新增兩個 Secret：`NOTION_TOKEN`（上一步的金鑰）、`FAMILY_PASS`（家庭密碼，在 LINE 群組告訴家人）。存好後到 Deployments 對最新一次按 Retry deployment，新的變數才會生效。
 4. **確認**：打開 `https://<專案名稱>.pages.dev/api/shopping`，看到 `{"items":[...]}` 就是接上了。
+
+## 本機預覽
+
+- **只看畫面**：`python tools/serve.py`，打開 http://localhost:8777/ 。沒有後端，只看得到訪客畫面。
+- **連登入、後端一起跑**（會讀寫真的 Notion）：
+  1. 在 repo 根目錄建一個 `.dev.vars` 檔（已列在 `.gitignore`，不會進 repo），內容兩行：`NOTION_TOKEN=金鑰`、`FAMILY_PASS=家庭密碼`，跟 Cloudflare 上設的一樣。
+  2. 執行 `npx --yes wrangler@4 pages dev . --port 8788 --compatibility-date=2025-11-01`（第一次會下載 Cloudflare 的 wrangler 工具）。
+  3. 打開 http://localhost:8788/ ，用家庭密碼登入。照片自動辨識在本機不會動，要登入 Cloudflare 帳號（`npx wrangler login`）再加 `--ai AI` 才有。

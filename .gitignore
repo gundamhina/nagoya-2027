@@ -1,0 +1,5 @@
+# 本機用 wrangler pages dev 跑後端時放金鑰的檔案（NOTION_TOKEN、FAMILY_PASS），絕對不能進 repo
+.dev.vars
+# wrangler 本機執行時產生的暫存
+.wrangler/
+node_modules/
