@@ -13,6 +13,15 @@
   }
   /* 給司機看的地址：只有標了 stay 的完整地址才有 */
   function taxi(key) { return T.emergency.addresses.filter(function (a) { return a.stay === key; })[0]; }
+  /* 回程那天的退稅清單：購物頁和今天卡共用，打勾狀態記在這支手機上（nagoya2027.taxck），點擊在下面的互動區塊處理 */
+  function taxCheck() {
+    var t = T.coupons.tax, done = {};
+    try { done = JSON.parse(localStorage.getItem("nagoya2027.taxck")) || {}; } catch (e) {}
+    return '<div class="pack taxck">' + each(t.check, function (x, i) {
+      var on = !!done[i];
+      return '<button class="item" type="button" aria-pressed="' + on + '" data-tk="' + i + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + x + "</span></button>";
+    }) + "</div>";
+  }
   /* 一句日文一列，點一下放大 */
   function say(p) {
     return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
@@ -399,7 +408,9 @@
       (a ? '<button type="button" class="tc-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">" + c.taxi + " ⤢</button>" : "") + "</div>" : "";
     var links = '<div class="tc-links">' + (d.map ? '<a class="tc-btn" href="#itinerary" data-jump="v2-map-' + d.map + '">' + (rel ? c.mapOf : c.map) + "</a>" : "") +
       '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#map">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
-    return '<div class="tc-in' + (rel ? " is-other" : "") + '">' + head + list + night + links + "</div>";
+    /* 這一組的最後一天（todayCard 裡的 span 是算時段的函式，不是外面那個 span，所以用 mineDay 判斷） */
+    var tax = mineDay(i) && !mineDay(i + 1) ? '<div class="tc-tax"><a class="k" href="#coupon">' + T.coupons.tax.checkTitle + " →</a>" + taxCheck() + "</div>" : "";
+    return '<div class="tc-in' + (rel ? " is-other" : "") + '">' + head + list + tax + night + links + "</div>";
   }
 
   var views = {
@@ -576,6 +587,8 @@
         return '<button type="button" class="dchip' + (T.today && T.today.date === d.date ? " is-today" : "") + (mineDay(i) ? "" : " is-off") + '" role="tab" aria-selected="' + (d.date === first) + '" data-pick="v2-day-' + d.date.replace("/", "-") + '">' +
           '<span class="w">' + d.wd + '</span><span class="d">' + d.date.split("/")[1] + '</span><span class="n">' + (dayNo(i) ? dayNo(i) + "日目" : "—") + "</span></button>";
       }) + "</div>";
+      /* 旅途中，日期那排右邊多一顆「今天」：看了別天之後一下跳回來（日期很多，今天那顆可能捲到看不見） */
+      if (T.today) picker = '<div class="daypick-row">' + picker + '<button type="button" class="dtoday" data-pick="v2-day-' + T.today.date.replace("/", "-") + '">' + it.todayCard.today + "</button></div>";
       function plan(d) {
         if (!d.plan || !d.plan.length) return "";
         return '<ol class="plan">' + each(d.plan, function (p) {
@@ -721,12 +734,21 @@
     coupon: function () {
       var c = T.coupons, f = c.fx;
       var fx = f ? sec(f.title, "", "margin-top:0") + '<div class="fx" id="fx">' +
-        '<label class="fx-in"><span class="k">日圓</span><input type="number" inputmode="decimal" min="0" id="fx-jpy" enterkeyhint="done" placeholder="例如 5000"></label>' +
-        '<span class="fx-eq">≈</span><span class="fx-out"><span class="k">台幣</span><span class="v" id="fx-twd">—</span></span>' +
+        /* 一件商品一格（下面的互動區塊產生），可以加、刪；合計換成台幣，也拿合計算退稅 */
+        '<div class="fx-items" id="fx-items"></div><button type="button" class="fx-add">＋ 加一件</button>' +
+        '<div class="fx-sum"><span class="fx-in"><span class="k">合計（日圓）</span><span class="v" id="fx-total">0</span></span>' +
+        '<span class="fx-eq">≈</span><span class="fx-out"><span class="k">台幣</span><span class="v" id="fx-twd">—</span></span></div>' +
         '<label class="fx-rate"><span class="k">匯率</span><input type="number" inputmode="decimal" step="0.001" min="0" id="fx-rate" enterkeyhint="done" value="' + f.rate + '"></label>' +
         '<div class="fx-q">' + each([1000, 3000, 5000, 10000, 30000], function (v) { return '<button type="button" data-jpy="' + v + '">' + v.toLocaleString("en-US") + "</button>"; }) + "</div>" +
+        (c.tax ? '<div class="fx-tax"><span class="k">退稅</span><p class="v" id="fx-tax">' + c.tax.calc.hint + "</p></div>" : "") +
         '</div><p class="fine">' + f.note + "</p>" : "";
-      return fx + sec(c.howTitle, "", f ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
+      /* 退稅：規則、回程那天在機場的順序、機場領現金、官方連結 */
+      var t = c.tax, tax = t ? sec(t.title) + '<p class="fine tl-intro">' + t.lead + "</p>" +
+        sec(t.phrasesTitle) + '<div class="ledger">' + each(t.phrases, say) + '</div><p class="fine">' + t.phrasesNote + "</p>" +
+        sec(t.checkTitle) + taxCheck() + '<p class="fine">' + t.checkNote + "</p>" +
+        sec(t.cashTitle) + '<div class="ledger">' + each(t.cash, todoRow) + '</div><p class="fine">' + t.cashNote + "</p>" +
+        '<p class="fine tax-links">' + each(t.links, function (l) { return '<a class="inline-link" href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer">' + l.t + " ↗</a>"; }) + "</p>" : "";
+      return fx + tax + sec(c.howTitle, "", f || t ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
         sec(c.listTitle) +
@@ -778,7 +800,7 @@
     itinerary: '<path d="M6 21V4M6 4h11l-2.5 4 2.5 4H6"/>',
     food: '<path d="M4 11h16c0 4.5-3.6 8-8 8s-8-3.5-8-8z"/><path d="M9 8c1-1.5 0-3 0-4M13 8c1-1.5 0-3 0-4"/>',
     prep: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12.5l2 2 4-4"/>',
-    coupon: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="2 2.4"/>',
+    coupon: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',   /* 購物頁：購物袋 */
     emergency: '<path d="M12 4 21 19H3z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".6"/>'
   };
   Array.prototype.forEach.call(document.querySelectorAll(".tabs a, .toc a"), function (a) {
@@ -1277,25 +1299,81 @@
     if (on) build();
   })();
 
-  /* ---------- 日圓換算：匯率記在這支手機上 ---------- */
+  /* ---------- 日圓換算：一件商品一格加總，換台幣、算退稅。匯率記在這支手機上 ----------
+     每格可以按「食品」改用 8% 算（未稅＝含稅÷1.08，退稅＝含稅×8/108），其他是 10%。
+     退稅門檻看未稅合計是否滿 5,000（同一天同一家店）；機場領現金的手續費用 10% 估。 */
   (function () {
     var box = document.getElementById("fx");
     if (!box) return;
-    var FX = "nagoya2027.fx", jpy = document.getElementById("fx-jpy"), rate = document.getElementById("fx-rate"), out = document.getElementById("fx-twd");
+    var FX = "nagoya2027.fx", items = document.getElementById("fx-items"), rate = document.getElementById("fx-rate");
+    var total = document.getElementById("fx-total"), out = document.getElementById("fx-twd"), taxOut = document.getElementById("fx-tax");
+    var C = T.coupons.tax && T.coupons.tax.calc;
     try { var saved = parseFloat(localStorage.getItem(FX)); if (saved > 0) rate.value = saved; } catch (e) {}
-    function calc() {
-      var j = parseFloat(jpy.value), r = parseFloat(rate.value);
-      out.textContent = j > 0 && r > 0 ? "NT$ " + Math.round(j * r).toLocaleString("en-US") : "—";
+    function yen(n) { return Math.round(n).toLocaleString("en-US"); }
+    function row(v) {
+      var n = items.children.length + 1;
+      var d = document.createElement("div");
+      d.className = "fx-row";
+      d.innerHTML = '<input type="number" inputmode="decimal" min="0" enterkeyhint="done" placeholder="第 ' + n + ' 件" aria-label="第 ' + n + ' 件的含稅價格">' +
+        '<button type="button" class="fx-food" aria-pressed="false" aria-label="稅率：點一下切換一般商品或食品飲料">一般 10%</button><button type="button" class="fx-del" aria-label="刪掉這件">×</button>';
+      if (v) d.querySelector("input").value = v;
+      items.appendChild(d);
+      return d;
     }
-    jpy.addEventListener("input", calc);
+    function calc() {
+      var sum = 0, net = 0, back = 0, r = parseFloat(rate.value), any = false;
+      [].forEach.call(items.children, function (d) {
+        var p = parseFloat(d.querySelector("input").value), t = d.querySelector(".fx-food").getAttribute("aria-pressed") === "true" ? 8 : 10;
+        if (!(p > 0)) return;
+        any = true;
+        sum += p; net += p * 100 / (100 + t); back += p * t / (100 + t);
+      });
+      total.textContent = yen(sum);
+      out.textContent = sum > 0 && r > 0 ? "NT$ " + yen(sum * r) : "—";
+      if (!taxOut) return;
+      if (!any) { taxOut.textContent = C.hint; taxOut.className = "v"; return; }
+      if (net < 5000) { taxOut.textContent = C.short.replace("{u}", yen(net)).replace("{n}", yen(Math.ceil((5000 - net) * 1.1))); taxOut.className = "v is-short"; return; }
+      taxOut.innerHTML = C.ok.replace("{u}", yen(net)).replace("{r}", yen(back)).replace("{t}", r > 0 ? yen(back * r) : "—") + '<span class="sub">' + C.cash.replace("{c}", yen(back * 0.9)) + "</span>";
+      taxOut.className = "v is-ok";
+    }
+    /* 刪掉一格後重新編號，至少留一格 */
+    function renumber() {
+      if (!items.children.length) row();
+      [].forEach.call(items.children, function (d, i) {
+        var inp = d.querySelector("input");
+        inp.placeholder = "第 " + (i + 1) + " 件";
+        inp.setAttribute("aria-label", "第 " + (i + 1) + " 件的含稅價格");
+      });
+    }
+    row();
+    items.addEventListener("input", calc);
+    box.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.closest(".fx-add")) { row().querySelector("input").focus(); return; }
+      var del = t.closest(".fx-del");
+      if (del) { del.parentNode.remove(); renumber(); calc(); return; }
+      var food = t.closest(".fx-food");
+      if (food) {
+        var isFood = food.getAttribute("aria-pressed") !== "true";
+        food.setAttribute("aria-pressed", isFood);
+        food.textContent = isFood ? "食品 8%" : "一般 10%";
+        calc();
+        return;
+      }
+      /* 快捷金額：填進最後一格；最後一格已經有數字就另外加一格 */
+      var q = t.closest("[data-jpy]");
+      if (q) {
+        var last = items.lastElementChild, inp = last.querySelector("input");
+        if (inp.value) inp = row().querySelector("input");
+        inp.value = q.getAttribute("data-jpy");
+        calc();
+      }
+    });
     rate.addEventListener("input", function () {
       try { if (parseFloat(rate.value) > 0) localStorage.setItem(FX, rate.value); } catch (e) {}
       calc();
     });
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-jpy]");
-      if (b) { jpy.value = b.getAttribute("data-jpy"); calc(); }
-    });
+    calc();
   })();
 
   /* ---------- 打包清單（與舊版共用同一個瀏覽器儲存鍵） ---------- */
@@ -1366,11 +1444,26 @@
         if (on) pick.scrollLeft = b.offsetLeft - pick.offsetLeft - (pick.clientWidth - b.offsetWidth) / 2;
       });
     };
-    pick.addEventListener("click", function (e) {
+    pick.parentNode.addEventListener("click", function (e) {
       var b = e.target.closest("[data-pick]");
       if (b) T.showDay(b.getAttribute("data-pick"));
     });
   })();
+
+  /* ---------- 回程退稅清單打勾：購物頁和今天卡都有（今天卡換日期會重畫，所以用整頁的點擊事件） ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tk]");
+    if (!b) return;
+    var KEY = "nagoya2027.taxck", done = {}, k = b.getAttribute("data-tk");
+    try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (x) {}
+    if (done[k]) delete done[k]; else done[k] = 1;
+    try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (x) {}
+    /* 同一項在頁面上可能有兩份（購物頁＋今天卡），一起更新 */
+    [].forEach.call(document.querySelectorAll('[data-tk="' + k + '"]'), function (x) {
+      x.setAttribute("aria-pressed", !!done[k]);
+      x.querySelector(".box").textContent = done[k] ? "✓" : "";
+    });
+  });
 
   /* ---------- 出發前一起確認：打勾狀態記在這支手機上 ---------- */
   (function () {

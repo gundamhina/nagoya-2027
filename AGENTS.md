@@ -71,7 +71,7 @@ python tools/serve.py
 | `assets/notion-data.js` | 自動產生，不要手改。沒有版本號參數，同步更新時不改版號、不寫 CHANGELOG |
 | `.github/workflows/notion-sync.yml` | 每 10 分鐘同步一次（GitHub 排程常晚幾分鐘，最慢約 20 分鐘），有變才 commit（作者 notion-sync）並觸發部署；密鑰在 repo Secrets 的 `NOTION_TOKEN`，Actions 頁可以手動 Run workflow |
 
-分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 優惠券、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
+分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 購物（換算、退稅、優惠券）、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
 
 ## 四、舊網址轉址
 

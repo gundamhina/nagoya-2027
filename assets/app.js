@@ -27,7 +27,7 @@ applyTheme(readTheme());
 
 document.addEventListener("alpine:init", function () {
   var PAGES = ["overview", "people", "timeline", "journey", "map", "stay", "itinerary", "food", "prep", "coupon", "emergency"];
-  var NAMES = { overview: "總覽", people: "旅伴", timeline: "時間軸", journey: "交通", map: "地圖", stay: "住宿資訊", itinerary: "行程", food: "美食", prep: "行前", coupon: "優惠券", emergency: "緊急" };
+  var NAMES = { overview: "總覽", people: "旅伴", timeline: "時間軸", journey: "交通", map: "地圖", stay: "住宿資訊", itinerary: "行程", food: "美食", prep: "行前", coupon: "購物", emergency: "緊急" };
   var ALIAS = { route: "journey" };            /* v2.31 動線併進交通，舊書籤的 #route 轉過去 */
   var COND_ON = 120, COND_OFF = 96;           /* 壓縮門檻，兩段避免臨界點抖動 */
   var PHONE = "(max-width:700px)";

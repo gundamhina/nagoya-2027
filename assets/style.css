@@ -907,7 +907,7 @@ body.is-cond .head-bar{box-shadow:0 2.5px 0 var(--edge);}
 .flight-h .nm,.ground .ti,.day .t,.day .d,.sum-d .d,.sum-p .t,.hub .t,.wx-h .pl,.pack-h .t{font-weight:700;}
 .ground .todo{display:inline-block;width:fit-content;background:var(--salmon-2);border-radius:10px;padding:4px 10px;color:var(--salmon-ink);}
 .day.is-today{background:var(--mustard-2);box-shadow:none;border-radius:14px;margin:0 -10px;padding-left:10px;padding-right:10px;}
-.row-sum.is-today{box-shadow:inset 4px 0 0 var(--mustard);}
+.row-sum.is-today{box-shadow:inset 4px 0 0 var(--mustard);padding-left:14px;}   /* 左邊那條標記不壓到日期 */
 .day-f{font-size:12.5px;}
 
 /* 時間軸表格：整張表包進卡片 */
@@ -1342,3 +1342,31 @@ html:has(#map.is-active){overflow-y:hidden;}
 .pp-add{font:inherit;font-size:13px;color:#3e3a39;background:#f6d27a;border:2px solid #3e3a39;border-radius:99px;padding:2px 12px;cursor:pointer;}
 .pp-add.is-on{background:#fffefb;}
 .pp-b a{font-size:12.5px;}
+
+/* 行程頁：日期那排右邊的「今天」 */
+.daypick-row{display:flex;align-items:center;gap:8px;margin-top:clamp(14px,2vw,20px);}
+.daypick-row .daypick{flex:1 1 auto;min-width:0;margin-top:0;}
+.dtoday{flex:none;align-self:flex-start;margin-top:4px;font:inherit;font-size:13px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:6px 12px;cursor:pointer;}
+/* 退稅區塊的官方連結 */
+.tax-links{display:flex;flex-wrap:wrap;gap:6px 18px;}
+/* 退稅試算（日圓換算卡片的最下面一排） */
+.fx-tax{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:12px;border-top:2px dashed var(--rule);}
+.fx-tax .k{margin:0;}
+.fx-tax .v{flex:1 0 100%;margin:0;font-size:15px;line-height:1.6;color:var(--body);}
+.fx-tax .v.is-short{color:var(--salmon-ink);}
+.fx-tax .v.is-ok{color:var(--ink);font-weight:700;}
+.fx-tax .v .sub{display:block;font-size:12.5px;font-weight:400;color:var(--muted);}
+/* 回程退稅清單：今天卡裡的版本 */
+.tc-tax{display:flex;flex-direction:column;gap:6px;}
+.tc-tax .k{font-size:13px;color:var(--salmon-ink);}
+.tc-tax .pack{padding:2px 12px;}
+/* 日圓換算：一件商品一格 */
+.fx-items{flex:1 0 100%;min-width:0;display:flex;flex-direction:column;gap:8px;}
+.fx-row{display:flex;align-items:center;gap:8px;}
+.fx .fx-row input{flex:1 1 0;min-width:0;width:0;font-size:20px;}   /* width:0 讓輸入框照剩下的空間縮放，不會把右邊的鈕擠出卡片 */
+.fx-food{flex:none;font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 10px;cursor:pointer;}
+.fx-food[aria-pressed="true"]{background:var(--green-2,var(--mustard-2));}
+.fx-del{flex:none;width:30px;height:30px;font:inherit;font-size:16px;line-height:1;color:var(--muted);background:none;border:2px solid var(--rule);border-radius:50%;cursor:pointer;padding:0;}
+.fx-add{font:inherit;font-size:13px;color:var(--ink);background:none;border:2px dashed var(--dash,var(--rule));border-radius:99px;padding:4px 14px;cursor:pointer;}
+.fx-sum{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;}
+.fx-sum .fx-in .v{font-family:var(--round);font-weight:700;font-size:28px;color:var(--ink);}
