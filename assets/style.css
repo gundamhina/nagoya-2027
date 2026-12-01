@@ -1413,3 +1413,13 @@ html:has(#map.is-active){overflow-y:hidden;}
 /* 放大卡上的商品圖 */
 .bc-img{max-width:min(70vw,360px);max-height:36vh;object-fit:contain;border-radius:14px;background:#fff;}
 .bc-img[hidden]{display:none;}
+
+/* ---------- 登入（訪客看到的登入卡片、頁首登入、選家庭視窗裡的登出） ---------- */
+.is-guest .fam-only{display:none;}
+.lockcard{margin:clamp(16px,3vw,28px) 0;padding:22px 20px;border:var(--line);border-radius:22px;background:var(--card);text-align:center;}
+.lockcard .lc-t{margin:0 0 6px;font-size:19px;letter-spacing:.04em;color:var(--ink);}
+.lockcard p{margin:0 0 4px;font-size:14px;line-height:1.8;color:var(--body);}
+.lockcard .lc-go{margin-top:12px;font:inherit;font-size:15px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:6px 26px;cursor:pointer;}
+#map .lockcard{margin:clamp(70px,12vh,120px) 16px 0;}
+.tp-out{font:inherit;font-size:13.5px;color:var(--body);background:none;border:2px solid var(--edge);border-radius:99px;padding:6px 14px;cursor:pointer;margin-top:10px;align-self:flex-start;}
+.tp-list .fine{margin:0;font-size:12px;color:var(--muted);}

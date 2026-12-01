@@ -40,19 +40,16 @@ python tools/serve.py
 ## 二、內容原則
 
 - 航班、票價、人數、分攤金額都是真實資料，**不要臆測或自行補值**。數字不確定就標「待確認」，不要填推估值而不註明。
-- **內容只有一份：`assets/trip-data.js`。** 行程、人數、航班、住宿、提醒、氣溫、打包清單都在這裡。改內容只改這個檔案，**不要把文字直接寫進 HTML 或樣板**。
-- **例外：每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那六張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 10 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。「時間軸」表的「連結」欄（網址）會變成行程項的 `url`，今天卡和行程頁在那一項後面顯示 ↗；同步程式和 `render.js` 都只接受 http(s) 網址。
-- 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
-- 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
-- 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
-- 全站是單頁：`index.html` 一個外框，十一個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`，`render.js` 的 `ICONS` 也要加圖示；後面分頁的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
-- 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；國土地理院（地理院タイル：淡色、標準、空照，免費不用金鑰）與 OpenStreetMap 提供地圖頁的底圖，右上角選單切換、預設淡色（都要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）在 Notion 同步和後端新增地點時用來補座標，網站前端不呼叫；Cloudflare Pages 放網站與後端；待購清單的商品圖片直接載入 Notion 裡填的圖片網址（不帶 Referer）。其他地方不引入外部服務。
-- 前端是純靜態檔案，不引入 npm、建置工具。網站放在 Cloudflare Pages（連 GitHub repo，推 `main` 自動部署，不需建置指令，輸出目錄是根目錄）。
-- 後端只有 `functions/api/*.js`（Cloudflare Pages Functions），用來把網站上的寫入（待購清單的「我要買」與推薦、新增地點）寫回 Notion，也讓網站即時讀這兩張表。金鑰 `NOTION_TOKEN`（讀取＋插入＋更新內容，只連網站同步頁）和家庭密碼 `FAMILY_PASS` 設在 Cloudflare Pages 專案的環境變數，不進 repo。後端只能新增或改那兩張表的指定欄位，不能刪除；選項只接受 `lib/` 裡列的值。`functions/api/check.js` 只核對家庭密碼（不碰 Notion）：網站有後端時，選家庭要先輸入密碼，對了才記下家庭和密碼（`nagoya2027.pass`）；沒有後端就照舊直接選。
-- `lib/shopping.mjs`、`lib/places.mjs` 是 Notion 資料列轉成網站形狀的規則，同步程式和後端共用；`lib/server.mjs` 是後端的共用小工具。改欄位要兩邊一起看。
-- 網站在沒有後端的地方（本機、GitHub Pages、離線）照樣能看，只是不能寫入：待購清單和地點用 `notion-data.js` 的內容，「我要買」改成打開 Notion 那一列。
-- 網站在 Cloudflare 上時，`assets/notion-data.js` 這個網址由 `functions/assets/notion-data.js.js` 即時產生：當場讀 Notion 六張表，結果在 Cloudflare 記 60 秒；沒金鑰、Notion 3 秒沒回應或出錯就改給 repo 裡的那份檔案。所以 Notion 改完重新整理就看得到。轉換規則在 `lib/notion-data.mjs`，跟同步程式共用，兩邊輸出要一模一樣。
-- Notion 同步仍是 GitHub Actions 上的 Node 腳本（只用內建 fetch），寫 `assets/notion-data.js` 當離線與後備用的備份；地點的座標也只在這裡用 Nominatim 查，即時版用這份檔案查過的座標補。
+- **公開內容在 `assets/trip-data.js`**：介面文字、組別、日期、封面與倒數、美食、行前、購物工具、緊急頁的公共電話與日文。repo 是公開的，這個檔和 repo 裡任何檔案都不放名字、地址、航班、住宿、行程細節。
+- **家人才看得到的內容在 Notion「2027 名古屋 / 網站資料（家人登入才看得到）」，網站上要用家庭密碼登入。**
+  - 每日行程、時間軸、門票、出發前確認、地點、待購清單六張表 → `assets/notion-data.js`，由 `functions/assets/notion-data.js.js` 即時讀（規則在 `lib/notion-data.mjs`、`lib/places.mjs`、`lib/shopping.mjs`）。「時間軸」的「連結」欄會變成行程項的 `url`，只收 http(s)。
+  - 「旅伴」「住處地址」兩張表和「網站私人資料」頁的程式碼區塊 → `assets/trip-private.js`，由 `functions/assets/trip-private.js.js` 即時讀（規則在 `lib/private.mjs`）。程式碼區塊第一行是「// 位置」（例如 `// stay`、`// stay.kanazawa.map`），下面是 JSON，`render.js` 把它蓋到 `trip-data.js` 的同一個位置。交通、住宿、租車、總覽人數、地圖都在那一頁改。
+  - 兩個網址的結果在 Cloudflare 記 60 秒，Notion 改完重新整理就看得到。沒有定時同步，也不把 Notion 內容存進 repo；`assets/notion-data.js` 在 repo 裡只是空的備用檔。
+  - 不放護照號碼、訂位代號、信用卡；名字、地址、金額可以放（家人共用一組密碼）。
+- 登入在 `functions/_middleware.js`：訪客拿得到網頁、樣式、程式和 `trip-data.js`；`trip-private.js`、`notion-data.js` 和 `/api/` 要登入。`/api/login` 用家庭密碼 `FAMILY_PASS` 換一個 30 天的 HttpOnly cookie，`/api/logout` 清掉。`render.js` 沒拿到私人資料就是訪客（`T.guest`）：旅伴、時間軸、交通、地圖、住宿、行程、緊急和待購清單換成登入卡片，總覽只留封面、倒數和天氣。新增家人才看得到的頁面，要把它的 view 加進 `render.js` 訪客那一段。
+- 後端只有 `functions/api/*.js`（Cloudflare Pages Functions），用來把網站上的寫入（待購清單的「我要買」與推薦、新增地點）寫回 Notion，也讓網站即時讀這兩張表。金鑰 `NOTION_TOKEN`（讀取＋插入＋更新內容，只連「網站資料」頁）和家庭密碼 `FAMILY_PASS` 設在 Cloudflare Pages 專案的環境變數，不進 repo。後端只能新增或改那兩張表的指定欄位，不能刪除；選項只接受 `lib/` 裡列的值。`functions/api/check.js` 只核對家庭密碼（不碰 Notion）：網站有後端時，選家庭要先輸入密碼，對了才記下家庭和密碼（`nagoya2027.pass`）；沒有後端就照舊直接選。
+- `lib/` 是 Notion 資料列轉成網站形狀的規則，後端共用；`lib/server.mjs` 是後端的共用小工具。寫入時「哪一家」對照 Notion「旅伴」表的家庭名字（`lib/server.mjs` 的 `families`）。
+- 沒有後端的地方（本機 `tools/serve.py`、離線第一次打開）照訪客顯示。
 - 繁體中文，金額以新台幣為單位並加千分位。
 - 分組名稱固定為【春】悠旅、【鄉】小聚、【祈】相逢。改名改 `assets/trip-data.js` 的 `groups`，不使用舊名稱與內部代號。
 
@@ -71,10 +68,10 @@ python tools/serve.py
 | `assets/cover-2027-wide.webp`、`assets/route-2027.png` | v2 的膠彩封面與動線圖，v3 起頁面不再使用。交通頁的動線圖改由 `render.js` 的 `route-art` 畫 |
 | `assets/favicon.svg` | 瀏覽器分頁圖示 |
 | `manifest.webmanifest`、`assets/icons/` | 加到主畫面用的名稱與圖示（192、512、iPhone 180）；圖示是山吹黃底墨灰「旅」，跟 favicon 同色 |
-| `sw.js` | 離線快取：網頁先上網、assets 先用快取；安裝時讀 index.html 引用的檔案，版本號不用在這裡改。`assets/notion-data.js` 例外，跟網頁一樣先上網 |
-| `tools/notion-sync.mjs` | 讀 Notion 五張表（每日行程、時間軸、門票、出發前確認、地點）、寫成 `assets/notion-data.js`。手動跑：`NOTION_TOKEN=... node tools/notion-sync.mjs` |
-| `assets/notion-data.js` | 自動產生，不要手改。沒有版本號參數，同步更新時不改版號、不寫 CHANGELOG |
-| `.github/workflows/notion-sync.yml` | 每 10 分鐘同步一次（GitHub 排程常晚幾分鐘，最慢約 20 分鐘），有變才 commit（作者 notion-sync）並觸發部署；密鑰在 repo Secrets 的 `NOTION_TOKEN`，Actions 頁可以手動 Run workflow |
+| `sw.js` | 離線快取：網頁先上網、assets 先用快取；安裝時讀 index.html 引用的檔案，版本號不用在這裡改。`assets/notion-data.js`、`assets/trip-private.js` 例外，跟網頁一樣先上網；登出時網頁會清掉整個快取 |
+| `functions/_middleware.js` | 登入檢查：訪客拿不到 `trip-private.js`、`notion-data.js` 和 `/api/`；`/api/login`、`/api/logout` 也在這裡 |
+| `functions/assets/trip-private.js.js`、`functions/assets/notion-data.js.js` | 登入後即時讀 Notion 產生這兩個網址（記 60 秒）；規則在 `lib/` |
+| `assets/notion-data.js` | repo 裡只是空的備用檔（`window.TRIP_NOTION = null`），不要放內容 |
 
 分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 購物（換算、退稅、優惠券）、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
 

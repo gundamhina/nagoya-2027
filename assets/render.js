@@ -36,6 +36,12 @@
   function say(p) {
     return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
   }
+  /* 登入卡片：訪客點到家人才看得到的頁面時顯示；登入了但讀不到資料時改成提示稍後再試 */
+  function lockCard() {
+    var L = T.login, err = T.privateError;
+    return '<div class="lockcard"><p class="lc-t">' + (err ? L.errTitle : L.title) + "</p><p>" + (err ? L.errText : L.text) + "</p>" +
+      (err ? "" : '<button type="button" class="lc-go" data-login>' + L.btn + "</button>") + "</div>";
+  }
   function sec(t, n, style) {
     return '<div class="sec"' + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
       (n ? '<span class="sec-n">' + n + "</span>" : "") + '<span class="bar"></span></div>';
@@ -277,8 +283,22 @@
     });
   }
 
-  /* 行程、時間軸、門票、出發前確認改在 Notion 維護。tools/notion-sync.mjs 定時把 Notion 的四張表寫成
-     assets/notion-data.js（window.TRIP_NOTION）；有這個檔就蓋掉 trip-data.js 裡的同一塊，沒有就照 trip-data.js。
+  /* 家人登入後才拿得到的資料（assets/trip-private.js → window.TRIP_PRIVATE，內容在 Notion），蓋到 trip-data.js 上。
+     沒登入時載不到，T.guest 是 true：要登入的頁面換成登入卡片，總覽只留封面、倒數和天氣。
+     登入了但 Notion 暫時讀不到（TRIP_PRIVATE_ERROR）也當訪客畫，卡片改成提示稍後再試。 */
+  T.guest = !window.TRIP_PRIVATE;
+  T.privateError = !!window.TRIP_PRIVATE_ERROR;
+  (function merge(a, b) {
+    for (var k in b) {
+      var x = b[k];
+      if (x && typeof x === "object" && !Array.isArray(x) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) merge(a[k], x);
+      else a[k] = x;
+    }
+  })(T, window.TRIP_PRIVATE || {});
+  document.documentElement.classList.toggle("is-guest", T.guest);
+
+  /* 行程、時間軸、門票、出發前確認、地點、待購清單在 Notion 維護。assets/notion-data.js（window.TRIP_NOTION）由 Cloudflare
+     即時讀 Notion 產生（家人登入才拿得到）；有就蓋掉 trip-data.js 和私人資料裡的同一塊。
      Notion 上的組別、交通方式是中文（春、飛機），在這裡換成網站的代號；地圖（map）這些 Notion 沒有的欄位照 trip-data.js 同一天的。 */
   (function (N) {
     if (!N) return;
@@ -792,6 +812,13 @@
         '<div class="note" style="margin-top:clamp(28px,3.4vw,42px)"><h3>' + p.clothingTitle + "</h3>" + p.clothing + "</div>";
     }
   };
+
+  /* 訪客：要登入的頁面換成登入卡片，總覽上跟行程有關的區塊拿掉 */
+  if (T.guest) {
+    ["people", "timeline", "journey", "stay", "itinerary", "places", "emergency"].forEach(function (k) { views[k] = lockCard; });
+    ["today", "flights", "route", "overview", "hero-line", "route-art", "citymaps", "map-lead", "map-note", "legend",
+      "people-lead", "journey-lead", "timeline-lead", "stay-lead", "itinerary-lead", "emergency-lead"].forEach(function (k) { views[k] = function () { return ""; }; });
+  }
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-v2]"), function (el) {
     var html = views[el.getAttribute("data-v2")]();
@@ -1470,10 +1497,55 @@
      網站有後端（/api/check 回 ok）時，選家庭要輸入家庭密碼，後端核對對了才記下家庭和密碼（nagoya2027.pass）。
      已經選過家庭、但手機上還沒有密碼的，打開網站會直接問那一家的密碼。「先看全部」不用密碼。
      沒有後端（GitHub Pages、本機、離線）或核對時連不上後端，就跟以前一樣直接選。 */
+  /* ---------- 登入、登出 ----------
+     登入：POST /api/login，對了後端發 cookie（30 天），這裡另外把密碼記在手機上（寫入待購清單、新增地點用），再重新載入。
+     登出：POST /api/logout，清掉手機上記的密碼、家庭和離線快取，再重新載入。 */
+  var loginDlg = null;
+  function openLogin() {
+    var L = T.login;
+    if (!loginDlg) {
+      loginDlg = document.createElement("dialog");
+      loginDlg.className = "teampick";
+      loginDlg.innerHTML = '<div class="tp-in"><form class="tp-pass sp-form"><h2>' + L.title + "</h2><p>" + L.text + "</p><label>" + L.pass +
+        '<input name="pass" type="password" autocomplete="current-password" required></label><p class="sp-msg tp-err" hidden></p>' +
+        '<button type="submit">' + L.send + '</button><button type="button" class="tp-back">' + L.cancel + "</button></form></div>";
+      document.body.appendChild(loginDlg);
+      var f = loginDlg.querySelector("form"), err = loginDlg.querySelector(".tp-err");
+      loginDlg.querySelector(".tp-back").addEventListener("click", function () { loginDlg.close(); });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var pass = f.elements.namedItem("pass").value.trim(), b = f.querySelector("button[type=submit]");
+        b.disabled = true; err.hidden = true;
+        fetch("api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass: pass }) })
+          .then(function (r) {
+            if (r.ok) { try { localStorage.setItem("nagoya2027.pass", pass); } catch (x) {} location.reload(); return; }
+            err.textContent = r.status === 401 ? L.wrong : L.fail; err.hidden = false; b.disabled = false;
+          })
+          .catch(function (x) { console.warn("login_failed", x.message); err.textContent = L.fail; err.hidden = false; b.disabled = false; });
+      });
+    }
+    if (loginDlg.showModal) loginDlg.showModal(); else loginDlg.setAttribute("open", "");
+    loginDlg.querySelector("input").focus();
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-login]")) openLogin(); });
+  function logout() {
+    fetch("api/logout", { method: "POST" }).catch(function (x) { console.warn("logout_failed", x.message); }).then(function () {
+      try { localStorage.removeItem("nagoya2027.pass"); localStorage.removeItem(FAM_KEY); } catch (x) {}
+      return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).catch(function () {}) : null;
+    }).then(function () { location.reload(); });
+  }
+
   (function () {
     var btn = document.getElementById("teambtn"), c = T.itinerary.team, S = T.coupons.shopping, PK = "nagoya2027.pass", live = false, stored = "", pending = null;
     try { stored = localStorage.getItem(PK) || ""; } catch (x) {}
     if (!btn) return;
+    /* 訪客：頁首按鈕變成「登入」 */
+    if (T.guest) {
+      btn.innerHTML = '<span class="nm">' + T.login.head + "</span>";
+      btn.setAttribute("aria-label", T.login.head);
+      btn.addEventListener("click", openLogin);
+      return;
+    }
     btn.innerHTML = FAM ? '<span class="kanji g-' + ME.id + '">' + ME.tag + '</span><span class="nm">' + FAM.adults + "</span>" : '<span class="nm">' + c.allShort + "</span>";
     btn.setAttribute("aria-label", "現在看的是：" + (FAM ? famName(FAM) : c.allShort) + "。點一下換");
     var dlg = document.createElement("dialog");
@@ -1482,7 +1554,8 @@
       var g = group(f.group);
       return '<button type="button" class="tp-b' + (myFam(f) ? " is-mine" : "") + '" data-fam="' + f.id + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + famName(f) +
         '</span><span class="ct">' + g.label + " · " + f.n + " 人</span></button>";
-    }) + '<button type="button" class="tp-all" data-fam="all">' + c.all + "</button></div>" +
+    }) + '<button type="button" class="tp-all" data-fam="all">' + c.all + "</button>" +
+      '<button type="button" class="tp-out">' + T.login.logout + '</button><p class="fine">' + T.login.logoutHint + "</p></div>" +
       '<form class="tp-pass sp-form" hidden><h2 class="tp-who"></h2><label>' + S.pass + '<input name="pass" type="password" autocomplete="current-password" required></label>' +
       '<p class="fine">' + S.passHint + '</p><p class="sp-msg tp-err" hidden>' + S.passWrong + '</p><button type="submit">' + S.passOk + '</button>' +
       '<button type="button" class="tp-back">' + c.back + "</button></form></div>";
@@ -1504,6 +1577,7 @@
     btn.addEventListener("click", function () { list.hidden = false; form.hidden = true; open(); });
     dlg.addEventListener("click", function (e) {
       if (e.target.closest(".tp-back")) { list.hidden = false; form.hidden = true; return; }
+      if (e.target.closest(".tp-out")) { logout(); return; }
       var b = e.target.closest("[data-fam]");
       if (!b) return;
       var id = b.getAttribute("data-fam"), f = T.people.families.filter(function (x) { return x.id === id; })[0];
@@ -1559,6 +1633,7 @@
   (function () {
     var box = document.getElementById("sp");
     if (!box) return;
+    if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
     var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], mineOnly = false, hideBought = false, pending = null, msg = "";
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};

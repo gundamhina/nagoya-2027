@@ -5,7 +5,8 @@
  * assets 底下的檔案網址都帶版本號（?v2.xx），內容不會變，直接用快取；同一個檔案換新版本號時，舊的那份刪掉。
  * 安裝時讀 index.html 和 trip-data.js 裡引用到的檔案先存起來；版本號只在 index.html 改，這裡不用跟著改。
  * Google 字型先用快取，背景再更新。
- * assets/notion-data.js 是 Notion 定時同步出來的，網址沒有版本號，跟網頁一樣先上網抓、抓不到才用快取。
+ * assets/notion-data.js、assets/trip-private.js 是 Cloudflare 即時讀 Notion 產生的（家人登入才拿得到），網址沒有版本號，
+ * 跟網頁一樣先上網抓、抓不到才用快取。登出時網頁會把快取整個清掉。
  */
 var CACHE = "nagoya2027";
 
@@ -79,8 +80,8 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  /* Notion 同步的資料：先上網，失敗才用快取 */
-  if (url.origin === self.location.origin && /\/assets\/notion-data\.js$/.test(url.pathname)) {
+  /* Notion 的資料和家人才看得到的資料：先上網，失敗（離線）才用快取；沒登入回 401 時不存 */
+  if (url.origin === self.location.origin && /\/assets\/(notion-data|trip-private)\.js$/.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(function (c) {
       return fetch(req).then(function (r) {
         if (r.ok) c.put(req, r.clone());

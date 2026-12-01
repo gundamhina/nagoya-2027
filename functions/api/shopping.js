@@ -6,7 +6,7 @@
  *   POST /api/shopping  { action: "add",  pass, family, item }      新增一樣推薦商品
  *
  * 環境變數（Cloudflare Pages 專案 → Settings → Variables and Secrets，類型選 Secret）：
- *   NOTION_TOKEN  Notion 連線金鑰（讀取＋插入＋更新內容），只連到「網站同步用（公開內容）」那一頁
+ *   NOTION_TOKEN  Notion 連線金鑰（讀取＋插入＋更新內容），只連到「網站資料」那一頁
  *   FAMILY_PASS   家庭密碼，網站第一次寫入時會問，記在各自的手機上
  *
  * 只能改「待購清單」這張表：改之前先確認那一頁的上層是這張表。不能刪除，也不能改其他欄位；
