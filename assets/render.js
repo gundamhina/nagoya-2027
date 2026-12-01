@@ -1541,12 +1541,13 @@
      列出待購清單裡所有的店家（我們家要買、還沒買的幾樣／全部幾樣），點一下跳到待購頁，篩好那家店：
      那家店有我們家要買的，就只列我們家要買、還沒買的；沒有就列那家店的全部。
      同時問一次手機的位置，用 OpenStreetMap 的 Nominatim 查清單上的每一家店在不在附近 300 公尺內（店名用 near.q 的日文），
-     查到的排前面（近的先）、標「你附近 · 約幾公尺」。商店街、地下街裡定位常偏 100 公尺以上，所以範圍放寬一點。Nominatim 規定一秒最多一次，所以一家一家查，查到就更新。
+     查到的排前面（近的先）、標「你附近 · 約幾公尺」。商店街、地下街裡定位常偏 100 公尺以上，所以範圍放寬一點。
+     2 公里內查得到的店也標距離（不算附近）；near.skip 列的（例如「待確認」）不是店名，不查。Nominatim 規定一秒最多一次，所以一家一家查，查到就更新。
      位置只在按下按鈕時查一次，不會一直追蹤；查不到就照樣手動選。 */
   (function () {
     var btn = document.getElementById("shopnear");
     if (!btn) return;
-    var N = T.coupons.shopping.near, dlg = null, nearby = [], dist = {};
+    var N = T.coupons.shopping.near, dlg = null, nearby = [], dist = {}, missed = {};
     var mine = {};
     function counts() {
       var L = T.shopList ? T.shopList() : null, c = {};
@@ -1561,24 +1562,26 @@
     function draw(status) {
       var c = counts(), list = Object.keys(c).sort(function (a, b) {
         var na = nearby.indexOf(a) >= 0, nb = nearby.indexOf(b) >= 0;
-        return na !== nb ? (na ? -1 : 1) : na ? dist[a] - dist[b] : (mine[b] || 0) - (mine[a] || 0) || c[b] - c[a];
+        var da = a in dist ? dist[a] : 1e9, db = b in dist ? dist[b] : 1e9;
+        return na !== nb ? (na ? -1 : 1) : na ? da - db : (mine[b] || 0) - (mine[a] || 0) || da - db || c[b] - c[a];
       });
       dlg.querySelector(".sn-list").innerHTML = list.length ? each(list, function (s) {
         var near = nearby.indexOf(s) >= 0;
         return '<button type="button" class="tp-b sn-b' + (near ? " is-mine" : "") + '" data-shop="' + attr(s) + '"><span class="nm">' + s + '</span><span class="ct">' +
-          (mine[s] ? N.mine + " " + mine[s] + " 樣 · " : "") + N.all + " " + c[s] + " 樣" + (near ? " · " + N.here + " · 約 " + Math.round(dist[s] / 10) * 10 + " 公尺" : "") + "</span></button>";
+          (mine[s] ? N.mine + " " + mine[s] + " 樣 · " : "") + N.all + " " + c[s] + " 樣" + (near ? " · " + N.here : "") + (s in dist ? " · 約 " + far(dist[s]) : missed[s] ? " · " + N.missed : "") + "</span></button>";
       }) : '<p class="fine">' + N.none + "</p>";
       dlg.querySelector(".sn-st").textContent = status || "";
     }
-    /* 這一家店離 (lat, lon) 最近的分店幾公尺（約 330 公尺的範圍框內沒有就是 null）。Nominatim 的範圍框太小常常查不到，所以先框大一點再自己算距離 */
+    /* 這一家店離 (lat, lon) 最近的分店幾公尺（約 2 公里的範圍框內沒有就是 null）。Nominatim 的範圍框太小常常查不到，所以先框大一點再自己算距離 */
+    function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(1) + " 公里"; }
     function meters(a1, o1, a2, o2) {
       var r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r;
       return Math.sqrt(x * x + y * y) * 6371000;
     }
     function near(shop, lat, lon) {
-      var d = 0.003, box = [lon - d, lat + d, lon + d, lat - d].map(function (v) { return v.toFixed(5); }).join(",");
+      var d = 0.018, box = [lon - d, lat + d, lon + d, lat - d].map(function (v) { return v.toFixed(5); }).join(",");
       /* 語言用網址參數，不要加 Accept-Language 標頭：加了瀏覽器會先送預檢請求，Nominatim 不回，整個查詢就失敗 */
-      return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=jp&accept-language=ja&bounded=1&viewbox=" + box + "&q=" + encodeURIComponent(N.q[shop] || shop))
+      return fetch("https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&accept-language=ja&bounded=1&viewbox=" + box + "&limit=10&q=" + encodeURIComponent(N.q[shop] || shop))
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
         .then(function (j) { var d = j.map(function (x) { return meters(lat, lon, +x.lat, +x.lon); }); return d.length ? Math.min.apply(null, d) : null; });
     }
@@ -1590,8 +1593,8 @@
       var get = testAt ? function (ok) { ok({ coords: { latitude: +testAt[1], longitude: +testAt[2] } }); } : navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       get(function (p) {
         /* 一家一家查；查失敗（Nominatim 太忙會擋）就隔 2 秒再試一次。全部都失敗時說「暫時很忙」，不要誤說附近沒有 */
-        var todo = Object.keys(counts()), lat = p.coords.latitude, lon = p.coords.longitude, failed = 0;
-        function found(s, m) { if (m !== null && m <= 300) { nearby.push(s); dist[s] = m; } draw(N.locating); }
+        var todo = Object.keys(counts()).filter(function (s) { return N.skip.indexOf(s) < 0; }), lat = p.coords.latitude, lon = p.coords.longitude, failed = 0;
+        function found(s, m) { if (m !== null && m <= 2000) dist[s] = m; else missed[s] = 1; if (m !== null && m <= 300) nearby.push(s); draw(N.locating); }
         (function next(i) {
           if (i >= todo.length || !dlg.open) { if (dlg.open) draw(nearby.length ? "" : failed === todo.length ? N.busy : N.noMatch); return; }
           var s = todo[i];
@@ -1618,7 +1621,7 @@
           if (T.shopPick) T.shopPick(b.getAttribute("data-shop"), !!mine[b.getAttribute("data-shop")]);
         });
       }
-      nearby = []; dist = {};
+      nearby = []; dist = {}; missed = {};
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
       draw("");
       locate();
