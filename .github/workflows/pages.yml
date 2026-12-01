@@ -22,8 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # 網站已搬到 Cloudflare Pages，GitHub Pages 只放轉址頁（找不到的路徑也用同一頁轉址）和清快取的 sw.js
+      - run: |
+          mkdir _site
+          cp tools/gh-pages-redirect/index.html _site/index.html
+          cp tools/gh-pages-redirect/index.html _site/404.html
+          cp tools/gh-pages-redirect/sw.js _site/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

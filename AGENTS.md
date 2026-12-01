@@ -96,7 +96,7 @@ v2.5 之前是多頁版與 `v2/` 單頁版並行。現在只維護單頁版，�
 
 這些檔案只有 meta refresh、JS 轉址與一行備援連結，不放內容也不需要樣式。旅伴的書籤和舊訊息裡的連結都還會通，不要刪。
 
-部署：Cloudflare Pages 連 `main` 自動部署，推送後約一分鐘生效。GitHub Pages 仍由 `pages.yml` 部署，切換網址後只留一頁轉址到 Cloudflare 的新網址。
+部署：Cloudflare Pages 連 `main` 自動部署，推送後約一分鐘生效，網址 https://nagoya-2027-6op.pages.dev/ 。GitHub Pages 由 `pages.yml` 部署，只放 `tools/gh-pages-redirect/` 的轉址頁（同時當 404.html，舊網址的路徑、#分頁原樣帶到新網址）和清掉舊離線快取的 `sw.js`；網站內容不要再放到 GitHub Pages。
 
 ## 現行人數
 
