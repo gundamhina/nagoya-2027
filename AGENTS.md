@@ -45,6 +45,7 @@ python tools/serve.py
   - 每日行程、時間軸、門票、出發前確認、地點、待購清單六張表 → `assets/notion-data.js`，由 `functions/assets/notion-data.js.js` 即時讀（規則在 `lib/notion-data.mjs`、`lib/places.mjs`、`lib/shopping.mjs`）。「時間軸」的「連結」欄會變成行程項的 `url`，只收 http(s)。
   - 「旅伴」「住處地址」兩張表和「網站私人資料」頁的程式碼區塊 → `assets/trip-private.js`，由 `functions/assets/trip-private.js.js` 即時讀（規則在 `lib/private.mjs`）。程式碼區塊第一行是「// 位置」（例如 `// stay`、`// stay.kanazawa.map`），下面是 JSON，`render.js` 把它蓋到 `trip-data.js` 的同一個位置。交通、住宿、租車、總覽人數、地圖都在那一頁改。
   - 兩個網址的結果在 Cloudflare 記 60 秒，Notion 改完重新整理就看得到。沒有定時同步，也不把 Notion 內容存進 repo；`assets/notion-data.js` 在 repo 裡只是空的備用檔。
+  - 「地點」表的「店家」和「待購清單」的「店家」是同一份牌子名稱，網站照名字對：地點是那個牌子的分店，「我在店裡」用分店座標算距離，地圖泡泡顯示要在那個牌子買的東西。兩邊名稱要一模一樣。
   - 不放護照號碼、訂位代號、信用卡；名字、地址、金額可以放（家人共用一組密碼）。
 - 登入在 `functions/_middleware.js`：訪客拿得到網頁、樣式、程式和 `trip-data.js`；`trip-private.js`、`notion-data.js` 和 `/api/` 要登入。`/api/login` 用家庭密碼 `FAMILY_PASS` 換一個 30 天的 HttpOnly cookie，`/api/logout` 清掉。`render.js` 沒拿到私人資料就是訪客（`T.guest`）：旅伴、時間軸、交通、地圖、住宿、行程、緊急和待購清單換成登入卡片，總覽只留封面、倒數和天氣。新增家人才看得到的頁面，要把它的 view 加進 `render.js` 訪客那一段。
 - 後端只有 `functions/api/*.js`（Cloudflare Pages Functions），用來把網站上的寫入寫回 Notion：待購清單的「我要買」「已買」與推薦（含照片上傳到「圖片檔」）、新增地點（`shopping.js`、`places.js`），出發前確認的「已完成」（`todos.js`），每一家的打包清單與小孩集章（`progress.js`，Notion「家庭進度」表）。金鑰 `NOTION_TOKEN`（讀取＋插入＋更新內容，只連「網站資料」頁）和家庭密碼 `FAMILY_PASS` 設在 Cloudflare Pages 專案的環境變數，不進 repo。後端只能新增或改那兩張表的指定欄位，不能刪除；選項只接受 `lib/` 裡列的值。`functions/api/check.js` 只核對家庭密碼（不碰 Notion）：網站有後端時，選家庭要先輸入密碼，對了才記下家庭和密碼（`nagoya2027.pass`）；沒有後端就照舊直接選。

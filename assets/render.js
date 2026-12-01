@@ -1077,9 +1077,17 @@
       var k = picked.indexOf(i);
       return window.L.divIcon({ className: "pm" + (k >= 0 ? " is-on" : ""), html: "<span>" + (k >= 0 ? k + 1 : "") + "</span>", iconSize: k >= 0 ? [30, 30] : [18, 18] });
     }
+    /* 分店：清單上要在這個牌子買的有幾樣（我們家要買、還沒買的另外算） */
+    function shopCount(shop) {
+      var L = T.shopList ? T.shopList() : null, n = 0, my = 0;
+      if (!L || !shop) return null;
+      L.items.forEach(function (x) { if ((x.shop || []).indexOf(shop) >= 0) { n++; if (x.want.indexOf(L.me) >= 0 && !L.isBought(x)) my++; } });
+      return { n: n, my: my };
+    }
     function bubble(i) {
-      var p = P.list[i], on = picked.indexOf(i) >= 0;
+      var p = P.list[i], on = picked.indexOf(i) >= 0, c = shopCount(p.shop), M = T.mapPick;
       return '<div class="pp"><b>' + p.name + '</b><span class="ty">' + p.city + " · " + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") +
+        (c && c.n ? '<button type="button" class="pp-shop" data-shopgo="' + attr(p.shop) + '" data-my="' + c.my + '">' + M.shopGo + " " + (c.my ? M.shopMine + " " + c.my + " 樣 · " : "") + M.shopAll + " " + c.n + " 樣 →</button>" : "") +
         '<span class="pp-b"><button type="button" class="pp-add' + (on ? " is-on" : "") + '" data-i="' + i + '">' + (on ? P.remove : P.add) + "</button>" +
         '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer">' + P.gmap + "</a></span></div>";
     }
@@ -1102,7 +1110,7 @@
       P.list.forEach(function (p, i) {
         if (!p.ll || !shown(i)) return;
         var m = window.L.marker(p.ll, { icon: icon(i), keyboard: false, title: plain(p.name) });
-        m.bindPopup(bubble(i), { closeButton: false, offset: [0, -4], autoPanPaddingTopLeft: [16, 16] });
+        m.bindPopup(function () { return bubble(i); }, { closeButton: false, offset: [0, -4], autoPanPaddingTopLeft: [16, 16] });
         /* 抽屜拉開時點地圖上的點，先收起抽屜，泡泡才不會被擋住 */
         m.on("click", function () { if (phoneQ.matches && state !== "peek") setState("peek"); });
         layer.addLayer(m);
@@ -1235,7 +1243,7 @@
 
     /* 即時資料＋新增地點：只有網站在 Cloudflare 上（有 /api/places）才會出現。
        新增的地點寫進 Notion「地點」表，密碼跟待購清單共用（nagoya2027.pass）。 */
-    var addBox = document.getElementById("pl-addbox");
+    var addBox = document.getElementById("pl-addbox"), placeShops = [];
     function relist(keepCity) {
       list.innerHTML = each(P.list, placeRow);
       picked = [];
@@ -1250,6 +1258,7 @@
         '<form class="sp-form pl-form"><label>' + F.name + '<input name="name" maxlength="40" required></label>' +
         "<label>" + F.city + '<select name="city">' + each(P.cities, function (c) { return "<option" + (c === city ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label>" +
         "<label>" + F.type + '<select name="type">' + each(P.types, function (t) { return "<option>" + t + "</option>"; }) + "</select></label>" +
+        "<label>" + T.mapPick.shopLabel + '<select name="shop"><option value="">' + T.mapPick.shopNone + "</option>" + each(placeShops, function (s) { return '<option value="' + attr(s) + '">' + s + "</option>"; }) + "</select></label>" +
         "<label>" + F.q + '<input name="q" maxlength="100" lang="ja"></label>' +
         "<label>" + F.ll + '<input name="ll" maxlength="500" inputmode="url"></label>' +
         '<div class="pl-pickrow"><button type="button" class="pl-pickll">' + T.mapPick.btn + '</button><span class="fine pl-pickhint"></span></div>' +
@@ -1284,7 +1293,7 @@
       var f = e.target, el = function (n) { return f.elements.namedItem(n); }, pass = "";
       if (el("pass")) { try { localStorage.setItem("nagoya2027.pass", el("pass").value.trim()); } catch (x) {} }
       try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
-      var item = { name: el("name").value, city: el("city").value, type: el("type").value, q: el("q").value, ll: el("ll").value, note: el("note").value };
+      var item = { name: el("name").value, city: el("city").value, type: el("type").value, q: el("q").value, ll: el("ll").value, note: el("note").value, shop: el("shop").value };
       f.querySelector("button").disabled = true;
       fetch("api/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add", pass: pass, family: FAM.adults, item: item }) })
         .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
@@ -1304,6 +1313,7 @@
       .then(function (j) {
         if (!j.items || !j.items.length) throw new Error("no items");
         P.list = j.items;
+        placeShops = j.shops || [];
         relist(city);
         addForm("");
       })
@@ -1542,12 +1552,14 @@
      那家店有我們家要買的，就只列我們家要買、還沒買的；沒有就列那家店的全部。
      同時問一次手機的位置，用 OpenStreetMap 的 Nominatim 查清單上的每一家店在不在附近 300 公尺內（店名用 near.q 的日文），
      查到的排前面（近的先）、標「你附近 · 約幾公尺」。商店街、地下街裡定位常偏 100 公尺以上，所以範圍放寬一點。
-     2 公里內查得到的店也標距離（不算附近）；near.skip 列的（例如「待確認」）不是店名，不查。Nominatim 規定一秒最多一次，所以一家一家查，查到就更新。
+     2 公里內查得到的店也標距離（不算附近）；near.skip 列的（例如「待確認」）不是店名，不查。
+     地圖「地點」表裡標了「店家」的分店先算：直接用那些分店的座標，每個牌子取最近的一家，顯示分店名。
+     地點表裡的分店都不在 300 公尺內時，再查 OpenStreetMap（可能走進了沒排的分店），兩邊取比較近的。Nominatim 規定一秒最多一次，所以一家一家查，查到就更新。
      位置只在按下按鈕時查一次，不會一直追蹤；查不到就照樣手動選。 */
   (function () {
     var btn = document.getElementById("shopnear");
     if (!btn) return;
-    var N = T.coupons.shopping.near, dlg = null, nearby = [], dist = {}, missed = {};
+    var N = T.coupons.shopping.near, dlg = null, nearby = [], dist = {}, missed = {}, branch = {};
     var mine = {};
     function counts() {
       var L = T.shopList ? T.shopList() : null, c = {};
@@ -1568,7 +1580,7 @@
       dlg.querySelector(".sn-list").innerHTML = list.length ? each(list, function (s) {
         var near = nearby.indexOf(s) >= 0;
         return '<button type="button" class="tp-b sn-b' + (near ? " is-mine" : "") + '" data-shop="' + attr(s) + '"><span class="nm">' + s + '</span><span class="ct">' +
-          (mine[s] ? N.mine + " " + mine[s] + " 樣 · " : "") + N.all + " " + c[s] + " 樣" + (near ? " · " + N.here : "") + (s in dist ? " · 約 " + far(dist[s]) : missed[s] ? " · " + N.missed : "") + "</span></button>";
+          (mine[s] ? N.mine + " " + mine[s] + " 樣 · " : "") + N.all + " " + c[s] + " 樣" + (near ? " · " + N.here : "") + (s in dist ? " · " + (branch[s] ? branch[s] + " " : "") + "約 " + far(dist[s]) : missed[s] ? " · " + N.missed : "") + "</span></button>";
       }) : '<p class="fine">' + N.none + "</p>";
       dlg.querySelector(".sn-st").textContent = status || "";
     }
@@ -1593,8 +1605,23 @@
       var get = testAt ? function (ok) { ok({ coords: { latitude: +testAt[1], longitude: +testAt[2] } }); } : navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       get(function (p) {
         /* 一家一家查；查失敗（Nominatim 太忙會擋）就隔 2 秒再試一次。全部都失敗時說「暫時很忙」，不要誤說附近沒有 */
-        var todo = Object.keys(counts()).filter(function (s) { return N.skip.indexOf(s) < 0; }), lat = p.coords.latitude, lon = p.coords.longitude, failed = 0;
-        function found(s, m) { if (m !== null && m <= 2000) dist[s] = m; else missed[s] = 1; if (m !== null && m <= 300) nearby.push(s); draw(N.locating); }
+        var lat = p.coords.latitude, lon = p.coords.longitude, failed = 0, places = (T.transport.places || {}).list || [];
+        /* 先看地點表裡的分店 */
+        Object.keys(counts()).forEach(function (s) {
+          places.forEach(function (pl) {
+            if (pl.shop !== s || !pl.ll) return;
+            var m = meters(lat, lon, pl.ll[0], pl.ll[1]);
+            if (!(s in dist) || m < dist[s]) { dist[s] = m; branch[s] = pl.name.replace(/<[^>]+>/g, ""); }
+          });
+          if (s in dist && dist[s] <= 300) nearby.push(s);
+        });
+        var todo = Object.keys(counts()).filter(function (s) { return N.skip.indexOf(s) < 0 && !(dist[s] <= 300); });
+        function found(s, m) {
+          if (m !== null && m <= 2000 && !(m >= dist[s])) { dist[s] = m; delete branch[s]; }
+          if (!(s in dist)) missed[s] = 1;
+          if (dist[s] <= 300 && nearby.indexOf(s) < 0) nearby.push(s);
+          draw(N.locating);
+        }
         (function next(i) {
           if (i >= todo.length || !dlg.open) { if (dlg.open) draw(nearby.length ? "" : failed === todo.length ? N.busy : N.noMatch); return; }
           var s = todo[i];
@@ -1621,7 +1648,7 @@
           if (T.shopPick) T.shopPick(b.getAttribute("data-shop"), !!mine[b.getAttribute("data-shop")]);
         });
       }
-      nearby = []; dist = {}; missed = {};
+      nearby = []; dist = {}; missed = {}; branch = {};
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
       draw("");
       locate();
@@ -1716,7 +1743,11 @@
     if (loginDlg.showModal) loginDlg.showModal(); else loginDlg.setAttribute("open", "");
     loginDlg.querySelector("input").focus();
   }
-  document.addEventListener("click", function (e) { if (e.target.closest("[data-login]")) openLogin(); });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-login]")) openLogin();
+    var g = e.target.closest("[data-shopgo]");
+    if (g) { location.hash = "#shop"; if (T.shopPick) T.shopPick(g.getAttribute("data-shopgo"), g.getAttribute("data-my") !== "0"); }
+  });
   function logout() {
     fetch("api/logout", { method: "POST" }).catch(function (x) { console.warn("logout_failed", x.message); }).then(function () {
       try { localStorage.removeItem("nagoya2027.pass"); localStorage.removeItem(FAM_KEY); } catch (x) {}

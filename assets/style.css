@@ -1457,3 +1457,4 @@ html:has(#map.is-active){overflow-y:hidden;}
 .dbg-mapdlg .dbg-b button{font:inherit;font-size:14px;padding:5px 14px;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;}
 .dbg-mapdlg .dbg-b .ok{background:var(--mustard);color:var(--pastel-ink);}
 .dbg-mapdlg .dbg-b .ok:disabled{opacity:.5;}
+.pp .pp-shop{display:block;margin:6px 0 2px;font:inherit;font-size:13px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:3px 12px;cursor:pointer;}

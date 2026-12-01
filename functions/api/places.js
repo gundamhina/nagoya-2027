@@ -1,11 +1,12 @@
 /*
  * 地點地圖的後端（Cloudflare Pages Functions，網址 /api/places）。
  *
- *   GET  /api/places                                   即時讀 Notion「地點」，回傳 { items: [...] }（形狀同 notion-data.js 的 places）
+ *   GET  /api/places                                   即時讀 Notion「地點」，回傳 { items: [...], shops: [...] }
+ *                                                      （items 形狀同 notion-data.js 的 places；shops 是「店家」欄的選項，給新增表單選）
  *   POST /api/places  { action: "add", pass, family, item }   新增一個地點
  *
  * item：name（必填）、city、type（只接受 lib/places.mjs 的選項）、q（地圖搜尋：日文店名或地址）、
- *       ll（「緯度,經度」或含座標的 Google 地圖網址，選填）、note。
+ *       ll（「緯度,經度」或含座標的 Google 地圖網址，選填）、note、shop（哪個牌子的分店，選填，跟待購清單的「店家」同名）。
  * 沒給座標就用地圖搜尋的字問 OpenStreetMap 的 Nominatim 查一次（跟同步程式同一個服務、同一個 User-Agent）；
  * 查不到就留空，之後的定時同步會再試，查到才出現在地圖上。
  * 環境變數同 /api/shopping（NOTION_TOKEN、FAMILY_PASS）。只能新增，不能改或刪別的地點。
@@ -29,7 +30,11 @@ async function geocode(q) {
 
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
-  try { return json({ items: placeItems(await queryAll(env, PLACE_DB, rowOf)) }); }
+  try {
+    const [rows, db] = await Promise.all([queryAll(env, PLACE_DB, rowOf), notion(env, "databases/" + PLACE_DB, "GET")]);
+    const col = db.properties && db.properties["店家"];
+    return json({ items: placeItems(rows), shops: col && col.select ? col.select.options.map((o) => o.name) : [] });
+  }
   catch (e) { console.error("places_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
 
@@ -51,6 +56,8 @@ export async function onRequestPost({ request, env }) {
       "備註": { rich_text: rich(text(it.note, 60)) }
     };
     if (ll) props["座標"] = { rich_text: rich(ll.join(",")) };
+    const shop = text(String(it.shop || "").replace(/[,，]/g, " "), 30);
+    if (shop) props["店家"] = { select: { name: shop } };
     const page = await notion(env, "pages", "POST", { parent: { database_id: PLACE_DB }, properties: props });
     return json({ item: placeItem(rowOf(page)) });
   } catch (e) {
