@@ -16,7 +16,7 @@ python tools/serve.py
 
 開 `http://localhost:8777/index.html`。伺服器用 `python tools/serve.py`（同 `http.server`，多送 `Cache-Control: no-store`），改檔案後重整就是新的。用 `python -m http.server` 也行，但手機瀏覽器會把 `assets/` 下同一個 `?vX.Y` 的檔案快取起來，改了 app.js、style.css 重整仍是舊的，看起來像沒修好；網址加 `?r=1` 只繞過 index.html，繞不過 assets。
 
-`sw.js` 在 localhost 不會啟用，免得改了檔案還看到快取裡的舊版；要測離線就在網址加 `?sw=1`。網址加 `?today=2027-03-15` 可以模擬旅途中的某一天，看首頁的今天卡（模擬時把現在當作中午 12 點，`&now=08:00` 可以改時間）。也可以連點頁尾版號五下打開測試面板，用選的。加 `?wx=rain`、`?wx=snow` 或 `?wx=cloud` 可以模擬封面插畫的下雨、下雪、陰天。選家庭記在 localStorage 的 `nagoya2027.family`（`people.families` 的 `id`，或 `all`）；清掉這個鍵再重新整理，就會再跳出選擇畫面。
+`sw.js` 在 localhost 不會啟用，免得改了檔案還看到快取裡的舊版；要測離線就在網址加 `?sw=1`。網址加 `?today=2027-03-15` 可以模擬旅途中的某一天，看首頁的今天卡（模擬時把現在當作中午 12 點，`&now=08:00` 可以改時間）。也可以連點頁尾版號五下打開測試面板，用選的。加 `?wx=rain`、`?wx=snow` 或 `?wx=cloud` 可以模擬封面插畫的下雨、下雪、陰天。加 `?install=ios`、`android` 或 `inapp` 可以在桌機看手機上的「加到桌面」提示卡；它每次打開都出現，按過「之後別再出現」就不再出現，記在 localStorage 的 `nagoya2027.install`（清掉就會再出現）。選家庭記在 localStorage 的 `nagoya2027.family`（`people.families` 的 `id`，或 `all`）；清掉這個鍵再重新整理，就會再跳出選擇畫面。
 
 手機連不到 localhost。需要手機實測的改動，先講清楚這個限制，問維護者要不要先發一版上去測，等他答應再推。不要替他決定。
 
@@ -45,7 +45,7 @@ python tools/serve.py
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
-- 全站是單頁：`index.html` 一個外框，十個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`。
+- 全站是單頁：`index.html` 一個外框，十一個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`，`render.js` 的 `ICONS` 也要加圖示；後面分頁的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
 - 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；OpenStreetMap 提供交通頁地點地圖的底圖（要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）只在 Notion 同步時用來補座標，網站本身不呼叫。其他地方不引入外部服務。
 - 純靜態，不引入 npm、建置工具或外部圖片服務。Notion 同步只用 Node 內建的 fetch，在 GitHub Actions 上跑，網站本身仍是靜態檔案。
 - 繁體中文，金額以新台幣為單位並加千分位。
@@ -55,7 +55,7 @@ python tools/serve.py
 
 | 檔案 | 內容 |
 | --- | --- |
-| `index.html` | 單頁外框：十個分頁的 `<section>` 與導覽 |
+| `index.html` | 單頁外框：十一個分頁的 `<section>` 與導覽 |
 | `assets/trip-data.js` | **全站唯一內容來源** |
 | `assets/render.js` | 樣板：依 `data-v2` 佔位產生內容，加上倒數與打包清單 |
 | `assets/app.js` | 互動層：分頁切換、頁首壓縮、區塊漸入（Alpine 元件） |
@@ -71,7 +71,7 @@ python tools/serve.py
 | `assets/notion-data.js` | 自動產生，不要手改。沒有版本號參數，同步更新時不改版號、不寫 CHANGELOG |
 | `.github/workflows/notion-sync.yml` | 每 10 分鐘同步一次（GitHub 排程常晚幾分鐘，最慢約 20 分鐘），有變才 commit（作者 notion-sync）並觸發部署；密鑰在 repo Secrets 的 `NOTION_TOKEN`，Actions 頁可以手動 Run workflow |
 
-分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 優惠券、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。
+分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 優惠券、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
 
 ## 四、舊網址轉址
 

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v3.6">
+<link rel="stylesheet" href="assets/style.css?v3.8">
 </head>
 <body id="top" x-data="app" x-init="init()" :class="{ 'is-cond': cond }">
 <div class="wrap">
@@ -35,7 +35,7 @@
     <div class="mast-meta">
       <div class="meta-full full">
         <span class="lab">弥生</span>
-        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.6</a>
+        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.8</a>
       </div>
       <div class="meta-mini mini">
         <span class="cd"><span class="k">倒數</span><span class="n" x-text="$refs.cdn ? ($refs.cdn.dataset.final || $refs.cdn.textContent) : '—'">—</span><span class="u">天</span></span>
@@ -57,28 +57,30 @@
     <a href="#people"    @click.prevent="go('people')"    :aria-current="page === 'people'    ? 'page' : null"><span class="n">01</span>旅伴</a>
     <a href="#timeline"  @click.prevent="go('timeline')"  :aria-current="page === 'timeline'  ? 'page' : null"><span class="n">02</span>時間軸</a>
     <a href="#journey"   @click.prevent="go('journey')"   :aria-current="page === 'journey'   ? 'page' : null"><span class="n">03</span>交通</a>
-    <a href="#stay"      @click.prevent="go('stay')"      :aria-current="page === 'stay'      ? 'page' : null"><span class="n">04</span>住宿資訊</a>
-    <a href="#itinerary" @click.prevent="go('itinerary')" :aria-current="page === 'itinerary' ? 'page' : null"><span class="n">05</span>行程</a>
-    <a href="#food"      @click.prevent="go('food')"      :aria-current="page === 'food'      ? 'page' : null"><span class="n">06</span>美食</a>
-    <a href="#prep"      @click.prevent="go('prep')"      :aria-current="page === 'prep'      ? 'page' : null"><span class="n">07</span>行前</a>
-    <a href="#coupon"    @click.prevent="go('coupon')"    :aria-current="page === 'coupon'    ? 'page' : null"><span class="n">08</span>優惠券</a>
-    <a href="#emergency" @click.prevent="go('emergency')" :aria-current="page === 'emergency' ? 'page' : null"><span class="n">09</span>緊急</a>
+    <a href="#map"       @click.prevent="go('map')"       :aria-current="page === 'map'       ? 'page' : null"><span class="n">04</span>地圖</a>
+    <a href="#stay"      @click.prevent="go('stay')"      :aria-current="page === 'stay'      ? 'page' : null"><span class="n">05</span>住宿資訊</a>
+    <a href="#itinerary" @click.prevent="go('itinerary')" :aria-current="page === 'itinerary' ? 'page' : null"><span class="n">06</span>行程</a>
+    <a href="#food"      @click.prevent="go('food')"      :aria-current="page === 'food'      ? 'page' : null"><span class="n">07</span>美食</a>
+    <a href="#prep"      @click.prevent="go('prep')"      :aria-current="page === 'prep'      ? 'page' : null"><span class="n">08</span>行前</a>
+    <a href="#coupon"    @click.prevent="go('coupon')"    :aria-current="page === 'coupon'    ? 'page' : null"><span class="n">09</span>優惠券</a>
+    <a href="#emergency" @click.prevent="go('emergency')" :aria-current="page === 'emergency' ? 'page' : null"><span class="n">10</span>緊急</a>
   </nav>
  </div>
 </header>
 <noscript><p class="note">此頁內容需要啟用 JavaScript 才能顯示。</p></noscript>
 
 <!-- 內容全部來自 assets/trip-data.js，樣板在 assets/render.js。
-     九個 section 排在同一條軌道：桌機只顯示目前那頁，手機左右滑用 scroll-snap 切頁。 -->
+     十一個 section 排在同一條軌道：桌機只顯示目前那頁，手機左右滑用 scroll-snap 切頁。 -->
 <div class="pages" x-ref="pages" x-cloak>
 
 <section id="overview" :class="{ 'is-active': page === 'overview' }">
   <div class="ov-top"><span class="ov-h">總覽</span><span class="jst">日本時間 <b id="jst">--:--</b></span></div>
   <!-- 旅途中才有：今天卡（下一個行程、今晚住哪、地圖、緊急電話），放在封面上面 -->
   <div data-v2="today"></div>
+  <div data-v2="install"></div>
   <!-- 封面卡：上面是插畫（assets/hero-art.svg），下面是標籤、標題、日期和倒數，內容在 trip-data.js 的 overview.hero -->
   <div class="hero-card">
-    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.6" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
+    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.8" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
     <div class="hero-body">
       <div data-v2="hero-tags"></div>
       <h1 data-v2="hero-title">北陸・名古屋</h1>
@@ -107,12 +109,13 @@
     <a href="#people"    @click.prevent="go('people')"><span class="no">01</span><span class="ti">旅伴</span><span class="nt">三組名單與各段同行人數</span></a>
     <a href="#timeline"  @click.prevent="go('timeline')"><span class="no">02</span><span class="ti">時間軸</span><span class="nt">三組旅伴的航班、地點與同行區間</span></a>
     <a href="#journey"   @click.prevent="go('journey')"><span class="no">03</span><span class="ti">交通</span><span class="nt">動線圖、三組航班、包車、租車、還車與機場</span></a>
-    <a href="#stay"      @click.prevent="go('stay')"><span class="no">04</span><span class="ti">住宿資訊</span><span class="nt">金澤與名古屋住宿、房間配置及 Notion 筆記</span></a>
-    <a href="#itinerary" @click.prevent="go('itinerary')"><span class="no">05</span><span class="ti">行程</span><span class="nt">總表、每天細項、門票與旅行提醒</span></a>
-    <a href="#food"      @click.prevent="go('food')"><span class="no">06</span><span class="ti">美食</span><span class="nt">三地名物與要訂位的餐</span></a>
-    <a href="#prep"      @click.prevent="go('prep')"><span class="no">07</span><span class="ti">行前</span><span class="nt">三月氣溫、穿衣建議與可打勾的打包清單</span></a>
-    <a href="#coupon"    @click.prevent="go('coupon')"><span class="no">08</span><span class="ti">優惠券</span><span class="nt">日圓換算、各店給外國旅客的折扣券與使用方式</span></a>
-    <a href="#emergency" @click.prevent="go('emergency')"><span class="no">09</span><span class="ti">緊急</span><span class="nt">急救、報警、辦事處電話，給司機看的地址、護照遺失，看病與旅途常用日文</span></a>
+    <a href="#map"       @click.prevent="go('map')"><span class="no">04</span><span class="ti">地圖</span><span class="nt">景點、餐廳、車站都標在地圖上，點選排順序、開 Google 地圖導航</span></a>
+    <a href="#stay"      @click.prevent="go('stay')"><span class="no">05</span><span class="ti">住宿資訊</span><span class="nt">金澤與名古屋住宿、房間配置及 Notion 筆記</span></a>
+    <a href="#itinerary" @click.prevent="go('itinerary')"><span class="no">06</span><span class="ti">行程</span><span class="nt">總表、每天細項、門票與旅行提醒</span></a>
+    <a href="#food"      @click.prevent="go('food')"><span class="no">07</span><span class="ti">美食</span><span class="nt">三地名物與要訂位的餐</span></a>
+    <a href="#prep"      @click.prevent="go('prep')"><span class="no">08</span><span class="ti">行前</span><span class="nt">三月氣溫、穿衣建議與可打勾的打包清單</span></a>
+    <a href="#coupon"    @click.prevent="go('coupon')"><span class="no">09</span><span class="ti">優惠券</span><span class="nt">日圓換算、各店給外國旅客的折扣券與使用方式</span></a>
+    <a href="#emergency" @click.prevent="go('emergency')"><span class="no">10</span><span class="ti">緊急</span><span class="nt">急救、報警、辦事處電話，給司機看的地址、護照遺失，看病與旅途常用日文</span></a>
   </div>
 </section>
 
@@ -142,13 +145,17 @@
   </div>
   <div data-v2="route-art"></div>
   <div data-v2="citymaps"></div>
-  <div data-v2="places"></div>
   <div data-v2="journey"></div>
+</section>
+
+<!-- 地點地圖：地圖填滿一個畫面，地點清單放在底部可以往上拉的抽屜裡（桌機是左邊的側欄） -->
+<section id="map" :class="{ 'is-active': page === 'map' }">
+  <div data-v2="places"></div>
 </section>
 
 <section id="stay" :class="{ 'is-active': page === 'stay' }">
   <div class="head">
-    <span class="kicker">04 / お宿</span>
+    <span class="kicker">05 / お宿</span>
     <h1>住宿資訊</h1>
     <p class="lead" data-v2="stay-lead"></p>
   </div>
@@ -157,7 +164,7 @@
 
 <section id="itinerary" :class="{ 'is-active': page === 'itinerary' }">
   <div class="head">
-    <span class="kicker">05 / 旅程</span>
+    <span class="kicker">06 / 旅程</span>
     <h1>行程</h1>
     <p class="lead" data-v2="itinerary-lead"></p>
   </div>
@@ -166,7 +173,7 @@
 
 <section id="food" :class="{ 'is-active': page === 'food' }">
   <div class="head">
-    <span class="kicker">06 / 味めぐり</span>
+    <span class="kicker">07 / 味めぐり</span>
     <h1>美食</h1>
     <p class="lead" data-v2="food-lead"></p>
   </div>
@@ -175,7 +182,7 @@
 
 <section id="prep" :class="{ 'is-active': page === 'prep' }">
   <div class="head">
-    <span class="kicker">07 / 旅支度</span>
+    <span class="kicker">08 / 旅支度</span>
     <h1>行前</h1>
     <p class="lead" data-v2="prep-lead"></p>
   </div>
@@ -187,7 +194,7 @@
 
 <section id="coupon" :class="{ 'is-active': page === 'coupon' }">
   <div class="head">
-    <span class="kicker">08 / 割引券</span>
+    <span class="kicker">09 / 割引券</span>
     <h1>優惠券</h1>
     <p class="lead" data-v2="coupon-lead"></p>
   </div>
@@ -196,7 +203,7 @@
 
 <section id="emergency" :class="{ 'is-active': page === 'emergency' }">
   <div class="head">
-    <span class="kicker">09 / もしもの時</span>
+    <span class="kicker">10 / もしもの時</span>
     <h1>緊急</h1>
     <p class="lead" data-v2="emergency-lead"></p>
   </div>
@@ -207,16 +214,16 @@
 
 <footer class="foot">
   <span>名古屋・北陸 2027 我們的春日旅帖</span>
-  <span class="v">v3.6</span>
+  <span class="v">v3.8</span>
   <span>待確認安排請以訂房確認信與出發前官方資訊為準。即時天氣與一週預報來自 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>。</span>
 </footer>
 
 </div>
-<script src="assets/trip-data.js?v3.6"></script>
+<script src="assets/trip-data.js?v3.8"></script>
 <!-- Notion 同步出來的行程（自動產生，沒有版本號：sw.js 對它固定先上網抓） -->
 <script src="assets/notion-data.js"></script>
-<script src="assets/render.js?v3.6"></script>
-<script src="assets/app.js?v3.6"></script>
-<script src="assets/alpine.min.js?v3.6" defer></script>
+<script src="assets/render.js?v3.8"></script>
+<script src="assets/app.js?v3.8"></script>
+<script src="assets/alpine.min.js?v3.8" defer></script>
 </body>
 </html>

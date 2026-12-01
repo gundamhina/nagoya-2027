@@ -7,9 +7,9 @@
   function each(list, fn) { return list.map(fn).join(""); }
   function group(id) { return T.groups.filter(function (g) { return g.id === id; })[0]; }
   function dash(s) { return s.replace("–", " — "); }
-  /* 點一下全螢幕放大的按鈕屬性：ja 主文、pre 上面一行小字、sub 下面一行 */
-  function big(ja, pre, sub) {
-    return ' data-big="' + attr(ja) + '"' + (pre ? ' data-big-pre="' + attr(pre) + '"' : "") + (sub ? ' data-big-sub="' + attr(sub) + '"' : "");
+  /* 點一下全螢幕放大的按鈕屬性：ja 主文、pre 上面一行小字、sub 下面一行、map 有的話放大卡下面多一個 Google 地圖連結（丟給地圖搜尋的字） */
+  function big(ja, pre, sub, map) {
+    return ' data-big="' + attr(ja) + '"' + (pre ? ' data-big-pre="' + attr(pre) + '"' : "") + (sub ? ' data-big-sub="' + attr(sub) + '"' : "") + (map ? ' data-big-map="' + attr(map) + '"' : "");
   }
   /* 給司機看的地址：只有標了 stay 的完整地址才有 */
   function taxi(key) { return T.emergency.addresses.filter(function (a) { return a.stay === key; })[0]; }
@@ -396,9 +396,9 @@
     /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」 */
     var stayKey = /金澤/.test(d.night) ? "kanazawa" : /名古屋/.test(d.night) ? "nagoya" : null, a = stayKey && taxi(stayKey);
     var night = d.night ? '<div class="tc-night"><span class="k">' + (rel ? c.nightOf : c.night) + '</span><span class="v">' + d.night + "</span>" +
-      (a ? '<button type="button" class="tc-btn"' + big(a.ja, T.emergency.taxi.pre, a.name) + ">" + c.taxi + " ⤢</button>" : "") + "</div>" : "";
+      (a ? '<button type="button" class="tc-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">" + c.taxi + " ⤢</button>" : "") + "</div>" : "";
     var links = '<div class="tc-links">' + (d.map ? '<a class="tc-btn" href="#itinerary" data-jump="v2-map-' + d.map + '">' + (rel ? c.mapOf : c.map) + "</a>" : "") +
-      '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#journey" data-jump="v2-places">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
+      '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#map">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
     return '<div class="tc-in' + (rel ? " is-other" : "") + '">' + head + list + night + links + "</div>";
   }
 
@@ -410,6 +410,14 @@
       if (!T.today) return "";
       return '<div class="tcard" id="tcard">' + todayCard(T.itinerary.days.map(function (x) { return x.date; }).indexOf(T.today.date)) + "</div>";
     },
+    /* 加到桌面提示卡：先放一個藏起來的殼，要不要出現、顯示哪種說明由下面的互動區塊決定 */
+    install: function () {
+      var I = T.install;
+      return '<div class="inst" id="inst" hidden><img class="ic" src="assets/icons/icon-192.png" alt="" width="48" height="48">' +
+        '<div class="tx"><p class="h">' + I.title + '</p><p class="ld">' + I.lead + '</p><p class="how"></p>' +
+        '<div class="bt"><button type="button" class="go" hidden>' + I.btn + '</button><button type="button" class="no">' + I.later + "</button></div></div></div>";
+    },
+
     "hero-tags": function () {
       var n = span[1] - span[0] + 1;
       var tags = ME ? [{ t: ME.label, c: "salmon" }, { t: ME.count, c: "green" }, { t: n + " 天 " + (n - 1) + " 夜", c: "sky" }] : T.overview.hero.tags || [];
@@ -518,7 +526,7 @@
       var ext = ' target="_blank" rel="noopener noreferrer"';
       function taxiBtn(key) {
         var a = taxi(key);
-        return a ? '<button type="button" class="linkline big-btn"' + big(a.ja, T.emergency.taxi.pre, a.name) + ">給司機看的地址 ⤢</button>" : "";
+        return a ? '<button type="button" class="linkline big-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">給司機看的地址 ⤢</button>" : "";
       }
       /* 住處附近：手繪地圖＋清單（超市、錢湯、公園等），標題連到 Google 地圖 */
       function nearby(o) {
@@ -635,20 +643,26 @@
     },
 
     /* 地點清單・排路線：城市頁籤＋清單。點的順序、底部的排路線列在下面的互動區塊處理 */
-    /* 地點地圖：城市頁籤、類型篩選（依城市由下面的互動區塊填）、地圖、已選的地點、清單。地圖和點選在下面的互動區塊處理 */
+    /* 地點地圖（獨立一頁）：地圖填滿，底下是抽屜。抽屜頂端（收起時也看得到）是已選的順序、城市與類型；
+       往上拉才看到說明和清單。地圖、點選、抽屜拖拉在下面的互動區塊處理 */
     places: function () {
       var P = T.transport.places, cities = [];
       P.list.forEach(function (p) { if (p.city && cities.indexOf(p.city) < 0) cities.push(p.city); });
-      return '<div id="v2-places">' + sec(P.title) + '<p class="fine tl-intro">' + P.lead + "</p>" +
+      return '<div class="mp" id="v2-places"><div class="pl-map" id="pl-map" role="region" aria-label="' + P.title + '"></div>' +
+        '<button type="button" class="mp-open">' + P.open + "</button>" +
+        '<div class="mp-sheet" id="mp-sheet" data-s="peek"><div class="mp-head">' +
+        '<button type="button" class="mp-fold" aria-label="' + P.fold + '" title="' + P.fold + '">‹</button>' +
+        '<button type="button" class="mp-grip" aria-label="' + P.expand + '"><span></span></button>' +
+        '<div class="pl-sel" id="pl-sel"><span class="cnt"></span><button type="button" class="clr" hidden>' + P.clear + '</button><a class="go" target="_blank" rel="noopener noreferrer" hidden>' + P.nav + "</a></div>" +
         '<div class="pl-city" role="tablist">' + each(["全部"].concat(cities), function (c) {
           return '<button type="button" role="tab" data-city="' + c + '"' + (c === "全部" || myPlace(c) ? "" : ' class="is-off"') + ">" + c + "</button>";
-        }) + '</div><div class="pl-city pl-type" role="tablist" aria-label="類型"></div><div class="pl-map" id="pl-map" role="region" aria-label="地點地圖"></div><p class="fine pl-off">' + P.offline + "</p>" +
-        '<div class="pl-sel" id="pl-sel" hidden><span class="cnt"></span><button type="button" class="clr">' + P.clear + '</button><a class="go" target="_blank" rel="noopener noreferrer">' + P.nav + "</a></div>" +
+        }) + '</div><div class="pl-city pl-type" role="tablist" aria-label="類型"></div></div>' +
+        '<div class="mp-body"><p class="fine mp-lead">' + P.lead + "</p>" +
         '<div class="pl-list" id="pl-list">' + each(P.list, function (p, i) {
           return '<div class="pl-row" data-i="' + i + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
             '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
             '<a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
-        }) + '</div><p class="fine pl-nomap" hidden></p></div>';
+        }) + '</div><p class="fine pl-nomap" hidden></p><p class="fine pl-off">' + P.offline + "</p></div></div></div>";
     },
 
     citymaps: function () {
@@ -687,7 +701,7 @@
         sec(e.addressTitle) + fold(e.addresses, function (a) { return myPlace(a.place.split(" · ")[0]); }, function (a) {
           var p = a.place.split(" · ");
           var t = a.ja + (a.name ? "（" + a.name + "）" : "");
-          if (a.stay) t = '<button type="button" class="big-addr"' + big(a.ja, e.taxi.pre, a.name) + ">" + t + '<span class="hint">' + e.taxi.hint + " ⤢</span></button>";
+          if (a.stay) t = '<button type="button" class="big-addr"' + big(a.ja, e.taxi.pre, a.name, a.ja) + ">" + t + '<span class="hint">' + e.taxi.hint + " ⤢</span></button>";
           return todoRow({ kind: p[0], when: p[1] || "", title: t, text: "" });
         }, '<div class="ledger">', "</div>") +
         (e.clinics ? foldSec("名古屋", e.clinicsTitle, sec(e.clinicsTitle) + '<div class="ledger">' + each(e.clinics, function (c) {
@@ -759,6 +773,7 @@
     people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3.3 2.4-5 5.5-5s5.5 1.7 5.5 5"/><circle cx="17" cy="9" r="2.3"/><path d="M15.6 14.2c2.9-.3 4.9 1.2 4.9 4.6"/>',
     timeline: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
     journey: '<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M8.5 21l1.5-5M15.5 21 14 16"/><circle cx="9.5" cy="13" r=".6"/><circle cx="14.5" cy="13" r=".6"/>',
+    map: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
     stay: '<path d="M3 19V7M3 14h18v5M21 14v-2.5a2 2 0 0 0-2-2h-8V14"/><circle cx="7" cy="11" r="1.7"/>',
     itinerary: '<path d="M6 21V4M6 4h11l-2.5 4 2.5 4H6"/>',
     food: '<path d="M4 11h16c0 4.5-3.6 8-8 8s-8-3.5-8-8z"/><path d="M9 8c1-1.5 0-3 0-4M13 8c1-1.5 0-3 0-4"/>',
@@ -914,21 +929,25 @@
   })();
 
   /* ---------- 地點地圖 ----------
-     Leaflet（assets/leaflet/，地圖第一次出現在畫面上才載入）＋ OpenStreetMap 底圖。切城市時地圖縮放到那個城市的地點；
-     點地圖上的點或清單都會加進「已選」，照點的順序編號、用虛線連起來，再點一次拿掉。
-     類型篩選只列這個城市有的類型；篩掉的是沒選的地點，已選的一直留著（先選住處，再篩購物把店加進來）。
-     「用 Google 地圖導航」從現在的位置出發，照已選的順序走（名古屋開車，其他走路）。 */
+     Leaflet（assets/leaflet/，地圖第一次出現在畫面上才載入）＋ OpenStreetMap 底圖。切城市時地圖縮放到那個城市的地點。
+     點地圖上的點跳出泡泡（名稱、類型、備註、加入／移出、Google 地圖）；清單裡點一下直接加入或移出。
+     已選的照加入順序編號、用虛線連起來。類型篩選只列這個城市有的類型；篩掉的是沒選的地點，已選的一直留著。
+     「用 Google 地圖導航」從現在的位置出發，照已選的順序走（名古屋開車，其他走路）。
+     手機上清單在底部抽屜：收起（只露出已選與篩選）、半開、全開三段，拖頂端或點那條橫槓切換。桌機是左邊固定的側欄。 */
   (function () {
-    var list = document.getElementById("pl-list"), mapEl = document.getElementById("pl-map");
-    if (!list || !mapEl) return;
-    var P = T.transport.places, picked = [], tabs = document.querySelector(".pl-city"), types = document.querySelector(".pl-type"), city, type = "", map = null, layer = null, loading = false;
-    var selBox = document.getElementById("pl-sel"), go = selBox.querySelector(".go");
+    var list = document.getElementById("pl-list"), mapEl = document.getElementById("pl-map"), sheet = document.getElementById("mp-sheet");
+    if (!list || !mapEl || !sheet) return;
+    var P = T.transport.places, picked = [], city, type = "", map = null, layer = null, line = null, marks = {}, loading = false;
+    var tabs = sheet.querySelector(".pl-city"), types = sheet.querySelector(".pl-type"), head = sheet.querySelector(".mp-head"), wrap = sheet.parentNode;
+    var selBox = document.getElementById("pl-sel"), cnt = selBox.querySelector(".cnt"), go = selBox.querySelector(".go"), clr = selBox.querySelector(".clr");
+    var phoneQ = window.matchMedia("(max-width:700px)");
     /* 預設城市：旅途中是今天在的地方，否則是自己這組第一個會去的地方，都沒有就看全部 */
     var cities = [].map.call(tabs.querySelectorAll("[data-city]"), function (b) { return b.getAttribute("data-city"); });
     if (T.today) {
       var d = T.itinerary.days.filter(function (x) { return x.date === T.today.date; })[0];
       city = { takayama: "高山", shirakawa: "合掌村" }[d.map] || (/金澤/.test(d.night) ? "金澤" : /名古屋/.test(d.night) ? "名古屋" : "全部");
     } else city = ME ? (ME.places.filter(function (p) { return cities.indexOf(p) >= 0; })[0] || "全部") : "全部";
+    function plain(h) { return h.replace(/<[^>]+>/g, ""); }
     function inCity(i) { return city === "全部" || P.list[i].city === city; }
     function shown(i) { return inCity(i) && (!type || P.list[i].type === type || picked.indexOf(i) >= 0); }
     function navUrl() {
@@ -936,50 +955,129 @@
       var u = "https://www.google.com/maps/dir/?api=1&travelmode=" + (city === "名古屋" ? "driving" : "walking") + "&destination=" + q.pop();
       return q.length ? u + "&waypoints=" + q.join("%7C") : u;
     }
-    /* 地圖上的點：沒選的是小圓點，選了的是帶編號的大圓點；已選的照順序用虛線連起來 */
-    function drawMap(fit) {
+
+    /* 抽屜：三段高度。收起＝頂端那塊的高度；半開＝地圖一半；全開＝留一點地圖在上面 */
+    var state = "peek", drag = null;
+    function heights() { var H = wrap.clientHeight; return { peek: head.offsetHeight, half: Math.round(H * 0.58), full: H - 56 }; }
+    function setState(s) {
+      state = s;
+      sheet.setAttribute("data-s", s);
+      sheet.querySelector(".mp-grip").setAttribute("aria-expanded", s !== "peek");
+      /* 頁面還藏著（量不到高度）時先不設，等地圖出現在畫面上再設 */
+      if (phoneQ.matches && head.offsetHeight) sheet.style.height = heights()[s] + "px"; else if (!phoneQ.matches) sheet.style.height = "";
+    }
+    head.addEventListener("pointerdown", function (e) {
+      if (!phoneQ.matches || e.button > 0 || e.target.closest("[data-city],[data-type],.clr,.go")) return;
+      /* 抓住 pointer 之後 pointerup 的 target 會變成整塊頂端，所以按下時就記住是不是按在橫槓上 */
+      drag = { y: e.clientY, h: sheet.offsetHeight, moved: false, grip: !!e.target.closest(".mp-grip") };
+      head.setPointerCapture(e.pointerId);
+      sheet.classList.add("is-drag");
+    });
+    head.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var dy = drag.y - e.clientY, hs = heights();
+      if (Math.abs(dy) > 6) drag.moved = true;
+      sheet.style.height = Math.max(hs.peek, Math.min(hs.full, drag.h + dy)) + "px";
+    });
+    function endDrag(e) {
+      if (!drag) return;
+      var dd = drag, hs = heights(), h = sheet.offsetHeight, order = ["peek", "half", "full"];
+      drag = null;
+      sheet.classList.remove("is-drag");
+      if (!dd.moved) {
+        /* 點一下橫槓：收起 → 半開 → 全開 → 收起 */
+        if (e.type === "pointerup" && dd.grip) setState(order[(order.indexOf(state) + 1) % 3]); else setState(state);
+        return;
+      }
+      /* 放手時：拉超過 40px 就往那個方向走一段，否則回到最近的一段 */
+      var near = order.reduce(function (a, b) { return Math.abs(hs[b] - h) < Math.abs(hs[a] - h) ? b : a; });
+      var moved = h - dd.h;
+      if (Math.abs(moved) > 40 && near === state) near = order[Math.max(0, Math.min(2, order.indexOf(state) + (moved > 0 ? 1 : -1)))];
+      setState(near);
+    }
+    head.addEventListener("pointerup", endDrag);
+    head.addEventListener("pointercancel", endDrag);
+    /* 鍵盤操作橫槓（Enter／空白鍵）沒有 pointer 事件，用 click 補上 */
+    sheet.querySelector(".mp-grip").addEventListener("click", function (e) {
+      if (e.detail === 0) setState({ peek: "half", half: "full", full: "peek" }[state]);
+    });
+
+    /* 地圖上的點與泡泡 */
+    function icon(i) {
+      var k = picked.indexOf(i);
+      return window.L.divIcon({ className: "pm" + (k >= 0 ? " is-on" : ""), html: "<span>" + (k >= 0 ? k + 1 : "") + "</span>", iconSize: k >= 0 ? [30, 30] : [18, 18] });
+    }
+    function bubble(i) {
+      var p = P.list[i], on = picked.indexOf(i) >= 0;
+      return '<div class="pp"><b>' + p.name + '</b><span class="ty">' + p.city + " · " + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") +
+        '<span class="pp-b"><button type="button" class="pp-add' + (on ? " is-on" : "") + '" data-i="' + i + '">' + (on ? P.remove : P.add) + "</button>" +
+        '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer">' + P.gmap + "</a></span></div>";
+    }
+    /* 縮放到地點時，避開抽屜（手機在下面、桌機在左邊） */
+    function fitPad() {
+      var r = { padding: [28, 28], maxZoom: 16 };
+      if (phoneQ.matches) { r.paddingTopLeft = [28, 28]; r.paddingBottomRight = [28, 28 + sheet.offsetHeight]; }
+      else { r.paddingTopLeft = [wrap.classList.contains("is-fold") ? 28 : sheet.offsetWidth + 40, 28]; r.paddingBottomRight = [28, 28]; }
+      return r;
+    }
+    function drawLine() {
+      if (line) { layer.removeLayer(line); line = null; }
+      var ll = picked.map(function (i) { return P.list[i].ll; }).filter(Boolean);
+      if (ll.length > 1) { line = window.L.polyline(ll, { className: "pm-line", weight: 3, dashArray: "6 7", interactive: false }); layer.addLayer(line); }
+    }
+    function build(fit) {
       if (!map) return;
-      layer.clearLayers();
+      layer.clearLayers(); marks = {}; line = null;
       var pts = [];
       P.list.forEach(function (p, i) {
         if (!p.ll || !shown(i)) return;
-        var k = picked.indexOf(i);
-        var m = window.L.marker(p.ll, { icon: window.L.divIcon({ className: "pm" + (k >= 0 ? " is-on" : ""), html: "<span>" + (k >= 0 ? k + 1 : "") + "</span>", iconSize: k >= 0 ? [30, 30] : [18, 18] }), keyboard: false, title: p.name.replace(/<[^>]+>/g, "") });
-        m.bindTooltip(p.name, { direction: "top", offset: [0, -10] });
-        m.on("click", function () { toggle(i); });
+        var m = window.L.marker(p.ll, { icon: icon(i), keyboard: false, title: plain(p.name) });
+        m.bindPopup(bubble(i), { closeButton: false, offset: [0, -4], autoPanPaddingTopLeft: [16, 16] });
+        /* 抽屜拉開時點地圖上的點，先收起抽屜，泡泡才不會被擋住 */
+        m.on("click", function () { if (phoneQ.matches && state !== "peek") setState("peek"); });
         layer.addLayer(m);
+        marks[i] = m;
         pts.push(p.ll);
       });
-      var line = picked.map(function (i) { return P.list[i].ll; }).filter(Boolean);
-      if (line.length > 1) layer.addLayer(window.L.polyline(line, { className: "pm-line", weight: 3, dashArray: "6 7" }));
-      if (fit && pts.length) map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 });
+      drawLine();
+      if (fit && pts.length) map.fitBounds(pts, fitPad());
     }
-    function update(fit) {
+    /* 已選有變：清單編號、抽屜頂端的順序、點的樣子、虛線、開著的泡泡 */
+    function refresh() {
       [].forEach.call(list.children, function (r) { r.hidden = !shown(+r.getAttribute("data-i")); });
       [].forEach.call(list.querySelectorAll(".pl-pick"), function (b) {
         var k = picked.indexOf(+b.getAttribute("data-i"));
         b.setAttribute("aria-pressed", k >= 0);
         b.querySelector(".no").textContent = k >= 0 ? k + 1 : "";
       });
-      selBox.hidden = !picked.length;
-      if (picked.length) {
-        selBox.querySelector(".cnt").textContent = P.picked + " " + picked.length + "：" + picked.map(function (i) { return P.list[i].name.replace(/<[^>]+>/g, ""); }).join(" → ");
-        go.href = navUrl();
+      cnt.textContent = picked.length ? P.picked + " " + picked.length + "：" + picked.map(function (i) { return plain(P.list[i].name); }).join(" → ") : P.hint;
+      selBox.classList.toggle("is-on", picked.length > 0);
+      clr.hidden = go.hidden = !picked.length;
+      if (picked.length) go.href = navUrl();
+      if (map) {
+        Object.keys(marks).forEach(function (i) {
+          marks[i].setIcon(icon(+i));
+          marks[i].setPopupContent(bubble(+i));
+        });
+        drawLine();
       }
-      drawMap(fit);
+      if (state === "peek") setState("peek");
     }
     function toggle(i) {
       var k = picked.indexOf(i);
       if (k >= 0) picked.splice(k, 1); else if (picked.length < 10) picked.push(i);
-      update(false);
+      /* 有類型篩選時，拿掉的點可能要從地圖上消失，整個重畫，再把剛才的泡泡打開 */
+      if (type && map) { build(false); if (marks[i]) marks[i].openPopup(); }
+      refresh();
     }
-    function filter() {
+    function filter(fit) {
       [].forEach.call(types.children, function (b) { b.setAttribute("aria-selected", b.getAttribute("data-type") === type); });
       var miss = P.list.filter(function (p, i) { return shown(i) && !p.ll; }).map(function (p) { return p.name; });
-      var note = document.querySelector(".pl-nomap");
+      var note = sheet.querySelector(".pl-nomap");
       note.hidden = !miss.length;
       note.innerHTML = miss.length ? P.noMap + miss.join("、") : "";
-      update(true);
+      build(fit !== false);
+      refresh();
     }
     function showCity(c) {
       city = c;
@@ -992,7 +1090,11 @@
       filter();
     }
     /* 第一次載入 Leaflet 和它的樣式；已經載入過就重量大小 */
+    /* 網址是 #map 時，瀏覽器會自己捲到 id="map" 那一段（頁首底下），而這頁鎖住不能捲，要捲回頂端 */
+    function top0() { if (window.scrollY) window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
     function initMap() {
+      setState(state);
+      top0();
       if (map || loading) { if (map) map.invalidateSize(); return; }
       loading = true;
       var css = document.createElement("link");
@@ -1002,18 +1104,27 @@
       var js = document.createElement("script");
       js.src = "assets/leaflet/leaflet.js?" + T.ver;
       js.onload = function () {
-        map = window.L.map(mapEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
+        map = window.L.map(mapEl, { zoomControl: false, attributionControl: false, scrollWheelZoom: true });
+        /* 出處和縮放鈕都放右上角：左上角會被桌機的側欄擋住，右下角會被手機的抽屜擋住 */
+        window.L.control.attribution({ position: "topright", prefix: false }).addTo(map);
+        window.L.control.zoom({ position: "topright" }).addTo(map);
         window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' }).addTo(map);
         layer = window.L.layerGroup().addTo(map);
         map.setView([35.9, 136.9], 8);
-        update(true);
+        filter();
+        top0();
       };
       document.body.appendChild(js);
     }
     tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (b) showCity(b.getAttribute("data-city")); });
     types.addEventListener("click", function (e) { var b = e.target.closest("[data-type]"); if (b) { type = b.getAttribute("data-type"); filter(); } });
     list.addEventListener("click", function (e) { var b = e.target.closest(".pl-pick"); if (b) toggle(+b.getAttribute("data-i")); });
-    selBox.querySelector(".clr").addEventListener("click", function () { picked = []; update(false); });
+    mapEl.addEventListener("click", function (e) { var b = e.target.closest(".pp-add"); if (b) toggle(+b.getAttribute("data-i")); });
+    clr.addEventListener("click", function () { picked = []; if (type && map) build(false); refresh(); });
+    /* 桌機：側欄可以收起來，地圖整個露出來；左上角留一顆「地點清單」打開 */
+    sheet.querySelector(".mp-fold").addEventListener("click", function () { wrap.classList.add("is-fold"); });
+    wrap.querySelector(".mp-open").addEventListener("click", function () { wrap.classList.remove("is-fold"); });
+    window.addEventListener("resize", function () { setState(state); });
     /* 地圖真的出現在畫面上才載入：換頁用 pushState 不會觸發 hashchange，所以不看網址，直接看地圖框有沒有露出來。
        之後每次再露出來都重量一次大小（桌機換頁前是 display:none，手機是橫向軌道） */
     if ("IntersectionObserver" in window) {
@@ -1031,13 +1142,53 @@
     box.addEventListener("change", function (e) { if (e.target.classList.contains("tc-pick")) show(+e.target.value); });
   })();
 
+  /* ---------- 加到桌面 ----------
+     只在手機上、而且不是從桌面圖示打開時出現。每次打開都出現，按「之後別再出現」就不再出現（記在這支手機上）。
+     它是放在總覽最上面的一張卡，不是蓋住畫面的彈窗；Android Chrome 自己的安裝橫幅也一併擋掉，只留這張卡。
+     Android Chrome 會發 beforeinstallprompt，收到就換成「加到桌面」按鈕叫出系統的安裝視窗；
+     iPhone 沒有這個事件，只能教怎麼從分享選單加；LINE、Facebook 裡的瀏覽器不能加，教先用瀏覽器開。
+     測試：網址加 install=ios、android 或 inapp，桌機也會照那種手機顯示（不管有沒有按過之後別再出現）。 */
+  (function () {
+    var box = document.getElementById("inst");
+    if (!box) return;
+    var KEY = "nagoya2027.install", I = T.install, ua = navigator.userAgent, force = new URLSearchParams(location.search).get("install");
+    var how = box.querySelector(".how"), go = box.querySelector(".go"), ask = null;
+    var standalone = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var kind = force || (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua) ? "inapp" : ios ? "ios" : /Android/.test(ua) ? "android" : "");
+    var dismissed = false;
+    try { dismissed = localStorage.getItem(KEY) === "no"; } catch (e) {}
+    function hide() { box.hidden = true; }
+    function show() { how.textContent = I[kind]; box.hidden = false; }
+    /* Android Chrome：擋掉它自己的安裝橫幅；卡片有出現時，說明文字換成直接叫出安裝視窗的按鈕 */
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      if (box.hidden) return;
+      ask = e;
+      how.textContent = "";
+      go.hidden = false;
+    });
+    if (!force && (standalone || dismissed || !kind)) return;
+    show();
+    go.addEventListener("click", function () {
+      if (!ask) return;
+      ask.prompt();
+      ask.userChoice.then(function (r) { if (r.outcome === "accepted") hide(); ask = null; go.hidden = true; how.textContent = I.android; });
+    });
+    window.addEventListener("appinstalled", hide);
+    box.querySelector(".no").addEventListener("click", function () {
+      try { localStorage.setItem(KEY, "no"); } catch (e) {}
+      hide();
+    });
+  })();
+
   /* ---------- 測試面板：連點頁尾的版號五下打開或關掉 ----------
      選日期、時間、天氣，按「套用」就換成網址參數（today、now、wx）重新整理，其他程式照原本讀網址的方式運作。
      開著測試時左下角一直顯示目前模擬的狀態。開關記在這支手機上。 */
   (function () {
     var KEY = "nagoya2027.debug", v = document.querySelector(".foot .v"), on = false, taps = 0, timer;
     try { on = localStorage.getItem(KEY) === "1"; } catch (e) {}
-    var qs = new URLSearchParams(location.search), sim = qs.get("today") || qs.get("now") || qs.get("wx");
+    var qs = new URLSearchParams(location.search), sim = qs.get("today") || qs.get("now") || qs.get("wx") || qs.get("install");
     if (v) v.addEventListener("click", function () {
       taps += 1; clearTimeout(timer); timer = setTimeout(function () { taps = 0; }, 1500);
       if (taps < 5) return;
@@ -1051,26 +1202,35 @@
       var box = document.createElement("div");
       box.id = "dbg";
       box.className = "dbg";
-      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
+      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || "", { ios: "iPhone", android: "Android", inapp: "LINE" }[qs.get("install")] || ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
         '<div class="dbg-in" hidden><label>日期<select class="d"><option value="">不模擬（今天）</option>' + days.map(function (d) {
           var p = d.date.split("/"), val = y + "-" + (p[0] < 10 ? "0" : "") + p[0] + "-" + (p[1] < 10 ? "0" : "") + p[1];
           return '<option value="' + val + '">' + d.date + "（" + d.wd + "）" + d.title.slice(0, 10) + "</option>";
         }).join("") + '</select></label><label>時間<input class="t" type="time" step="900"></label>' +
         '<label>天氣<select class="w"><option value="">真實天氣</option><option value="cloud">陰天</option><option value="rain">下雨</option><option value="snow">下雪</option></select></label>' +
-        '<div class="dbg-b"><button type="button" class="apply">套用</button><button type="button" class="reset">清除</button></div>' +
-        '<p>時間只影響今天卡的「現在／下一個」，沒選就當作中午。再連點頁尾版號五下關掉面板。</p></div>';
+        '<label>加到桌面<select class="i"><option value="">照實際手機</option><option value="ios">iPhone</option><option value="android">Android</option><option value="inapp">LINE 裡打開</option></select></label>' +
+        '<div class="dbg-b"><button type="button" class="apply">套用</button><button type="button" class="reset">清除</button><button type="button" class="off">關掉面板</button></div>' +
+        '<p>時間只影響今天卡的「現在／下一個」，沒選就當作中午。要再打開，連點頁尾版號五下。</p></div>';
       document.body.appendChild(box);
-      var d = box.querySelector(".d"), t = box.querySelector(".t"), w = box.querySelector(".w"), inn = box.querySelector(".dbg-in"), tab = box.querySelector(".dbg-tab");
-      d.value = qs.get("today") || ""; t.value = qs.get("now") || ""; w.value = qs.get("wx") || "";
+      var d = box.querySelector(".d"), t = box.querySelector(".t"), w = box.querySelector(".w"), ins = box.querySelector(".i"), inn = box.querySelector(".dbg-in"), tab = box.querySelector(".dbg-tab");
+      d.value = qs.get("today") || ""; t.value = qs.get("now") || ""; w.value = qs.get("wx") || ""; ins.value = qs.get("install") || "";
       tab.addEventListener("click", function () { inn.hidden = !inn.hidden; tab.setAttribute("aria-expanded", !inn.hidden); });
       box.querySelector(".apply").addEventListener("click", function () {
         var q = new URLSearchParams();
         if (d.value) q.set("today", d.value);
         if (t.value) q.set("now", t.value);
         if (w.value) q.set("wx", w.value);
+        if (ins.value) q.set("install", ins.value);
         location.search = q.toString();
       });
       box.querySelector(".reset").addEventListener("click", function () { location.search = ""; });
+      /* 地圖頁沒有頁尾，也要能關：直接在面板上關掉，記住不再自動打開 */
+      box.querySelector(".off").addEventListener("click", function () {
+        on = false;
+        try { localStorage.setItem(KEY, "0"); } catch (e) {}
+        box.remove();
+        if (sim) location.search = "";
+      });
     }
     if (on) build();
   })();
@@ -1228,7 +1388,8 @@
   (function () {
     var dlg = document.createElement("dialog");
     dlg.className = "bigcard";
-    dlg.innerHTML = '<div class="bc-in"><p class="bc-pre" lang="ja"></p><p class="bc-ja" lang="ja"></p><p class="bc-sub"></p><span class="bc-x">點一下關閉</span></div>';
+    dlg.innerHTML = '<div class="bc-in"><p class="bc-pre" lang="ja"></p><p class="bc-ja" lang="ja"></p><p class="bc-sub"></p>' +
+      '<a class="bc-map" target="_blank" rel="noopener noreferrer" hidden>在 Google 地圖打開 ↗</a><span class="bc-x">點一下關閉</span></div>';
     document.body.appendChild(dlg);
     var q = function (c) { return dlg.querySelector(c); };
     document.addEventListener("click", function (e) {
@@ -1238,6 +1399,9 @@
       /* 門牌號碼這種英數連在一起的不拆行 */
       q(".bc-ja").innerHTML = attr(b.getAttribute("data-big")).replace(/[0-9A-Za-z][0-9A-Za-z\-]*/g, '<span class="nw">$&</span>');
       q(".bc-sub").textContent = b.getAttribute("data-big-sub") || "";
+      var m = b.getAttribute("data-big-map");
+      q(".bc-map").hidden = !m;
+      if (m) q(".bc-map").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m);
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     });
     dlg.addEventListener("click", function () { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); });

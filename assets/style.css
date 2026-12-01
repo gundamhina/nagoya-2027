@@ -315,9 +315,6 @@ h1{margin:0;font-family:var(--mincho);font-size:clamp(42px,8vw,92px);font-weight
   .tl-scroll{overflow:visible;}.tl{min-width:0;}.tl th:first-child{position:static;}
 }
 
-/* 動線地圖 */
-#map{position:relative;z-index:0;isolation:isolate;height:clamp(400px,62vh,620px);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);background:#e3dfd3;}
-#map.leaflet-container{font-family:"Noto Sans TC",sans-serif;}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:clamp(20px,3vw,40px);padding-top:clamp(24px,3vw,34px);}
 .legend div{display:flex;flex-direction:column;gap:8px;}
 .legend .k{font-size:10px;font-weight:700;letter-spacing:.3em;color:var(--muted);}
@@ -664,6 +661,8 @@ body.is-cond .tabs a .n{display:none;}
 .bc-ja{font-size:clamp(34px,10vw,96px);font-weight:600;line-height:1.35;letter-spacing:.04em;}
 .bc-sub{font-size:clamp(20px,5.4vw,40px);color:var(--body);}
 .bc-pre:empty,.bc-sub:empty{display:none;}
+.bc-map{font-size:16px;color:var(--pastel-ink);background:var(--mustard);border:var(--line);border-radius:99px;padding:8px 20px;}
+.bc-map[hidden]{display:none;}
 .bc-ja .nw{white-space:nowrap;}
 .bc-x{font-size:12px;letter-spacing:.2em;color:var(--muted);}
 /* 小孩集章 */
@@ -972,12 +971,12 @@ body{font-weight:400;font-synthesis-weight:none;}
 b,strong{font-synthesis-weight:auto;}
 
 /* 頂端選單：圖示在上、字在下，全部分頁一次排開（手機兩排五個）。捲動後壓縮成一排膠囊 */
-.tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:6px 0 10px;border-bottom:var(--line);overflow:visible;white-space:normal;}
+.tabs{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;padding:6px 0 10px;border-bottom:var(--line);overflow:visible;white-space:normal;}
 .tabs a{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px;border:3px solid transparent;border-radius:14px;background:none;font-size:12.5px;letter-spacing:0;text-align:center;}
 .tabs a .tic{width:23px;height:23px;}
 .tabs a[aria-current="page"]{border-color:var(--edge);}
 .tabs a[href="#emergency"]:not([aria-current]){color:var(--salmon-ink);}
-@media(max-width:700px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px;}}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:8px;}}
 body.is-cond .tabs{display:flex;overflow-x:auto;white-space:nowrap;gap:6px;padding:4px 0 8px;border-bottom:0;}
 body.is-cond .tabs a{flex-direction:row;gap:5px;padding:3px 10px 3px 8px;border:2px solid var(--edge);border-radius:99px;background:var(--card);font-size:12.5px;}
 body.is-cond .tabs a[aria-current="page"]{background:var(--mustard);}
@@ -1244,7 +1243,7 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .hero-art.is-bad .ha-sky{fill:#cfd8de;}
 .hero-art.is-bad .ha-c1,.hero-art.is-bad .ha-c2{fill:#e6e9ec;}
 /* 地圖：粗框圓角；底圖調淡一點跟繪本風搭，深色模式反轉成暗色 */
-.pl-map{height:clamp(300px,52vh,460px);margin-top:12px;border:var(--line);border-radius:var(--r);overflow:hidden;background:var(--map-land);z-index:0;}
+.pl-map{background:var(--map-land);z-index:0;}
 .pl-map .leaflet-tile-pane{filter:saturate(.55) sepia(.12) brightness(1.03);}
 :root[data-theme="dark"] .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}}
@@ -1264,3 +1263,69 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-sel .clr{font:inherit;font-size:13px;color:var(--body);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0;}
 .pl-sel .go{margin-left:auto;font-size:13.5px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:4px 14px;}
 .pl-nomap{margin-top:8px;}
+/* 加到桌面提示卡 */
+.inst{display:flex;gap:14px;align-items:flex-start;margin-bottom:clamp(18px,2.4vw,26px);padding:14px 16px;background:var(--sky-2);border:var(--line);border-radius:var(--r);}
+.inst[hidden]{display:none;}
+.inst .ic{flex:0 0 48px;border-radius:12px;border:2px solid var(--edge);}
+.inst .tx{flex:1;min-width:0;}
+.inst .h{margin:0;font-size:16px;color:var(--ink);}
+.inst .ld,.inst .how{margin:4px 0 0;font-size:13.5px;line-height:1.65;color:var(--body);}
+.inst .how:empty{display:none;}
+.inst .how{color:var(--ink);}
+.inst .bt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;}
+.inst .go{font:inherit;font-size:14px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:5px 16px;cursor:pointer;}
+.inst .go[hidden]{display:none;}
+.inst .no{font:inherit;font-size:13px;color:var(--body);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;}
+/* ── 地點地圖頁：地圖填滿一個畫面，清單在底部抽屜（桌機是左邊側欄） ── */
+.mp{position:relative;height:calc(100vh - var(--bar-h,120px) - 44px);height:calc(100dvh - var(--bar-h,120px) - 44px);min-height:360px;margin-top:8px;
+  border:var(--line);border-radius:var(--r);overflow:hidden;}
+/* 地圖頁不捲動，頁首佔位跟著看得見的（壓縮後的）頁首高度，地圖緊接在下面 */
+body:has(#map.is-active) .stick{height:auto;}
+/* 手機：地圖貼齊螢幕左右和底部，不留框 */
+@media(max-width:700px){
+  .mp{margin:-1px calc(-1 * clamp(20px,5vw,52px)) 0;border:0;border-radius:0;height:calc(100vh - var(--bar-h,90px));height:calc(100dvh - var(--bar-h,90px));}
+}
+.mp .pl-map{position:absolute;inset:0;}
+body:has(#map.is-active) .foot{display:none;}
+html:has(#map.is-active){overflow-y:hidden;}
+@media(max-width:700px){.tabs a{font-size:11.5px;}}
+.mp-sheet{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;max-height:100%;
+  background:var(--paper);border-top:var(--line);border-radius:20px 20px 0 0;box-shadow:0 -4px 0 rgba(0,0,0,.04);transition:height .28s cubic-bezier(.2,.8,.2,1);}
+.mp-sheet.is-drag{transition:none;}
+/* pan-x：上下拖由程式拉抽屜，左右滑交給瀏覽器，就是手機的左右換頁 */
+.mp-head{flex:0 0 auto;padding:0 14px 12px;touch-action:pan-x;cursor:grab;-webkit-user-select:none;user-select:none;}
+.mp-grip{display:block;width:100%;height:22px;padding:0;margin:0;background:none;border:0;cursor:pointer;}
+.mp-grip span{display:block;width:44px;height:5px;margin:8px auto 0;border-radius:3px;background:var(--edge);opacity:.45;}
+.mp-head .pl-sel{margin-top:2px;padding:8px 12px;background:var(--card);}
+.mp-head .pl-sel.is-on{background:var(--mustard-2);}
+.mp-head .pl-sel .cnt{font-size:13.5px;}
+.mp-head .pl-city{margin-top:10px;gap:6px;}
+.mp-head .pl-city button{padding:3px 10px;font-size:13px;}
+.mp-head .pl-type button{padding:2px 9px;font-size:12px;}
+.mp-head .pl-type{margin-top:6px;}
+.mp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;padding:4px 14px 18px;border-top:2px dashed var(--rule);}
+.mp-sheet[data-s="peek"] .mp-body{visibility:hidden;}
+.mp-lead{margin:10px 0 0;font-size:12.5px;line-height:1.6;}
+.mp-body .pl-list{margin-top:10px;}
+/* 收起側欄的鈕（桌機才有） */
+.mp-fold,.mp-open{display:none;}
+@media(min-width:701px){
+  .mp-sheet{top:12px;bottom:12px;left:12px;right:auto;width:min(380px,42%);height:auto;border:var(--line);border-radius:16px;transition:transform .28s cubic-bezier(.2,.8,.2,1);}
+  .mp-head{position:relative;padding-right:46px;}
+  .mp-fold{display:grid;place-items:center;position:absolute;top:12px;right:12px;width:28px;height:28px;padding:0;font:inherit;font-size:18px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:50%;cursor:pointer;}
+  .mp.is-fold .mp-sheet{transform:translateX(calc(-100% - 24px));}
+  .mp.is-fold .mp-open{display:block;position:absolute;top:12px;left:12px;z-index:2;font:inherit;font-size:14px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:6px 14px;cursor:pointer;}
+  .mp-grip{display:none;}
+  .mp-head{cursor:default;padding-top:12px;}
+  .mp-sheet[data-s="peek"] .mp-body{visibility:visible;}
+}
+/* 泡泡 */
+.leaflet-popup-content-wrapper{border:2px solid #3e3a39;border-radius:14px;box-shadow:none;}
+.leaflet-popup-content{margin:10px 12px;font-family:var(--round);}
+.pp b{display:block;font-size:14.5px;font-weight:400;color:#3e3a39;}
+.pp .ty{display:block;margin-top:2px;font-size:12px;color:#6f6a66;}
+.pp .nt{display:block;margin-top:4px;font-size:12.5px;color:#3e3a39;}
+.pp-b{display:flex;gap:10px;align-items:center;margin-top:8px;}
+.pp-add{font:inherit;font-size:13px;color:#3e3a39;background:#f6d27a;border:2px solid #3e3a39;border-radius:99px;padding:2px 12px;cursor:pointer;}
+.pp-add.is-on{background:#fffefb;}
+.pp-b a{font-size:12.5px;}

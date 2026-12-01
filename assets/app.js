@@ -26,8 +26,8 @@ function applyTheme(t) {
 applyTheme(readTheme());
 
 document.addEventListener("alpine:init", function () {
-  var PAGES = ["overview", "people", "timeline", "journey", "stay", "itinerary", "food", "prep", "coupon", "emergency"];
-  var NAMES = { overview: "總覽", people: "旅伴", timeline: "時間軸", journey: "交通", stay: "住宿資訊", itinerary: "行程", food: "美食", prep: "行前", coupon: "優惠券", emergency: "緊急" };
+  var PAGES = ["overview", "people", "timeline", "journey", "map", "stay", "itinerary", "food", "prep", "coupon", "emergency"];
+  var NAMES = { overview: "總覽", people: "旅伴", timeline: "時間軸", journey: "交通", map: "地圖", stay: "住宿資訊", itinerary: "行程", food: "美食", prep: "行前", coupon: "優惠券", emergency: "緊急" };
   var ALIAS = { route: "journey" };            /* v2.31 動線併進交通，舊書籤的 #route 轉過去 */
   var COND_ON = 120, COND_OFF = 96;           /* 壓縮門檻，兩段避免臨界點抖動 */
   var PHONE = "(max-width:700px)";
@@ -64,6 +64,7 @@ document.addEventListener("alpine:init", function () {
 
         /* 頁首壓縮：只看 window 的縱向捲動 */
         window.addEventListener("scroll", function () {
+          if (self.page === "map") return;   /* 地圖頁一直是壓縮的頁首，見下面 $watch("page") */
           var y = window.scrollY || 0;
           if (!self.cond && y > COND_ON) self.cond = true;
           else if (self.cond && y < COND_OFF) { self.cond = false; if (self._dirty) self.$nextTick(function () { self.measure(); }); }
@@ -159,11 +160,27 @@ document.addEventListener("alpine:init", function () {
         if ("ResizeObserver" in window) {
           this._ro = new ResizeObserver(function () { self.fit(); });
         }
-        this.$watch("page", function () { self.$nextTick(function () { self.fit(); }); });
+        this.$watch("page", function (p) {
+          /* 地圖頁剛好一個畫面高、不捲動，頁首固定用壓縮的那種，地圖多出一截高度；
+             手機從別頁滑過來時那頁可能捲在下面，先回到頂端。離開地圖頁時照捲動位置決定要不要展開 */
+          if (p === "map") { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); self.cond = true; }
+          else if (self.cond && (window.scrollY || 0) < COND_OFF) { self.cond = false; if (self._dirty) self.$nextTick(function () { self.measure(); }); }
+          self.$nextTick(function () { self.fit(); });
+        });
         /* x-init 跑的時候 :class 還沒套上，section 量到 0；等 Alpine 套完、字型與圖片載好再量 */
-        this.$nextTick(function () { self.fit(); });
-        window.addEventListener("load", function () { self.fit(); });
+        this.$nextTick(function () { self.align(false); self.fit(); });
+        /* 手機直接打開某一頁（網址帶 #map 之類）時，init 那時軌道還沒排好，等載完再對一次位置 */
+        window.addEventListener("load", function () { self.align(false); self.fit(); });
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { self.fit(); });
+
+        /* 看得見的頁首現在有多高（壓縮時會變矮），寫進 --bar-h；地圖頁用它算地圖高度 */
+        var bar = document.querySelector(".head-bar");
+        function barH() { if (bar) document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px"); }
+        if (bar && "ResizeObserver" in window) new ResizeObserver(barH).observe(bar);
+        /* 沒有 ResizeObserver 時：壓縮或展開的動畫（.3 秒）跑完再量一次 */
+        barH();
+        this.$watch("cond", function () { setTimeout(barH, 350); });
+        if (this.page === "map") this.cond = true;
 
         this.reveal();
         this.align(false);
