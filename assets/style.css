@@ -1153,6 +1153,9 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 /* 日期區間（3/14–3/23）不要在破折號後面斷行 */
 .stat .v{white-space:nowrap;}
 @media(max-width:700px){.stat .v{font-size:24px;}}
+/* 日期這種長的值（3/14–3/23）不換行時會撐出卡片，字小一號 */
+.stat .v.is-long{font-size:clamp(22px,2.4vw,30px);}
+@media(max-width:700px){.stat .v.is-long{font-size:19px;}}
 /* 出發前確認：Notion 上打勾的是全團已確認，不能在這裡取消 */
 .item.is-team{cursor:default;}
 .item.is-team .tx::after{content:"全團已確認";margin-left:8px;font-size:11.5px;padding:0 8px;border:2px solid var(--edge);border-radius:99px;background:var(--green-2);color:var(--green-ink);text-decoration:none;display:inline-block;}
@@ -1247,8 +1250,17 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-map .leaflet-tile-pane{filter:saturate(.55) sepia(.12) brightness(1.03);}
 :root[data-theme="dark"] .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}}
+/* 底圖選單；空照圖不套淡化與深色模式的反轉濾鏡 */
+.pl-map[data-t="gsi-photo"] .leaflet-tile-pane{filter:none !important;}
+.mp-tiles{display:flex;gap:2px;padding:3px;background:var(--card);border:2px solid var(--edge);border-radius:99px;}
+.mp-tiles button{font-family:var(--round);font-size:12.5px;line-height:1.2;color:var(--ink);background:none;border:0;border-radius:99px;padding:4px 10px;cursor:pointer;}
+.mp-tiles button[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
+/* 縮放鈕也換成同一套：粗框圓角、網站的底色與字色 */
+.pl-map .leaflet-control-zoom.leaflet-bar{border:2px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:none;}
+.pl-map .leaflet-control-zoom a{width:32px;height:32px;line-height:30px;color:var(--ink);background:var(--card);border-bottom:2px solid var(--edge);font-family:var(--round);}
+.pl-map .leaflet-control-zoom a:last-child{border-bottom:0;}
+.pl-map .leaflet-control-attribution{background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--muted);border-radius:8px 0 0 8px;}
 .pl-map .leaflet-control-attribution{font-size:10px;}
-.pl-map .leaflet-bar a{color:#3e3a39;}
 .pl-off{margin-top:6px;font-size:11.5px;}
 /* 地圖上的點 */
 .pm{display:grid;place-items:center;}
