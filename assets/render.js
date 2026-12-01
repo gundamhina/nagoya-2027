@@ -1252,10 +1252,33 @@
         "<label>" + F.type + '<select name="type">' + each(P.types, function (t) { return "<option>" + t + "</option>"; }) + "</select></label>" +
         "<label>" + F.q + '<input name="q" maxlength="100" lang="ja"></label>' +
         "<label>" + F.ll + '<input name="ll" maxlength="500" inputmode="url"></label>' +
+        '<div class="pl-pickrow"><button type="button" class="pl-pickll">' + T.mapPick.btn + '</button><span class="fine pl-pickhint"></span></div>' +
         "<label>" + F.note + '<input name="note" maxlength="60"></label>' +
         (needPass ? "<label>" + F.pass + '<input name="pass" type="password" autocomplete="current-password" required></label>' : "") +
         '<button type="submit">' + P.addSend + "</button></form></details>";
     }
+    /* 在地圖上點位置：按了之後下一次點地圖，就把那一點的座標填進「座標」欄，地圖上留一個小圓點 */
+    var pickDot = null;
+    addBox.addEventListener("click", function (e) {
+      var b = e.target.closest(".pl-pickll");
+      if (!b) return;
+      var hint = addBox.querySelector(".pl-pickhint"), inp = addBox.querySelector("input[name=ll]");
+      if (!map) { hint.textContent = T.mapPick.noMap; return; }
+      if (mapEl.classList.contains("is-picking")) { mapEl.classList.remove("is-picking"); map.off("click", onPick); hint.textContent = ""; return; }
+      mapEl.classList.add("is-picking");
+      hint.textContent = T.mapPick.hint;
+      if (phoneQ.matches) setState("peek");
+      map.once("click", onPick);
+      function onPick(ev) {
+        mapEl.classList.remove("is-picking");
+        var ll = ev.latlng.lat.toFixed(5) + "," + ev.latlng.lng.toFixed(5);
+        inp.value = ll;
+        if (pickDot) pickDot.remove();
+        pickDot = window.L.circleMarker(ev.latlng, { radius: 8, color: "#3e3a39", weight: 3, fillColor: "#f2c86b", fillOpacity: 1 }).addTo(map);
+        hint.textContent = T.mapPick.done + ll;
+        if (phoneQ.matches) setState("half");
+      }
+    });
     addBox.addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target, el = function (n) { return f.elements.namedItem(n); }, pass = "";
@@ -1269,6 +1292,7 @@
           if (x.r.status === 401) { try { localStorage.removeItem("nagoya2027.pass"); } catch (y) {} addForm(T.coupons.shopping.passWrong); return; }
           if (!x.r.ok || !x.j.item) throw new Error(x.j.error || "fail");
           P.list.push(x.j.item);
+          if (pickDot) { pickDot.remove(); pickDot = null; }
           relist(x.j.item.city);
           addForm(x.j.item.ll ? P.addDone : P.addNoLL);
           if (x.j.item.ll && map && marks[P.list.length - 1]) marks[P.list.length - 1].openPopup();
@@ -1814,10 +1838,33 @@
         '<label>' + F.price + '<input name="price" type="number" inputmode="numeric" min="0" step="1"></label>' +
         '<label>' + F.note + '<input name="note" maxlength="100"></label>' +
         '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
-          '<span class="sp-pbtn">' + S.photoPick + '</span></label><img class="sp-prev" alt="" hidden><button type="button" class="sp-unpick" hidden>' + S.photoDrop + "</button></div></div>" +
+          '<span class="sp-pbtn">' + S.photoPick + '</span></label><img class="sp-prev" alt="" hidden><button type="button" class="sp-unpick" hidden>' + S.photoDrop + '</button></div><p class="fine sp-ai" hidden></p></div>' +
         '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://"></label>' +
         '<label class="sp-also"><input name="want" type="checkbox" checked>' + S.addAlso + "</label>" +
         '<button type="submit">' + S.addSend + "</button></form></details>";
+    }
+    /* 自動辨識：選了照片就送去 /api/identify（Cloudflare Workers AI 看圖），猜品名、日文名、分類，
+       只填還空著的欄位，不蓋掉自己打的字。後端沒開 AI 或辨識失敗就安靜略過，照常手動填。 */
+    function identify(f, file) {
+      var st = f.querySelector(".sp-ai"), el = function (n) { return f.elements.namedItem(n); };
+      st.hidden = !file; st.textContent = file ? S.aiBusy : "";
+      if (!file || !live) { st.hidden = true; return; }
+      shrink(file).then(function (photo) {
+        var pass = "";
+        try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+        return fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass: pass, family: me, photo: photo, cats: catChoices() }) });
+      }).then(function (r) {
+        if (r.status === 503) { st.hidden = true; return null; }
+        if (!r.ok) throw new Error("status " + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j) return;
+        var got = 0;
+        if (j.name && !el("name").value.trim()) { el("name").value = j.name; got++; }
+        if (j.ja && !el("ja").value.trim()) { el("ja").value = j.ja; got++; }
+        if (j.cat && !el("catNew").value.trim()) { el("cat").value = j.cat; got++; }
+        st.textContent = got ? S.aiDone : S.aiNone;
+      }).catch(function (x) { console.warn("identify_failed", x.message); st.textContent = S.aiNone; });
     }
     /* 新增表單的分類選項：Notion「分類」欄的全部選項（還沒讀到就用 trip-data.js 的預設），加上清單裡出現過的 */
     function catChoices() {
@@ -1922,6 +1969,7 @@
         img.hidden = !f; if (f) img.src = URL.createObjectURL(f); else img.removeAttribute("src");
         wrap.querySelector(".sp-unpick").hidden = !f;
         wrap.querySelector(".sp-pbtn").textContent = f ? S.photoAgain : S.photoPick;
+        identify(e.target.form, f);
         return;
       }
       var k = e.target.getAttribute("data-t");

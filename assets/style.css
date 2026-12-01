@@ -1448,3 +1448,7 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-prev{width:64px;height:64px;object-fit:cover;border:2px solid var(--edge);border-radius:12px;background:var(--card);}
 .sp-form .sp-unpick{font-size:13px;color:var(--body);background:none;border:2px solid var(--edge);border-radius:99px;padding:4px 12px;}
 @media (hover:hover) and (pointer:fine){.sp-pick:hover .sp-pbtn{background:var(--mustard-2);}}
+.pl-pickrow{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.sp-form .pl-pickll{font-size:13.5px;color:var(--ink);background:var(--card);border:2px dashed var(--edge);border-radius:99px;padding:5px 14px;}
+.pl-pickhint:empty{display:none;}
+#pl-map.is-picking,#pl-map.is-picking .leaflet-container,#pl-map.is-picking .leaflet-interactive{cursor:crosshair;}
