@@ -51,7 +51,8 @@ python tools/serve.py
 - 後端只有 `functions/api/*.js`（Cloudflare Pages Functions），用來把網站上的寫入（待購清單的「我要買」與推薦、新增地點）寫回 Notion，也讓網站即時讀這兩張表。金鑰 `NOTION_TOKEN`（讀取＋插入＋更新內容，只連網站同步頁）和家庭密碼 `FAMILY_PASS` 設在 Cloudflare Pages 專案的環境變數，不進 repo。後端只能新增或改那兩張表的指定欄位，不能刪除；選項只接受 `lib/` 裡列的值。`functions/api/check.js` 只核對家庭密碼（不碰 Notion）：網站有後端時，選家庭要先輸入密碼，對了才記下家庭和密碼（`nagoya2027.pass`）；沒有後端就照舊直接選。
 - `lib/shopping.mjs`、`lib/places.mjs` 是 Notion 資料列轉成網站形狀的規則，同步程式和後端共用；`lib/server.mjs` 是後端的共用小工具。改欄位要兩邊一起看。
 - 網站在沒有後端的地方（本機、GitHub Pages、離線）照樣能看，只是不能寫入：待購清單和地點用 `notion-data.js` 的內容，「我要買」改成打開 Notion 那一列。
-- Notion 同步仍是 GitHub Actions 上的 Node 腳本（只用內建 fetch），寫 `assets/notion-data.js` 當離線備份。
+- 網站在 Cloudflare 上時，`assets/notion-data.js` 這個網址由 `functions/assets/notion-data.js.js` 即時產生：當場讀 Notion 六張表，結果在 Cloudflare 記 60 秒；沒金鑰、Notion 3 秒沒回應或出錯就改給 repo 裡的那份檔案。所以 Notion 改完重新整理就看得到。轉換規則在 `lib/notion-data.mjs`，跟同步程式共用，兩邊輸出要一模一樣。
+- Notion 同步仍是 GitHub Actions 上的 Node 腳本（只用內建 fetch），寫 `assets/notion-data.js` 當離線與後備用的備份；地點的座標也只在這裡用 Nominatim 查，即時版用這份檔案查過的座標補。
 - 繁體中文，金額以新台幣為單位並加千分位。
 - 分組名稱固定為【春】悠旅、【鄉】小聚、【祈】相逢。改名改 `assets/trip-data.js` 的 `groups`，不使用舊名稱與內部代號。
 

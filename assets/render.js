@@ -1559,7 +1559,8 @@
   (function () {
     var box = document.getElementById("sp");
     if (!box) return;
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, filter = "", hideBought = false, pending = null, msg = "";
+    /* 篩選：分類可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], mineOnly = false, hideBought = false, pending = null, msg = "";
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -1595,20 +1596,22 @@
         '<button type="submit">' + S.addSend + "</button></form></details>";
     }
     function draw() {
-      var cats = [];
-      items.forEach(function (x) { if (cats.indexOf(x.cat) < 0) cats.push(x.cat); });
+      var have = [];
+      items.forEach(function (x) { if (have.indexOf(x.cat) < 0) have.push(x.cat); });
+      cats = cats.filter(function (c) { return have.indexOf(c) >= 0; });
       var shown = items.filter(function (x) {
         if (hideBought && bought[x.id]) return false;
-        if (filter === "mine") return me && x.want.indexOf(me) >= 0;
-        return !filter || x.cat === filter;
+        if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
+        return !cats.length || cats.indexOf(x.cat) >= 0;
       });
-      var chips = [["", S.all]].concat(me ? [["mine", S.mine]] : []).concat(cats.map(function (c) { return [c, c]; }));
       document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
       box.innerHTML = (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
-        (items.length ? '<div class="pl-city sp-filter">' + each(chips, function (c) { return '<button type="button" data-f="' + attr(c[0]) + '" aria-selected="' + (filter === c[0]) + '">' + c[1] + "</button>"; }) +
-          '<label class="sp-hide"><input type="checkbox"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label></div>" : "") +
-        (items.length ? '<div class="sp-list">' + each(shown, card) + "</div>" : '<p class="fine">' + S.empty + "</p>") +
+        (items.length ? '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" : "") +
+          '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label></div>" +
+          '<div class="pl-city sp-filter"><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
+          each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" : "") +
+        (items.length ? (shown.length ? '<div class="sp-list">' + each(shown, card) + "</div>" : '<p class="fine">' + S.none + "</p>") : '<p class="fine">' + S.empty + "</p>") +
         (!live ? '<p class="fine">' + S.offline + "</p>" : !me ? '<p class="fine">' + S.pickFam + "</p>" : form());
     }
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
@@ -1632,7 +1635,11 @@
     }
     box.addEventListener("click", function (e) {
       var t = e.target, b;
-      if ((b = t.closest("[data-f]"))) { filter = b.getAttribute("data-f"); draw(); return; }
+      if ((b = t.closest("[data-f]"))) {
+        var c = b.getAttribute("data-f"), at = cats.indexOf(c);
+        if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
+        draw(); return;
+      }
       if ((b = t.closest("button.sp-want"))) {
         var id = b.getAttribute("data-id"), on = b.getAttribute("aria-pressed") !== "true";
         b.disabled = true;
@@ -1646,7 +1653,11 @@
         draw();
       }
     });
-    box.addEventListener("change", function (e) { if (e.target.closest(".sp-hide")) { hideBought = e.target.checked; draw(); } });
+    box.addEventListener("change", function (e) {
+      var k = e.target.getAttribute("data-t");
+      if (k === "mine") mineOnly = e.target.checked; else if (k === "bought") hideBought = e.target.checked; else return;
+      draw();
+    });
     box.addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target;

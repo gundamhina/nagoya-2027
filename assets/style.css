@@ -1378,7 +1378,10 @@ html:has(#map.is-active){overflow-y:hidden;}
 .plink{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:4px;font-size:12px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:50%;vertical-align:2px;text-decoration:none;}
 /* ── 待購清單 ── */
 .sp-filter{margin-top:12px;align-items:center;}
-.sp-hide{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--body);margin-left:auto;}
+.sp-toggles{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;}
+.sp-hide{display:flex;align-items:center;gap:4px;font-size:13.5px;color:var(--body);}
+.sp-filter{margin-top:8px;}
+.pl-city button[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
 .sp-list{display:flex;flex-direction:column;gap:10px;margin-top:12px;}
 .sp-card{display:flex;gap:12px;padding:12px;border:var(--line);border-radius:16px;background:var(--card);}
 .sp-card.is-mine{background:var(--mustard-2);}
