@@ -986,7 +986,6 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 @media(max-width:600px){
   .mast{padding:16px 0 8px;flex-wrap:nowrap;gap:10px;}
   .mast-meta{order:2;flex:0 1 auto;margin-left:auto;}
-  .meta-full .lab{display:none;}
   .theme{order:3;margin-left:0;}
 }
 
@@ -1452,3 +1451,9 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-form .pl-pickll{font-size:13.5px;color:var(--ink);background:var(--card);border:2px dashed var(--edge);border-radius:99px;padding:5px 14px;}
 .pl-pickhint:empty{display:none;}
 #pl-map.is-picking,#pl-map.is-picking .leaflet-container,#pl-map.is-picking .leaflet-interactive{cursor:crosshair;}
+.dbg-mappick{font:inherit;font-size:13px;margin:4px 0 6px;padding:5px 12px;border:2px dashed var(--edge);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;}
+.dbg-mapdlg{width:min(94vw,560px);}
+.dbg-map{height:min(60vh,420px);border:2px solid var(--edge);border-radius:14px;overflow:hidden;}
+.dbg-mapdlg .dbg-b button{font:inherit;font-size:14px;padding:5px 14px;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;}
+.dbg-mapdlg .dbg-b .ok{background:var(--mustard);color:var(--pastel-ink);}
+.dbg-mapdlg .dbg-b .ok:disabled{opacity:.5;}
