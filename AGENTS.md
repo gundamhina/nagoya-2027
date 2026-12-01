@@ -53,7 +53,7 @@ python tools/serve.py
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
-- 全站是單頁：`index.html` 一個外框，十一個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`，`render.js` 的 `ICONS` 也要加圖示；後面分頁的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
+- 全站是單頁：`index.html` 一個外框，十二個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`，`render.js` 的 `ICONS` 也要加圖示；後面分頁的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
 - 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；國土地理院（地理院タイル：淡色、標準、空照，免費不用金鑰）與 OpenStreetMap 提供地圖頁的底圖，右上角選單切換、預設淡色（都要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）在後端新增地點時用來補座標，首頁「我在店裡」按下時也會用手機位置查附近有沒有清單上的店（只查一次，不追蹤）；Cloudflare Pages 放網站與後端；待購清單的商品圖片直接載入 Notion 裡填的圖片網址（不帶 Referer）。其他地方不引入外部服務。
 - 前端是純靜態檔案，不引入 npm、建置工具。網站放在 Cloudflare Pages（連 GitHub repo，推 `main` 自動部署，不需建置指令，輸出目錄是根目錄）。
 - 繁體中文，金額以新台幣為單位並加千分位。
@@ -63,7 +63,7 @@ python tools/serve.py
 
 | 檔案 | 內容 |
 | --- | --- |
-| `index.html` | 單頁外框：十一個分頁的 `<section>` 與導覽 |
+| `index.html` | 單頁外框：十二個分頁的 `<section>` 與導覽 |
 | `assets/trip-data.js` | **全站唯一內容來源** |
 | `assets/render.js` | 樣板：依 `data-v2` 佔位產生內容，加上倒數與打包清單 |
 | `assets/app.js` | 互動層：分頁切換、頁首壓縮、區塊漸入（Alpine 元件） |
@@ -79,7 +79,7 @@ python tools/serve.py
 | `functions/assets/trip-private.js.js`、`functions/assets/notion-data.js.js` | 登入後即時讀 Notion 產生這兩個網址（記 60 秒）；規則在 `lib/` |
 | `assets/notion-data.js` | repo 裡只是空的備用檔（`window.TRIP_NOTION = null`），不要放內容 |
 
-分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 購物（換算、退稅、優惠券）、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
+分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 購物（換算、退稅、優惠券）、`#shop` 待購（待購清單）、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
 
 ## 四、舊網址轉址
 

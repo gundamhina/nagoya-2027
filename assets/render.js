@@ -766,6 +766,11 @@
         }) + "</p>";
     },
 
+    /* 待購頁：清單本身在下面的待購清單區塊畫 */
+    "shop-lead": function () { return T.coupons.shopping.lead; },
+    shop: function () {
+      return sec(T.coupons.shopping.title, '<span id="sp-count"></span>', "margin-top:0") + '<div class="sp" id="sp"></div>';
+    },
     coupon: function () {
       var c = T.coupons, f = c.fx;
       var fx = f ? sec(f.title, "", "margin-top:0") + '<div class="fx" id="fx">' +
@@ -783,8 +788,7 @@
         sec(t.checkTitle) + taxCheck() + '<p class="fine">' + t.checkNote + "</p>" +
         sec(t.cashTitle) + '<div class="ledger">' + each(t.cash, todoRow) + '</div><p class="fine">' + t.cashNote + "</p>" +
         '<p class="fine tax-links">' + each(t.links, function (l) { return '<a class="inline-link" href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer">' + l.t + " ↗</a>"; }) + "</p>" : "";
-      var sp = c.shopping ? sec(c.shopping.title, '<span id="sp-count"></span>') + '<p class="fine tl-intro">' + c.shopping.lead + '</p><div class="sp" id="sp"></div>' : "";
-      return fx + sp + tax + sec(c.howTitle, "", f || t ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
+      return fx + tax + sec(c.howTitle, "", f || t ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
         sec(c.listTitle) +
@@ -822,7 +826,7 @@
 
   /* 訪客：要登入的頁面換成登入卡片，總覽上跟行程有關的區塊拿掉 */
   if (T.guest) {
-    ["people", "timeline", "journey", "stay", "itinerary", "places", "emergency"].forEach(function (k) { views[k] = lockCard; });
+    ["people", "timeline", "journey", "stay", "itinerary", "places", "shop", "emergency"].forEach(function (k) { views[k] = lockCard; });
     ["today", "flights", "route", "overview", "hero-line", "route-art", "citymaps", "map-lead", "map-note", "legend",
       "people-lead", "journey-lead", "timeline-lead", "stay-lead", "itinerary-lead", "emergency-lead"].forEach(function (k) { views[k] = function () { return ""; }; });
   }
@@ -844,6 +848,7 @@
     food: '<path d="M4 11h16c0 4.5-3.6 8-8 8s-8-3.5-8-8z"/><path d="M9 8c1-1.5 0-3 0-4M13 8c1-1.5 0-3 0-4"/>',
     prep: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12.5l2 2 4-4"/>',
     coupon: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',   /* 購物頁：購物袋 */
+    shop: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',   /* 待購頁：打勾清單 */
     emergency: '<path d="M12 4 21 19H3z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".6"/>'
   };
   Array.prototype.forEach.call(document.querySelectorAll(".tabs a, .toc a"), function (a) {
@@ -1538,7 +1543,7 @@
           var b = e.target.closest("[data-shop]");
           if (!b) return;
           dlg.close();
-          location.hash = "#coupon";
+          location.hash = "#shop";
           if (T.shopPick) T.shopPick(b.getAttribute("data-shop"));
         });
       }

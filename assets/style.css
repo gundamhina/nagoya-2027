@@ -971,7 +971,7 @@ body{font-weight:400;font-synthesis-weight:none;}
 b,strong{font-synthesis-weight:auto;}
 
 /* 頂端選單：圖示在上、字在下，全部分頁一次排開（手機兩排五個）。捲動後壓縮成一排膠囊 */
-.tabs{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;padding:6px 0 10px;border-bottom:var(--line);overflow:visible;white-space:normal;}
+.tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding:6px 0 10px;border-bottom:var(--line);overflow:visible;white-space:normal;}
 .tabs a{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px;border:3px solid transparent;border-radius:14px;background:none;font-size:12.5px;letter-spacing:0;text-align:center;}
 .tabs a .tic{width:23px;height:23px;}
 .tabs a[aria-current="page"]{border-color:var(--edge);}
