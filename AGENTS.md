@@ -48,7 +48,7 @@ python tools/serve.py
 - 全站是單頁：`index.html` 一個外框，十一個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`，`render.js` 的 `ICONS` 也要加圖示；後面分頁的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
 - 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；國土地理院（地理院タイル：淡色、標準、空照，免費不用金鑰）與 OpenStreetMap 提供地圖頁的底圖，右上角選單切換、預設淡色（都要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）在 Notion 同步和後端新增地點時用來補座標，網站前端不呼叫；Cloudflare Pages 放網站與後端；待購清單的商品圖片直接載入 Notion 裡填的圖片網址（不帶 Referer）。其他地方不引入外部服務。
 - 前端是純靜態檔案，不引入 npm、建置工具。網站放在 Cloudflare Pages（連 GitHub repo，推 `main` 自動部署，不需建置指令，輸出目錄是根目錄）。
-- 後端只有 `functions/api/*.js`（Cloudflare Pages Functions），用來把網站上的寫入（待購清單的「我要買」與推薦、新增地點）寫回 Notion，也讓網站即時讀這兩張表。金鑰 `NOTION_TOKEN`（讀取＋插入＋更新內容，只連網站同步頁）和家庭密碼 `FAMILY_PASS` 設在 Cloudflare Pages 專案的環境變數，不進 repo。後端只能新增或改那兩張表的指定欄位，不能刪除；選項只接受 `lib/` 裡列的值。
+- 後端只有 `functions/api/*.js`（Cloudflare Pages Functions），用來把網站上的寫入（待購清單的「我要買」與推薦、新增地點）寫回 Notion，也讓網站即時讀這兩張表。金鑰 `NOTION_TOKEN`（讀取＋插入＋更新內容，只連網站同步頁）和家庭密碼 `FAMILY_PASS` 設在 Cloudflare Pages 專案的環境變數，不進 repo。後端只能新增或改那兩張表的指定欄位，不能刪除；選項只接受 `lib/` 裡列的值。`functions/api/check.js` 只核對家庭密碼（不碰 Notion）：網站有後端時，選家庭要先輸入密碼，對了才記下家庭和密碼（`nagoya2027.pass`）；沒有後端就照舊直接選。
 - `lib/shopping.mjs`、`lib/places.mjs` 是 Notion 資料列轉成網站形狀的規則，同步程式和後端共用；`lib/server.mjs` 是後端的共用小工具。改欄位要兩邊一起看。
 - 網站在沒有後端的地方（本機、GitHub Pages、離線）照樣能看，只是不能寫入：待購清單和地點用 `notion-data.js` 的內容，「我要買」改成打開 Notion 那一列。
 - Notion 同步仍是 GitHub Actions 上的 Node 腳本（只用內建 fetch），寫 `assets/notion-data.js` 當離線備份。

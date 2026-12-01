@@ -1466,30 +1466,71 @@
 
   paint();
 
-  /* ---------- 選家庭：第一次進站跳出來問；頁首的按鈕可以再叫出來。選了就記下來、重新載入 ---------- */
+  /* ---------- 選家庭：第一次進站跳出來問；頁首的按鈕可以再叫出來。選了就記下來、重新載入 ----------
+     網站有後端（/api/check 回 ok）時，選家庭要輸入家庭密碼，後端核對對了才記下家庭和密碼（nagoya2027.pass）。
+     已經選過家庭、但手機上還沒有密碼的，打開網站會直接問那一家的密碼。「先看全部」不用密碼。
+     沒有後端（GitHub Pages、本機、離線）或核對時連不上後端，就跟以前一樣直接選。 */
   (function () {
-    var btn = document.getElementById("teambtn"), c = T.itinerary.team;
+    var btn = document.getElementById("teambtn"), c = T.itinerary.team, S = T.coupons.shopping, PK = "nagoya2027.pass", live = false, stored = "", pending = null;
+    try { stored = localStorage.getItem(PK) || ""; } catch (x) {}
     if (!btn) return;
     btn.innerHTML = FAM ? '<span class="kanji g-' + ME.id + '">' + ME.tag + '</span><span class="nm">' + FAM.adults + "</span>" : '<span class="nm">' + c.allShort + "</span>";
     btn.setAttribute("aria-label", "現在看的是：" + (FAM ? famName(FAM) : c.allShort) + "。點一下換");
     var dlg = document.createElement("dialog");
     dlg.className = "teampick";
-    dlg.innerHTML = '<div class="tp-in"><h2>' + c.title + "</h2><p>" + c.text + "</p>" + each(T.people.families, function (f) {
+    dlg.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + c.title + "</h2><p>" + c.text + "</p>" + each(T.people.families, function (f) {
       var g = group(f.group);
       return '<button type="button" class="tp-b' + (myFam(f) ? " is-mine" : "") + '" data-fam="' + f.id + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + famName(f) +
         '</span><span class="ct">' + g.label + " · " + f.n + " 人</span></button>";
-    }) + '<button type="button" class="tp-all" data-fam="all">' + c.all + "</button></div>";
+    }) + '<button type="button" class="tp-all" data-fam="all">' + c.all + "</button></div>" +
+      '<form class="tp-pass sp-form" hidden><h2 class="tp-who"></h2><label>' + S.pass + '<input name="pass" type="password" autocomplete="current-password" required></label>' +
+      '<p class="fine">' + S.passHint + '</p><p class="sp-msg tp-err" hidden>' + S.passWrong + '</p><button type="submit">' + S.passOk + '</button>' +
+      '<button type="button" class="tp-back">' + c.back + "</button></form></div>";
     document.body.appendChild(dlg);
+    var list = dlg.querySelector(".tp-list"), form = dlg.querySelector(".tp-pass"), err = dlg.querySelector(".tp-err");
     function open() { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
-    btn.addEventListener("click", open);
+    function choose(id) {
+      try { localStorage.setItem(FAM_KEY, id); } catch (x) {}
+      location.reload();
+    }
+    function askPass(f) {
+      pending = f;
+      form.querySelector(".tp-who").textContent = famName(f) + "：" + c.passFor;
+      err.hidden = true;
+      list.hidden = true; form.hidden = false;
+      open();
+      form.elements.namedItem("pass").focus();
+    }
+    btn.addEventListener("click", function () { list.hidden = false; form.hidden = true; open(); });
     dlg.addEventListener("click", function (e) {
+      if (e.target.closest(".tp-back")) { list.hidden = false; form.hidden = true; return; }
       var b = e.target.closest("[data-fam]");
       if (!b) return;
-      try { localStorage.setItem(FAM_KEY, b.getAttribute("data-fam")); } catch (x) {}
-      location.reload();
+      var id = b.getAttribute("data-fam"), f = T.people.families.filter(function (x) { return x.id === id; })[0];
+      if (!f || !live || stored) choose(id); else askPass(f);
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var pass = form.elements.namedItem("pass").value.trim(), sendBtn = form.querySelector("button[type=submit]");
+      sendBtn.disabled = true;
+      fetch("api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass: pass, family: pending.adults }) })
+        .then(function (r) {
+          if (r.status === 401) { err.hidden = false; sendBtn.disabled = false; return; }
+          if (r.ok) { try { localStorage.setItem(PK, pass); } catch (x) {} }
+          else console.warn("pass_check_status", r.status);
+          choose(pending.id);
+        })
+        .catch(function (x) { console.warn("pass_check_failed", x.message); choose(pending.id); });
     });
     /* 從來沒選過（連「先看全部」都沒按過）才主動問 */
     if (famSaved === null) open();
+    fetch("api/check", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(function (j) {
+        live = !!j.ok;
+        if (live && FAM && !stored) askPass(FAM);
+      })
+      .catch(function (x) { console.info("pass_check_unavailable", x.message); });
   })();
 
   /* ---------- 行程頁：點日期切到那一天。換 class，彈一下的動態在 CSS ---------- */

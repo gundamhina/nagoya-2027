@@ -1094,6 +1094,10 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 .tp-b .nm{font-size:18px;letter-spacing:.04em;}
 .tp-b .ct{grid-column:2;font-size:12.5px;color:var(--body);}
 .tp-b.is-mine,.tp-b:active{background:var(--mustard-2);}
+.tp-list,.teampick .tp-pass{display:flex;flex-direction:column;gap:8px;margin-top:0;}
+.teampick .tp-pass button{align-self:flex-start;}
+.teampick [hidden]{display:none;}
+.tp-pass .tp-back{background:none;color:var(--body);border-style:dashed;}
 .tp-all{font:inherit;font-size:13.5px;color:var(--body);background:none;border:2px dashed var(--dash);border-radius:99px;padding:8px 14px;cursor:pointer;margin-top:4px;}
 @media (hover:hover) and (pointer:fine){.tp-b:hover{background:var(--mustard-2);}.tp-all:hover{color:var(--ink);border-color:var(--edge);}}
 /* 自己那組：卡片加底色、名字後面一顆「你們這組」 */
