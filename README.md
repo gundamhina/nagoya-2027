@@ -1,6 +1,6 @@
 # 名古屋・北陸 2027
 
-目前版本：**v3.12**（2026-11-30）
+目前版本：**v3.13**（2026-12-01）
 
 靜態旅遊資訊統整頁：[開啟網站](https://gundamhina.github.io/nagoya-2027/)
 
@@ -22,4 +22,15 @@ v2.5 之前的多頁網址與 `v2/` 網址都保留成轉址頁，對照表在 [
 
 【春】悠旅 11 人（7 大 4 小）；【鄉】小聚 3 人（2 大 1 小）；【祈】相逢 1 人（1 大）。小聚 3/13 另外住宿，3/14 起同住金澤，3/17 回台。祈絜 3/16、3/17 行程與住宿未定，僅班機時間確定。金澤先以 14 人（9 大 5 小）安排；名古屋 3/17 悠旅 11 人，祈絜是否加入未定；3/18 起原安排為 12 人（8 大 4 小）。
 
-網站不顯示費用與分攤資訊。未確認交通、住宿及航班編號不自行推測。不需建置工具；推送 `main` 後由 GitHub Actions 部署 Pages。
+網站不顯示費用與分攤資訊。未確認交通、住宿及航班編號不自行推測。不需建置工具；推送 `main` 後由 Cloudflare Pages 自動部署（GitHub Pages 留作轉址）。
+
+## 後端（Cloudflare Pages Functions）
+
+`functions/api/shopping.js`（待購清單：讀、我要買、推薦）和 `functions/api/places.js`（地點：讀、新增）把網站上的寫入存回 Notion。網站本身沒有金鑰，金鑰只在 Cloudflare。
+
+第一次設定（帳號與金鑰都由本人操作）：
+
+1. **Cloudflare Pages**：Cloudflare 後台 → Workers & Pages → Create → Pages → Connect to Git，選 `gundamhina/nagoya-2027`。Framework preset 選 None，Build command 留空，Build output directory 填 `/`，按 Save and Deploy。
+2. **Notion 寫入用的連線**：[Notion 連線設定](https://www.notion.so/profile/integrations) → New integration，名稱例如「旅帖網站寫入」，權限只勾 Read content、Update content、Insert content；Access 只選「網站同步用（公開內容）」那一頁。複製金鑰。
+3. **環境變數**：Cloudflare 的 Pages 專案 → Settings → Variables and Secrets，新增兩個 Secret：`NOTION_TOKEN`（上一步的金鑰）、`FAMILY_PASS`（家庭密碼，在 LINE 群組告訴家人）。存好後到 Deployments 對最新一次按 Retry deployment，新的變數才會生效。
+4. **確認**：打開 `https://<專案名稱>.pages.dev/api/shopping`，看到 `{"items":[...]}` 就是接上了。

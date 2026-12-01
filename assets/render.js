@@ -13,6 +13,12 @@
   }
   /* 給司機看的地址：只有標了 stay 的完整地址才有 */
   function taxi(key) { return T.emergency.addresses.filter(function (a) { return a.stay === key; })[0]; }
+  /* 地點地圖清單的一列（第 i 個地點） */
+  function placeRow(p, i) {
+    return '<div class="pl-row" data-i="' + i + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
+      '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
+      '<a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
+  }
   /* 回程那天的退稅清單：購物頁和今天卡共用，打勾狀態記在這支手機上（nagoya2027.taxck），點擊在下面的互動區塊處理 */
   function taxCheck() {
     var t = T.coupons.tax, done = {};
@@ -291,6 +297,7 @@
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
     if (N.places && N.places.length) T.transport.places.list = N.places;
+    if (N.shopping) T.coupons.shopping.list = N.shopping;
     if (N.reminders) {
       it.reminders = N.reminders.map(function (r) { return r.text; });
       it.remindersDone = N.reminders.filter(function (r) { return r.done; }).map(function (r) { return r.text; });
@@ -675,11 +682,8 @@
           return '<button type="button" role="tab" data-city="' + c + '"' + (c === "全部" || myPlace(c) ? "" : ' class="is-off"') + ">" + c + "</button>";
         }) + '</div><div class="pl-city pl-type" role="tablist" aria-label="類型"></div></div>' +
         '<div class="mp-body"><p class="fine mp-lead">' + P.lead + "</p>" +
-        '<div class="pl-list" id="pl-list">' + each(P.list, function (p, i) {
-          return '<div class="pl-row" data-i="' + i + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
-            '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
-            '<a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
-        }) + '</div><p class="fine pl-nomap" hidden></p><p class="fine pl-off">' + P.offline + "</p></div></div></div>";
+        '<div class="pl-list" id="pl-list">' + each(P.list, placeRow) + '</div><p class="fine pl-nomap" hidden></p><p class="fine pl-off">' + P.offline + "</p>" +
+        '<div class="pl-addbox" id="pl-addbox" hidden></div></div></div></div>';
     },
 
     citymaps: function () {
@@ -752,7 +756,8 @@
         sec(t.checkTitle) + taxCheck() + '<p class="fine">' + t.checkNote + "</p>" +
         sec(t.cashTitle) + '<div class="ledger">' + each(t.cash, todoRow) + '</div><p class="fine">' + t.cashNote + "</p>" +
         '<p class="fine tax-links">' + each(t.links, function (l) { return '<a class="inline-link" href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer">' + l.t + " ↗</a>"; }) + "</p>" : "";
-      return fx + tax + sec(c.howTitle, "", f || t ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
+      var sp = c.shopping ? sec(c.shopping.title, '<span id="sp-count"></span>') + '<p class="fine tl-intro">' + c.shopping.lead + '</p><div class="sp" id="sp"></div>' : "";
+      return fx + sp + tax + sec(c.howTitle, "", f || t ? "" : "margin-top:0") + '<div class="ledger">' + each(c.how, function (x, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
         sec(c.listTitle) +
@@ -1188,6 +1193,58 @@
       new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) initMap(); }).observe(mapEl);
     } else initMap();
     showCity(city);
+
+    /* 即時資料＋新增地點：只有網站在 Cloudflare 上（有 /api/places）才會出現。
+       新增的地點寫進 Notion「地點」表，密碼跟待購清單共用（nagoya2027.pass）。 */
+    var addBox = document.getElementById("pl-addbox");
+    function relist(keepCity) {
+      list.innerHTML = each(P.list, placeRow);
+      picked = [];
+      showCity(keepCity);
+    }
+    function addForm(note) {
+      var F = P.af, needPass = true;
+      try { needPass = !localStorage.getItem("nagoya2027.pass"); } catch (e) {}
+      addBox.hidden = false;
+      if (!FAM) { addBox.innerHTML = '<p class="fine">' + P.addPickFam + "</p>"; return; }
+      addBox.innerHTML = '<details class="sp-add"' + (note ? " open" : "") + "><summary>" + P.add + "</summary>" + (note ? '<p class="sp-msg">' + note + "</p>" : "") +
+        '<form class="sp-form pl-form"><label>' + F.name + '<input name="name" maxlength="40" required></label>' +
+        "<label>" + F.city + '<select name="city">' + each(P.cities, function (c) { return "<option" + (c === city ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label>" +
+        "<label>" + F.type + '<select name="type">' + each(P.types, function (t) { return "<option>" + t + "</option>"; }) + "</select></label>" +
+        "<label>" + F.q + '<input name="q" maxlength="100" lang="ja"></label>' +
+        "<label>" + F.ll + '<input name="ll" maxlength="500" inputmode="url"></label>' +
+        "<label>" + F.note + '<input name="note" maxlength="60"></label>' +
+        (needPass ? "<label>" + F.pass + '<input name="pass" type="password" autocomplete="current-password" required></label>' : "") +
+        '<button type="submit">' + P.addSend + "</button></form></details>";
+    }
+    addBox.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, el = function (n) { return f.elements.namedItem(n); }, pass = "";
+      if (el("pass")) { try { localStorage.setItem("nagoya2027.pass", el("pass").value.trim()); } catch (x) {} }
+      try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+      var item = { name: el("name").value, city: el("city").value, type: el("type").value, q: el("q").value, ll: el("ll").value, note: el("note").value };
+      f.querySelector("button").disabled = true;
+      fetch("api/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add", pass: pass, family: FAM.adults, item: item }) })
+        .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+        .then(function (x) {
+          if (x.r.status === 401) { try { localStorage.removeItem("nagoya2027.pass"); } catch (y) {} addForm(T.coupons.shopping.passWrong); return; }
+          if (!x.r.ok || !x.j.item) throw new Error(x.j.error || "fail");
+          P.list.push(x.j.item);
+          relist(x.j.item.city);
+          addForm(x.j.item.ll ? P.addDone : P.addNoLL);
+          if (x.j.item.ll && map && marks[P.list.length - 1]) marks[P.list.length - 1].openPopup();
+        })
+        .catch(function (err) { console.error("place_add_failed", err.message); addForm(P.addFail); });
+    });
+    fetch("api/places", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(function (j) {
+        if (!j.items || !j.items.length) throw new Error("no items");
+        P.list = j.items;
+        relist(city);
+        addForm("");
+      })
+      .catch(function (e) { console.info("places_live_unavailable", e.message); });
   })();
 
   /* ---------- 今天卡換日期：左右箭頭、日期選單、回今天 ---------- */
@@ -1454,6 +1511,127 @@
     });
   })();
 
+  /* ---------- 待購清單 ----------
+     先畫 notion-data.js 裡的內容（離線也看得到），再問 /api/shopping 拿即時的；問得到才出現「我要買」與推薦表單。
+     「我要買」和推薦會寫回 Notion（Cloudflare 後端用它保管的金鑰寫，網站本身沒有金鑰），要家庭密碼，密碼記在這支手機上。
+     「已買」只記在這支手機上（nagoya2027.bought），不共用。網站還在 GitHub Pages 時沒有後端，「我要買」改成打開 Notion 那一列。 */
+  (function () {
+    var box = document.getElementById("sp");
+    if (!box) return;
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, filter = "", hideBought = false, pending = null, msg = "";
+    var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
+    try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
+    function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
+    function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
+    function card(x) {
+      var mine = me && x.want.indexOf(me) >= 0, done = !!bought[x.id];
+      var want = x.want.length ? S.wantOf + x.want.join("、") + "（" + x.want.length + " " + S.fams + "）" : S.wantNone;
+      var meta = [x.date, x.shop, x.by ? S.by + "：" + x.by : ""].filter(Boolean).join(" · ");
+      var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
+        : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
+      return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
+        (x.img ? '<img class="sp-img" src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
+        '<div class="sp-body"><p class="sp-name">' + x.name + '<span class="sp-cat">' + attr(x.cat) + "</span></p>" +
+        (x.ja ? '<p class="sp-ja" lang="ja">' + attr(x.ja) + "</p>" : "") +
+        (meta ? '<p class="sp-meta">' + meta + "</p>" : "") + (x.note ? '<p class="sp-note">' + x.note + "</p>" : "") +
+        '<p class="sp-wants">' + want + '</p><div class="sp-act">' + wantBtn +
+        '<button type="button" class="sp-staff"' + big(x.ja || plain(x.name), S.staffPre, plain(x.name)) + (x.img ? ' data-big-img="' + attr(x.img) + '"' : "") + ">" + S.staff + " ⤢</button>" +
+        (x.url ? '<a class="sp-link" href="' + attr(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="商品頁">↗</a>' : "") +
+        '<button type="button" class="sp-bought" data-id="' + attr(x.id) + '" aria-pressed="' + done + '">' + (done ? "✓ " : "") + S.bought + "</button></div></div></div>";
+    }
+    function form() {
+      var F = S.f;
+      return '<details class="sp-add"><summary>' + S.add + '</summary><form class="sp-form">' +
+        '<label>' + F.name + '<input name="name" maxlength="60" required></label>' +
+        '<label>' + F.ja + '<input name="ja" maxlength="80" lang="ja"></label>' +
+        '<label>' + F.cat + '<select name="cat">' + each(S.cats, function (c) { return "<option>" + c + "</option>"; }) + "</select></label>" +
+        '<label>' + F.date + '<select name="date"><option value=""></option>' + each(T.itinerary.days, function (d) { return "<option>" + d.date + "</option>"; }) + "</select></label>" +
+        '<label>' + F.shop + '<input name="shop" maxlength="40"></label>' +
+        '<label>' + F.note + '<input name="note" maxlength="100"></label>' +
+        '<label>' + F.img + '<input name="img" type="url" inputmode="url" placeholder="https://"></label>' +
+        '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://"></label>' +
+        '<label class="sp-also"><input name="want" type="checkbox" checked>' + S.addAlso + "</label>" +
+        '<button type="submit">' + S.addSend + "</button></form></details>";
+    }
+    function draw() {
+      var cats = [];
+      items.forEach(function (x) { if (cats.indexOf(x.cat) < 0) cats.push(x.cat); });
+      var shown = items.filter(function (x) {
+        if (hideBought && bought[x.id]) return false;
+        if (filter === "mine") return me && x.want.indexOf(me) >= 0;
+        return !filter || x.cat === filter;
+      });
+      var chips = [["", S.all]].concat(me ? [["mine", S.mine]] : []).concat(cats.map(function (c) { return [c, c]; }));
+      document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
+      box.innerHTML = (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
+        (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
+        (items.length ? '<div class="pl-city sp-filter">' + each(chips, function (c) { return '<button type="button" data-f="' + attr(c[0]) + '" aria-selected="' + (filter === c[0]) + '">' + c[1] + "</button>"; }) +
+          '<label class="sp-hide"><input type="checkbox"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label></div>" : "") +
+        (items.length ? '<div class="sp-list">' + each(shown, card) + "</div>" : '<p class="fine">' + S.empty + "</p>") +
+        (!live ? '<p class="fine">' + S.offline + "</p>" : !me ? '<p class="fine">' + S.pickFam + "</p>" : form());
+    }
+    /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
+    function send(body, done) {
+      if (!me) { msg = S.pickFam; draw(); return; }
+      if (!pass()) { pending = { body: body, done: done }; msg = ""; draw(); return; }
+      body.pass = pass();
+      body.family = me;
+      fetch("api/shopping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+        .then(function (res) {
+          if (res.status === 401) { try { localStorage.removeItem(PK); } catch (e) {} pending = { body: body, done: done }; msg = S.passWrong; draw(); return; }
+          if (!res.ok || !res.j.item) throw new Error(res.j.error || "fail");
+          msg = ""; done(res.j.item); draw();
+        })
+        .catch(function (e) { console.error("shopping_send_failed", e.message); msg = S.fail; draw(); });
+    }
+    function put(it) {
+      var k = items.map(function (x) { return x.id; }).indexOf(it.id);
+      if (k >= 0) items[k] = it; else items.unshift(it);
+    }
+    box.addEventListener("click", function (e) {
+      var t = e.target, b;
+      if ((b = t.closest("[data-f]"))) { filter = b.getAttribute("data-f"); draw(); return; }
+      if ((b = t.closest("button.sp-want"))) {
+        var id = b.getAttribute("data-id"), on = b.getAttribute("aria-pressed") !== "true";
+        b.disabled = true;
+        send({ action: "want", id: id, on: on }, put);
+        return;
+      }
+      if ((b = t.closest(".sp-bought"))) {
+        var k = b.getAttribute("data-id");
+        if (bought[k]) delete bought[k]; else bought[k] = 1;
+        try { localStorage.setItem(BK, JSON.stringify(bought)); } catch (x) {}
+        draw();
+      }
+    });
+    box.addEventListener("change", function (e) { if (e.target.closest(".sp-hide")) { hideBought = e.target.checked; draw(); } });
+    box.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      if (f.classList.contains("sp-pass")) {
+        var p = f.elements.namedItem("p").value.trim();
+        if (!p) return;
+        try { localStorage.setItem(PK, p); } catch (x) {}
+        var job = pending; pending = null;
+        if (job) send(job.body, job.done);
+        return;
+      }
+      if (f.classList.contains("sp-form")) {
+        /* 用 elements.namedItem 取欄位：form.name 會拿到表單自己的 name 屬性，不是「品名」那格 */
+        var el = function (n) { return f.elements.namedItem(n); };
+        var it = { name: el("name").value, ja: el("ja").value, cat: el("cat").value, date: el("date").value, shop: el("shop").value, note: el("note").value, img: el("img").value, url: el("url").value, want: el("want").checked };
+        send({ action: "add", item: it }, function (x) { put(x); msg = S.addDone; setTimeout(function () { msg = ""; }, 3000); });
+      }
+    });
+    draw();
+    /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */
+    fetch("api/shopping", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(function (j) { if (!j.items) throw new Error("no items"); items = j.items; live = true; draw(); })
+      .catch(function (e) { console.info("shopping_live_unavailable", e.message); });
+  })();
+
   /* ---------- 回程退稅清單打勾：購物頁和今天卡都有（今天卡換日期會重畫，所以用整頁的點擊事件） ---------- */
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-tk]");
@@ -1527,7 +1705,7 @@
   (function () {
     var dlg = document.createElement("dialog");
     dlg.className = "bigcard";
-    dlg.innerHTML = '<div class="bc-in"><p class="bc-pre" lang="ja"></p><p class="bc-ja" lang="ja"></p><p class="bc-sub"></p>' +
+    dlg.innerHTML = '<div class="bc-in"><img class="bc-img" alt="" referrerpolicy="no-referrer" hidden><p class="bc-pre" lang="ja"></p><p class="bc-ja" lang="ja"></p><p class="bc-sub"></p>' +
       '<a class="bc-map" target="_blank" rel="noopener noreferrer" hidden>在 Google 地圖打開 ↗</a><span class="bc-x">點一下關閉</span></div>';
     document.body.appendChild(dlg);
     var q = function (c) { return dlg.querySelector(c); };
@@ -1540,6 +1718,9 @@
       q(".bc-sub").textContent = b.getAttribute("data-big-sub") || "";
       var m = b.getAttribute("data-big-map");
       q(".bc-map").hidden = !m;
+      var im = b.getAttribute("data-big-img");
+      q(".bc-img").hidden = !im;
+      if (im) q(".bc-img").src = im; else q(".bc-img").removeAttribute("src");
       if (m) q(".bc-map").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m);
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     });

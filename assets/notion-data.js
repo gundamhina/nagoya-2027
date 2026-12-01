@@ -773,5 +773,6 @@ window.TRIP_NOTION = {
     136.90867
    ]
   }
- ]
+ ],
+ "shopping": []
 };

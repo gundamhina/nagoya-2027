@@ -90,6 +90,9 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
+  /* 後端（Cloudflare Pages Functions 的 /api/...）：不經過快取，直接上網 */
+  if (url.origin === self.location.origin && url.pathname.indexOf("/api/") >= 0) return;
+
   /* 本站其他檔案：先用快取，沒有才上網，抓到就存 */
   if (url.origin === self.location.origin) {
     e.respondWith(caches.open(CACHE).then(function (c) {

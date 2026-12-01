@@ -1372,3 +1372,37 @@ html:has(#map.is-active){overflow-y:hidden;}
 .fx-sum .fx-in .v{font-family:var(--round);font-weight:700;font-size:28px;color:var(--ink);}
 /* 行程項的參考連結 */
 .plink{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:4px;font-size:12px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:50%;vertical-align:2px;text-decoration:none;}
+/* ── 待購清單 ── */
+.sp-filter{margin-top:12px;align-items:center;}
+.sp-hide{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--body);margin-left:auto;}
+.sp-list{display:flex;flex-direction:column;gap:10px;margin-top:12px;}
+.sp-card{display:flex;gap:12px;padding:12px;border:var(--line);border-radius:16px;background:var(--card);}
+.sp-card.is-mine{background:var(--mustard-2);}
+.sp-card.is-bought{opacity:.55;}
+.sp-img{flex:none;width:76px;height:76px;object-fit:contain;border-radius:10px;background:#fff;border:2px solid var(--rule);}
+.sp-body{flex:1;min-width:0;}
+.sp-name{margin:0;font-size:15.5px;color:var(--ink);}
+.sp-cat{margin-left:6px;font-size:11.5px;padding:1px 8px;border:1.5px solid var(--edge);border-radius:99px;color:var(--body);vertical-align:2px;}
+.sp-ja,.sp-meta,.sp-note,.sp-wants{margin:3px 0 0;font-size:12.5px;line-height:1.55;color:var(--body);}
+.sp-wants{color:var(--salmon-ink);}
+.sp-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;}
+.sp-act button,.sp-act a{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 11px;cursor:pointer;text-decoration:none;}
+.sp-act .sp-want[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
+.sp-act .sp-want:disabled{opacity:.5;}
+.sp-act .sp-bought[aria-pressed="true"]{background:var(--green-2,var(--card));}
+.sp-act .sp-link{padding:3px 9px;}
+.sp-msg{margin:10px 0 0;padding:8px 12px;border:2px solid var(--edge);border-radius:12px;background:var(--salmon-2,var(--card));font-size:13.5px;}
+.sp-pass{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px;}
+.sp-pass label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);}
+.sp-pass input,.sp-form input,.sp-form select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:10px;padding:5px 8px;}
+.sp-pass button,.sp-form button{font:inherit;font-size:14px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:5px 16px;cursor:pointer;}
+.sp-pass .fine{flex:1 0 100%;margin:0;}
+.sp-add{margin-top:14px;border:2px dashed var(--rule);border-radius:16px;padding:10px 14px;}
+.sp-add summary{cursor:pointer;font-size:14px;color:var(--ink);}
+.sp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:10px;}
+.sp-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);}
+.sp-form .sp-also{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--body);}
+.sp-form button{justify-self:start;}
+/* 放大卡上的商品圖 */
+.bc-img{max-width:min(70vw,360px);max-height:36vh;object-fit:contain;border-radius:14px;background:#fff;}
+.bc-img[hidden]{display:none;}
