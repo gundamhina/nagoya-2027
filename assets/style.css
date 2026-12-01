@@ -1424,3 +1424,17 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tp-out{font:inherit;font-size:13.5px;color:var(--body);background:none;border:2px solid var(--edge);border-radius:99px;padding:6px 14px;cursor:pointer;margin-top:10px;align-self:flex-start;}
 .tp-list .fine{margin:0;font-size:12px;color:var(--muted);}
 .sp-flab{font-size:12.5px;color:var(--muted);margin-right:2px;}
+.sp-shops{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0;padding:0;border:0;}
+.sp-shops legend{font-size:12px;color:var(--muted);padding:0;margin-bottom:4px;}
+.sp-chip input{position:absolute;opacity:0;width:1px;height:1px;}
+.sp-chip span{display:inline-block;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 12px;cursor:pointer;}
+.sp-chip input:checked + span{background:var(--mustard);color:var(--pastel-ink);}
+.sp-chip input:focus-visible + span{outline:2px solid var(--edge);outline-offset:2px;}
+.sp-shops input[name=shopNew]{flex:1 1 160px;}
+.sp-form input[name=catNew]{margin-top:4px;}
+.shopnear{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0 0 clamp(14px,2vw,22px);padding:12px 18px;font:inherit;text-align:left;color:var(--pastel-ink);background:var(--mustard);border:var(--line);border-radius:20px;cursor:pointer;}
+.shopnear .sn-t{font-size:18px;letter-spacing:.04em;}
+.shopnear .sn-t::before{content:"🛒 ";}
+.shopnear .sn-n{font-size:13px;opacity:.85;}
+.sn-b{grid-template-columns:1fr;}
+.sn-st:empty{display:none;}

@@ -321,6 +321,8 @@
     if (N.reminders) {
       it.reminders = N.reminders.map(function (r) { return r.text; });
       it.remindersDone = N.reminders.filter(function (r) { return r.done; }).map(function (r) { return r.text; });
+      it.reminderIds = {};
+      N.reminders.forEach(function (r) { if (r.id) it.reminderIds[r.text] = r.id; });
     }
   })(window.TRIP_NOTION);
 
@@ -453,6 +455,11 @@
       return '<div class="tcard" id="tcard">' + todayCard(T.itinerary.days.map(function (x) { return x.date; }).indexOf(T.today.date)) + "</div>";
     },
     /* 加到桌面提示卡：先放一個藏起來的殼，要不要出現、顯示哪種說明由下面的互動區塊決定 */
+    shopnear: function () {
+      if (T.guest || !FAM || !T.coupons.shopping) return "";
+      var N = T.coupons.shopping.near;
+      return '<button type="button" class="shopnear" id="shopnear"><span class="sn-t">' + N.btn + '</span><span class="sn-n">' + N.lead + "</span></button>";
+    },
     install: function () {
       var I = T.install;
       return '<div class="inst" id="inst" hidden><img class="ic" src="assets/icons/icon-192.png" alt="" width="48" height="48">' +
@@ -1464,6 +1471,99 @@
     calc();
   })();
 
+  /* ---------- 首頁「我在店裡」 ----------
+     列出還有我們家要買、還沒買的店家（後面是樣數），點一下跳到購物頁，篩好那家店。
+     同時問一次手機的位置，用 OpenStreetMap 的 Nominatim 查清單上的每一家店在不在附近 150 公尺內（店名用 near.q 的日文），
+     查到的排第一個、標「你附近」。Nominatim 規定一秒最多一次，所以一家一家查，查到就更新。
+     位置只在按下按鈕時查一次，不會一直追蹤；查不到就照樣手動選。 */
+  (function () {
+    var btn = document.getElementById("shopnear");
+    if (!btn) return;
+    var N = T.coupons.shopping.near, dlg = null, nearby = [];
+    function counts() {
+      var L = T.shopList ? T.shopList() : null, c = {};
+      if (!L) return c;
+      L.items.forEach(function (x) {
+        if (x.want.indexOf(L.me) < 0 || L.isBought(x)) return;
+        (x.shop || []).forEach(function (s) { c[s] = (c[s] || 0) + 1; });
+      });
+      return c;
+    }
+    function draw(status) {
+      var c = counts(), list = Object.keys(c).sort(function (a, b) {
+        var na = nearby.indexOf(a) >= 0, nb = nearby.indexOf(b) >= 0;
+        return na !== nb ? (na ? -1 : 1) : c[b] - c[a];
+      });
+      dlg.querySelector(".sn-list").innerHTML = list.length ? each(list, function (s) {
+        var near = nearby.indexOf(s) >= 0;
+        return '<button type="button" class="tp-b sn-b' + (near ? " is-mine" : "") + '" data-shop="' + attr(s) + '"><span class="nm">' + s + '</span><span class="ct">' +
+          c[s] + " 樣" + (near ? " · " + N.here : "") + "</span></button>";
+      }) : '<p class="fine">' + N.none + "</p>";
+      dlg.querySelector(".sn-st").textContent = status || "";
+    }
+    /* 這一家店在 (lat, lon) 附近 150 公尺內有沒有分店。Nominatim 的範圍框太小常常查不到，所以框大一點（約 300 公尺），再自己算距離 */
+    function meters(a1, o1, a2, o2) {
+      var r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r;
+      return Math.sqrt(x * x + y * y) * 6371000;
+    }
+    function near(shop, lat, lon) {
+      var d = 0.003, box = [lon - d, lat + d, lon + d, lat - d].map(function (v) { return v.toFixed(5); }).join(",");
+      return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=jp&bounded=1&viewbox=" + box + "&q=" + encodeURIComponent(N.q[shop] || shop),
+        { headers: { "Accept-Language": "ja" } })
+        .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+        .then(function (j) { return j.some(function (x) { return meters(lat, lon, +x.lat, +x.lon) <= 150; }); });
+    }
+    function locate() {
+      if (!navigator.geolocation) { draw(N.noLoc); return; }
+      draw(N.locating);
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var todo = Object.keys(counts()), lat = p.coords.latitude, lon = p.coords.longitude;
+        (function next(i) {
+          if (i >= todo.length || !dlg.open) { if (dlg.open) draw(nearby.length ? "" : N.noMatch); return; }
+          near(todo[i], lat, lon).then(function (hit) { if (hit) nearby.push(todo[i]); draw(N.locating); })
+            .catch(function (x) { console.warn("nominatim_failed", todo[i], x.message); })
+            .then(function () { setTimeout(function () { next(i + 1); }, 1100); });
+        })(0);
+      }, function (x) { console.info("geolocation_failed", x.message); draw(N.noLoc); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    }
+    btn.addEventListener("click", function () {
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.className = "teampick";
+        dlg.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + N.title + "</h2><p>" + N.hint + '</p><p class="fine sn-st"></p><div class="sn-list tp-list"></div>' +
+          '<button type="button" class="tp-all sn-x">' + N.cancel + "</button></div></div>";
+        document.body.appendChild(dlg);
+        dlg.addEventListener("click", function (e) {
+          if (e.target.closest(".sn-x")) { dlg.close(); return; }
+          var b = e.target.closest("[data-shop]");
+          if (!b) return;
+          dlg.close();
+          location.hash = "#coupon";
+          if (T.shopPick) T.shopPick(b.getAttribute("data-shop"));
+        });
+      }
+      nearby = [];
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      draw("");
+      locate();
+    });
+  })();
+
+  /* ---------- 同步到 Notion 的打勾（家人登入、選了家庭才有） ----------
+     出發前確認寫 Notion「出發前確認」的「已完成」（全團共用）；打包清單、小孩集章寫「家庭進度」表（同一家共用）。
+     沒登入、沒選家庭或後端連不上，就照舊只記在這支手機上。 */
+  var SYNC = !T.guest && !!FAM;
+  function syncPost(url, body) {
+    var pass = "";
+    try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+    body.pass = pass; body.family = FAM.adults;
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); });
+  }
+  var progress = SYNC ? fetch("api/progress?family=" + encodeURIComponent(FAM.adults), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+    .catch(function (x) { console.info("progress_unavailable", x.message); return null; }) : Promise.resolve(null);
+
   /* ---------- 打包清單（與舊版共用同一個瀏覽器儲存鍵） ---------- */
   var PK = "nagoya2027.packing";
   var packed = {};
@@ -1482,16 +1582,26 @@
     });
     document.getElementById("pk-count").textContent = "已完成 " + done + " / " + total;
   }
+  var packLive = false;
+  function fromList(list) { var o = {}; (list || []).forEach(function (k) { o[k] = 1; }); return o; }
   document.getElementById("packs").addEventListener("click", function (e) {
     var b = e.target.closest(".item");
     if (!b) return;
-    var k = b.getAttribute("data-k");
-    if (packed[k]) delete packed[k]; else packed[k] = 1;
-    save(); paint();
+    var k = b.getAttribute("data-k"), on = !packed[k];
+    if (on) packed[k] = 1; else delete packed[k];
+    paint();
+    if (!packLive) { save(); return; }
+    syncPost("api/progress", { kind: "packing", key: k, on: on }).then(function (st) { packed = fromList(st.packing); paint(); })
+      .catch(function (x) { console.error("packing_sync_failed", x.message); });
   });
-  document.getElementById("pk-reset").addEventListener("click", function () { packed = {}; save(); paint(); });
+  document.getElementById("pk-reset").addEventListener("click", function () {
+    packed = {}; paint();
+    if (!packLive) { save(); return; }
+    syncPost("api/progress", { kind: "packing", reset: true }).catch(function (x) { console.error("packing_sync_failed", x.message); });
+  });
 
   paint();
+  progress.then(function (st) { if (st) { packLive = true; packed = fromList(st.packing); paint(); } });
 
   /* ---------- 選家庭：第一次進站跳出來問；頁首的按鈕可以再叫出來。選了就記下來、重新載入 ----------
      網站有後端（/api/check 回 ok）時，選家庭要輸入家庭密碼，後端核對對了才記下家庭和密碼（nagoya2027.pass）。
@@ -1635,15 +1745,33 @@
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], mineOnly = false, hideBought = false, pending = null, msg = "";
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideBought = false, pending = null, msg = "";
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
+    /* 上傳前把照片縮到長邊 1280 像素、轉成 JPEG（約 200–400KB），回傳 { name, type, data: base64 }；沒選照片回傳 null */
+    function shrink(file) {
+      if (!file) return Promise.resolve(null);
+      return new Promise(function (ok, no) {
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function () {
+          var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          ok({ name: "photo.jpg", type: "image/jpeg", data: c.toDataURL("image/jpeg", 0.82).split(",")[1] });
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); no(new Error("image decode")); };
+        img.src = url;
+      });
+    }
     function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
+    /* 已買：有後端時存在 Notion「已買的家庭」（家人都看得到）；沒有後端時退回只記在這支手機上 */
+    function isBought(x) { return live && me ? (x.got || []).indexOf(me) >= 0 : !!bought[x.id]; }
     function card(x) {
-      var mine = me && x.want.indexOf(me) >= 0, done = !!bought[x.id];
-      var want = x.want.length ? S.wantOf + x.want.join("、") + "（" + x.want.length + " " + S.fams + "）" : S.wantNone;
-      var meta = [x.date, x.shop, x.by ? S.by + "：" + x.by : ""].filter(Boolean).join(" · ");
+      var mine = me && x.want.indexOf(me) >= 0, done = isBought(x), got = x.got || [];
+      var want = x.want.length ? S.wantOf + x.want.map(function (f) { return got.indexOf(f) >= 0 ? f + " ✓" : f; }).join("、") + "（" + x.want.length + " " + S.fams + "）" : S.wantNone;
+      var meta = [x.date, (x.shop || []).join("、"), x.price ? S.price + " ¥" + x.price.toLocaleString("ja-JP") : "", x.by ? S.by + "：" + x.by : ""].filter(Boolean).join(" · ");
       var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
         : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
       return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
@@ -1661,27 +1789,45 @@
       return '<details class="sp-add"><summary>' + S.add + '</summary><form class="sp-form">' +
         '<label>' + F.name + '<input name="name" maxlength="60" required></label>' +
         '<label>' + F.ja + '<input name="ja" maxlength="80" lang="ja"></label>' +
-        '<label>' + F.cat + '<select name="cat">' + each(S.cats, function (c) { return "<option>" + c + "</option>"; }) + "</select></label>" +
+        '<label>' + F.cat + '<select name="cat">' + each(catChoices(), function (c) { return '<option value="' + attr(c) + '">' + c + "</option>"; }) + "</select>" +
+          '<input name="catNew" maxlength="20" placeholder="' + attr(F.catNew) + '"></label>' +
         '<label>' + F.date + '<select name="date"><option value=""></option>' + each(T.itinerary.days, function (d) { return "<option>" + d.date + "</option>"; }) + "</select></label>" +
-        '<label>' + F.shop + '<input name="shop" maxlength="40"></label>' +
+        '<fieldset class="sp-shops"><legend>' + F.shop + "</legend>" + each(shopChoices(), function (s) {
+          return '<label class="sp-chip"><input type="checkbox" name="shopPick" value="' + attr(s) + '"><span>' + s + "</span></label>";
+        }) + '<input name="shopNew" maxlength="30" placeholder="' + attr(F.shopNew) + '"></fieldset>' +
+        '<label>' + F.price + '<input name="price" type="number" inputmode="numeric" min="0" step="1"></label>' +
         '<label>' + F.note + '<input name="note" maxlength="100"></label>' +
-        '<label>' + F.img + '<input name="img" type="url" inputmode="url" placeholder="https://"></label>' +
+        '<label>' + F.photo + '<input name="photo" type="file" accept="image/*"></label>' +
         '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://"></label>' +
         '<label class="sp-also"><input name="want" type="checkbox" checked>' + S.addAlso + "</label>" +
         '<button type="submit">' + S.addSend + "</button></form></details>";
     }
+    /* 新增表單的分類選項：Notion「分類」欄的全部選項（還沒讀到就用 trip-data.js 的預設），加上清單裡出現過的 */
+    function catChoices() {
+      var out = (catOpts.length ? catOpts : S.cats).slice();
+      items.forEach(function (x) { if (x.cat && out.indexOf(x.cat) < 0) out.push(x.cat); });
+      return out;
+    }
+    /* 新增表單的店家選項：Notion「店家」欄的全部選項，加上清單裡出現過的 */
+    function shopChoices() {
+      var out = shopOpts.slice();
+      knownShops().forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); });
+      return out;
+    }
+    function knownShops() {
+      var out = [];
+      items.forEach(function (x) { (x.shop || []).forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); }); });
+      return out;
+    }
     function draw() {
-      var have = [], haveShops = [];
-      items.forEach(function (x) {
-        if (have.indexOf(x.cat) < 0) have.push(x.cat);
-        if (x.shop && haveShops.indexOf(x.shop) < 0) haveShops.push(x.shop);
-      });
+      var have = [], haveShops = knownShops();
+      items.forEach(function (x) { if (have.indexOf(x.cat) < 0) have.push(x.cat); });
       cats = cats.filter(function (c) { return have.indexOf(c) >= 0; });
       shops = shops.filter(function (c) { return haveShops.indexOf(c) >= 0; });
       var shown = items.filter(function (x) {
-        if (hideBought && bought[x.id]) return false;
+        if (hideBought && isBought(x)) return false;
         if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
-        if (shops.length && shops.indexOf(x.shop) < 0) return false;
+        if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
         return !cats.length || cats.indexOf(x.cat) >= 0;
       });
       document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
@@ -1735,6 +1881,11 @@
       }
       if ((b = t.closest(".sp-bought"))) {
         var k = b.getAttribute("data-id");
+        if (live && me) {
+          b.disabled = true;
+          send({ action: "got", id: k, on: b.getAttribute("aria-pressed") !== "true" }, put);
+          return;
+        }
         if (bought[k]) delete bought[k]; else bought[k] = 1;
         try { localStorage.setItem(BK, JSON.stringify(bought)); } catch (x) {}
         draw();
@@ -1759,15 +1910,28 @@
       if (f.classList.contains("sp-form")) {
         /* 用 elements.namedItem 取欄位：form.name 會拿到表單自己的 name 屬性，不是「品名」那格 */
         var el = function (n) { return f.elements.namedItem(n); };
-        var it = { name: el("name").value, ja: el("ja").value, cat: el("cat").value, date: el("date").value, shop: el("shop").value, note: el("note").value, img: el("img").value, url: el("url").value, want: el("want").checked };
-        send({ action: "add", item: it }, function (x) { put(x); msg = S.addDone; setTimeout(function () { msg = ""; }, 3000); });
+        var picks = [].filter.call(f.querySelectorAll("input[name=shopPick]"), function (c) { return c.checked; }).map(function (c) { return c.value; });
+        if (el("shopNew").value.trim()) picks.push(el("shopNew").value.trim());
+        var it = { name: el("name").value, ja: el("ja").value, cat: el("catNew").value.trim() || el("cat").value, date: el("date").value, shop: picks.join("、"), price: el("price").value, note: el("note").value, url: el("url").value, want: el("want").checked };
+        var file = el("photo").files && el("photo").files[0], btn = f.querySelector("button[type=submit]");
+        btn.disabled = true; btn.textContent = file ? S.addPhoto : S.addSend;
+        shrink(file).then(function (photo) {
+          if (photo) it.photo = photo;
+          send({ action: "add", item: it }, function (x) { put(x); msg = S.addDone; setTimeout(function () { msg = ""; }, 3000); });
+        }).catch(function (x) { console.error("photo_shrink_failed", x.message); msg = S.photoFail; draw(); });
       }
     });
     draw();
+    /* 給首頁「我在店裡」用：目前的清單、套用「某家店＋我們家要買的＋藏起已買」的篩選 */
+    T.shopList = function () { return { items: items, me: me, isBought: isBought }; };
+    T.shopPick = function (shop) {
+      cats = []; shops = [shop]; mineOnly = true; hideBought = true; draw();
+      setTimeout(function () { var r = box.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top - 120, behavior: "smooth" }); }, 350);
+    };
     /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */
     fetch("api/shopping", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
-      .then(function (j) { if (!j.items) throw new Error("no items"); items = j.items; live = true; draw(); })
+      .then(function (j) { if (!j.items) throw new Error("no items"); items = j.items; shopOpts = j.shops || []; catOpts = j.cats || []; live = true; draw(); })
       .catch(function (e) { console.info("shopping_live_unavailable", e.message); });
   })();
 
@@ -1786,19 +1950,21 @@
     });
   });
 
-  /* ---------- 出發前一起確認：打勾狀態記在這支手機上 ---------- */
+  /* ---------- 出發前一起確認：登入後同步到 Notion（全團共用），否則記在這支手機上 ---------- */
   (function () {
     var box = document.getElementById("todos");
     if (!box) return;
     var TD = "nagoya2027.todo", done = {};
     try { done = JSON.parse(localStorage.getItem(TD)) || {}; } catch (e) { done = {}; }
+    /* 登入、選了家庭、而且有 Notion 的頁面 id：打勾直接改 Notion「已完成」，全團都看得到 */
+    var ids = T.itinerary.reminderIds || {}, live = SYNC && Object.keys(ids).length > 0;
     function draw() {
       var n = 0;
       var all = T.itinerary.remindersDone || [];
       box.innerHTML = each(T.itinerary.reminders, function (t) {
-        var team = all.indexOf(t) >= 0, on = team || !!done[t];
+        var team = all.indexOf(t) >= 0, on = team || (!live && !!done[t]);
         if (on) n += 1;
-        return '<button class="item' + (team ? " is-team" : "") + '" type="button" aria-pressed="' + on + '"' + (team ? " disabled" : "") + ' data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
+        return '<button class="item' + (team ? " is-team" : "") + '" type="button" aria-pressed="' + on + '"' + (team && !live ? " disabled" : "") + ' data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
       });
       document.getElementById("td-count").textContent = "已確認 " + n + " / " + T.itinerary.reminders.length;
     }
@@ -1806,6 +1972,17 @@
       var b = e.target.closest(".item");
       if (!b) return;
       var k = b.getAttribute("data-k");
+      if (live && ids[k]) {
+        var all = T.itinerary.remindersDone = T.itinerary.remindersDone || [], on = all.indexOf(k) < 0;
+        if (on) all.push(k); else all.splice(all.indexOf(k), 1);
+        draw();
+        syncPost("api/todos", { id: ids[k], on: on }).catch(function (x) {
+          console.error("todo_sync_failed", x.message);
+          if (on) all.splice(all.indexOf(k), 1); else all.push(k);
+          draw();
+        });
+        return;
+      }
       if (done[k]) delete done[k]; else done[k] = 1;
       try { localStorage.setItem(TD, JSON.stringify(done)); } catch (x) {}
       draw();
@@ -1813,7 +1990,7 @@
     draw();
   })();
 
-  /* ---------- 小孩集章：蓋了哪幾天記在這支手機上 ---------- */
+  /* ---------- 小孩集章：登入後同步到 Notion「家庭進度」（同一家共用），否則記在這支手機上 ---------- */
   (function () {
     var box = document.getElementById("stamps");
     if (!box) return;
@@ -1832,12 +2009,16 @@
     box.addEventListener("click", function (e) {
       var b = e.target.closest(".stamp");
       if (!b) return;
-      var k = b.getAttribute("data-st");
-      if (got[k]) delete got[k]; else got[k] = 1;
-      try { localStorage.setItem(ST, JSON.stringify(got)); } catch (x) {}
+      var k = b.getAttribute("data-st"), on = !got[k];
+      if (on) got[k] = 1; else delete got[k];
       draw();
+      if (!stLive) { try { localStorage.setItem(ST, JSON.stringify(got)); } catch (x) {} return; }
+      syncPost("api/progress", { kind: "stamps", key: k, on: on }).then(function (st) { got = fromList(st.stamps); draw(); })
+        .catch(function (x) { console.error("stamps_sync_failed", x.message); });
     });
+    var stLive = false;
     draw();
+    progress.then(function (st) { if (st) { stLive = true; got = fromList(st.stamps); draw(); } });
   })();
 
   /* ---------- 放大卡：地址、日文句子點一下全螢幕放大，再點一下關閉 ---------- */
