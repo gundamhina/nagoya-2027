@@ -1634,8 +1634,8 @@
     var box = document.getElementById("sp");
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
-    /* 篩選：分類可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], mineOnly = false, hideBought = false, pending = null, msg = "";
+    /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], mineOnly = false, hideBought = false, pending = null, msg = "";
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -1671,12 +1671,17 @@
         '<button type="submit">' + S.addSend + "</button></form></details>";
     }
     function draw() {
-      var have = [];
-      items.forEach(function (x) { if (have.indexOf(x.cat) < 0) have.push(x.cat); });
+      var have = [], haveShops = [];
+      items.forEach(function (x) {
+        if (have.indexOf(x.cat) < 0) have.push(x.cat);
+        if (x.shop && haveShops.indexOf(x.shop) < 0) haveShops.push(x.shop);
+      });
       cats = cats.filter(function (c) { return have.indexOf(c) >= 0; });
+      shops = shops.filter(function (c) { return haveShops.indexOf(c) >= 0; });
       var shown = items.filter(function (x) {
         if (hideBought && bought[x.id]) return false;
         if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
+        if (shops.length && shops.indexOf(x.shop) < 0) return false;
         return !cats.length || cats.indexOf(x.cat) >= 0;
       });
       document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
@@ -1684,8 +1689,10 @@
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
         (items.length ? '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" : "") +
           '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label></div>" +
-          '<div class="pl-city sp-filter"><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
-          each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" : "") +
+          '<div class="pl-city sp-filter"><span class="sp-flab">' + S.catLabel + '</span><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
+          each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" +
+          (haveShops.length ? '<div class="pl-city sp-filter"><span class="sp-flab">' + S.shopLabel + '</span><button type="button" data-s="" aria-pressed="' + !shops.length + '">' + S.all + "</button>" +
+            each(haveShops, function (c) { return '<button type="button" data-s="' + attr(c) + '" aria-pressed="' + (shops.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" : "") : "") +
         (items.length ? (shown.length ? '<div class="sp-list">' + each(shown, card) + "</div>" : '<p class="fine">' + S.none + "</p>") : '<p class="fine">' + S.empty + "</p>") +
         (!live ? '<p class="fine">' + S.offline + "</p>" : !me ? '<p class="fine">' + S.pickFam + "</p>" : form());
     }
@@ -1713,6 +1720,11 @@
       if ((b = t.closest("[data-f]"))) {
         var c = b.getAttribute("data-f"), at = cats.indexOf(c);
         if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
+        draw(); return;
+      }
+      if ((b = t.closest("[data-s]"))) {
+        var sh = b.getAttribute("data-s"), si = shops.indexOf(sh);
+        if (!sh) shops = []; else if (si >= 0) shops.splice(si, 1); else shops.push(sh);
         draw(); return;
       }
       if ((b = t.closest("button.sp-want"))) {

@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.18",
+  ver: "v3.19",
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
   install: {
     title: "把旅帖加到手機桌面",
@@ -221,7 +221,7 @@ window.TRIP = {
       title: "待購清單",
       lead: "大家推薦想買的東西，各家按「我要買」，方便湊團購。按「給店員看」會全螢幕顯示日文和圖片。",
       empty: "還沒有東西。按下面的「推薦一樣商品」，或在 Notion「待購清單」加一列。",
-      all: "全部", mine: "我們家要買的", hideBought: "隱藏已買", none: "沒有符合篩選的商品。",
+      all: "全部", mine: "我們家要買的", hideBought: "隱藏已買", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
       wantBtn: "我要買", wantOf: "要買：", wantNone: "還沒有人要買", fams: "家",
       staff: "給店員看", staffPre: "こちらの商品を探しています。", bought: "已買", by: "推薦",
       pickFam: "要按「我要買」或推薦商品，先在右上角選你們家。",

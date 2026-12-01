@@ -7,11 +7,9 @@
  * 登出：POST /api/logout，清掉 cookie（網頁那邊另外清掉手機上記的密碼和離線快取）。
  *
  * cookie 的值是用 FAMILY_PASS 算出來的簽章，不是密碼本身；換家庭密碼，所有人都要重新登入。
- * /api/seed 是一次性搬家用，自己檢查內容，不用登入。
  */
 const COOKIE = "n27auth", AGE = 60 * 60 * 24 * 30;
 const LOCKED = /^\/(assets\/trip-private\.js|assets\/notion-data\.js|api\/.*)$/;
-const OPEN_API = /^\/api\/(login|logout|seed)$/;
 
 async function sign(pass) {
   const enc = new TextEncoder();
@@ -32,7 +30,6 @@ function json(o, status, extra) {
 
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url), path = url.pathname;
-  if (OPEN_API.test(path) && path !== "/api/login" && path !== "/api/logout") return next();
   if (path === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": setCookie("", 0) });
   if (!env.FAMILY_PASS) return LOCKED.test(path) ? json({ error: "not-configured" }, 503) : next();
   const good = await sign(env.FAMILY_PASS);
