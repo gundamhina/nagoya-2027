@@ -1897,6 +1897,8 @@
     function form() {
       var F = S.f;
       return '<details class="sp-add"><summary>' + S.add + '</summary><form class="sp-form">' +
+        '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><span class="sp-ptip">' + S.aiTip + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
+          '<span class="sp-pbtn">' + S.photoPick + '</span></label><img class="sp-prev" alt="" hidden><button type="button" class="sp-unpick" hidden>' + S.photoDrop + '</button></div><p class="fine sp-ai" hidden></p></div>' +
         '<label>' + F.name + '<input name="name" maxlength="60" required></label>' +
         '<label>' + F.ja + '<input name="ja" maxlength="80" lang="ja"></label>' +
         '<label>' + F.cat + '<select name="cat">' + each(catChoices(), function (c) { return '<option value="' + attr(c) + '">' + c + "</option>"; }) + "</select>" +
@@ -1907,8 +1909,6 @@
         }) + '<input name="shopNew" maxlength="30" placeholder="' + attr(F.shopNew) + '"></fieldset>' +
         '<label>' + F.price + '<input name="price" type="number" inputmode="numeric" min="0" step="1"></label>' +
         '<label>' + F.note + '<input name="note" maxlength="100"></label>' +
-        '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
-          '<span class="sp-pbtn">' + S.photoPick + '</span></label><img class="sp-prev" alt="" hidden><button type="button" class="sp-unpick" hidden>' + S.photoDrop + '</button></div><p class="fine sp-ai" hidden></p></div>' +
         '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://"></label>' +
         '<label class="sp-also"><input name="want" type="checkbox" checked>' + S.addAlso + "</label>" +
         '<button type="submit">' + S.addSend + "</button></form></details>";
