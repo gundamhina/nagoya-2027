@@ -1370,3 +1370,5 @@ html:has(#map.is-active){overflow-y:hidden;}
 .fx-add{font:inherit;font-size:13px;color:var(--ink);background:none;border:2px dashed var(--dash,var(--rule));border-radius:99px;padding:4px 14px;cursor:pointer;}
 .fx-sum{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;}
 .fx-sum .fx-in .v{font-family:var(--round);font-weight:700;font-size:28px;color:var(--ink);}
+/* 行程項的參考連結 */
+.plink{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:4px;font-size:12px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:50%;vertical-align:2px;text-decoration:none;}

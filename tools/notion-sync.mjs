@@ -29,6 +29,7 @@ function val(p) {
     case "select": return p.select ? p.select.name : null;
     case "multi_select": return p.multi_select.map((o) => o.name);
     case "checkbox": return p.checkbox;
+    case "url": return p.url || null;
     default: return null;
   }
 }
@@ -63,12 +64,14 @@ function paras(s) {
 function byOrder(a, b) { return (a["順序"] ?? 999) - (b["順序"] ?? 999); }
 function list(v) { return Array.isArray(v) && v.length ? v : null; }
 
-/* 四張表的資料列 → 網站要的形狀。拆出來是為了不連 Notion 也能測 */
+/* 五張表的資料列 → 網站要的形狀。拆出來是為了不連 Notion 也能測。時間軸的「連結」欄（網址）變成行程項的 url */
 export function build(t) {
   const plans = {};
   t.plan.filter((r) => r["行程項"] && r["日期"]).sort(byOrder).forEach((r) => {
     (plans[r["日期"]] = plans[r["日期"]] || []).push({
-      t: r["時間"] || null, text: line(r["行程項"]), way: r["交通方式"] || null, must: !!r["必去"], who: list(r["組別"])
+      t: r["時間"] || null, text: line(r["行程項"]), way: r["交通方式"] || null, must: !!r["必去"], who: list(r["組別"]),
+      /* 連結只收 http(s)，別的（例如 javascript:）一律丟掉；沒填就不放這個欄位，輸出才不會每一項都多一行 */
+      ...(/^https?:\/\//i.test(r["連結"] || "") ? { url: r["連結"] } : {})
     });
   });
   return {

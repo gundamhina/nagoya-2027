@@ -22,6 +22,10 @@
       return '<button class="item" type="button" aria-pressed="' + on + '" data-tk="' + i + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + x + "</span></button>";
     }) + "</div>";
   }
+  /* 行程項後面的 ↗：時間軸的「連結」欄。只接受 http(s) 網址 */
+  function plink(p) {
+    return p.url && /^https?:\/\//i.test(p.url) ? ' <a class="plink" href="' + attr(p.url) + '" target="_blank" rel="noopener noreferrer" aria-label="開啟參考連結">↗</a>' : "";
+  }
   /* 一句日文一列，點一下放大 */
   function say(p) {
     return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
@@ -282,7 +286,7 @@
       for (var n in d) out[n] = d[n];
       out.crew = gids(d.crew) || [];
       out.pending = d.pending ? gid(d.pending) : null;
-      out.plan = d.plan.map(function (p) { return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who) }; });
+      out.plan = d.plan.map(function (p) { return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null }; });
       return out;
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
@@ -399,7 +403,7 @@
     var list = items.length ? '<ol class="tc-plan">' + each(items, function (p, k) {
       var r = span(p), st = k === now ? "now" : k === next ? "next" : mins >= 0 && r && r[1] < mins ? "done" : "";
       return '<li class="' + (st ? "is-" + st : "") + (p.t ? "" : " no-t") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' +
-        (st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "") + p.text +
+        (st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "") + p.text + plink(p) +
         (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span></li>";
     }) + "</ol>" : "";
     /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」 */
@@ -592,7 +596,7 @@
       function plan(d) {
         if (!d.plan || !d.plan.length) return "";
         return '<ol class="plan">' + each(d.plan, function (p) {
-          return '<li class="' + (p.t ? "" : "no-t") + (mineItem(p, d) ? "" : " is-off") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text +
+          return '<li class="' + (p.t ? "" : "no-t") + (mineItem(p, d) ? "" : " is-off") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text + plink(p) +
             (p.way || p.must ? '<span class="ptags">' + (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span>" : "") + "</span></li>";
         }) + "</ol>";
       }

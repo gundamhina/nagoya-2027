@@ -41,7 +41,7 @@ python tools/serve.py
 
 - 航班、票價、人數、分攤金額都是真實資料，**不要臆測或自行補值**。數字不確定就標「待確認」，不要填推估值而不註明。
 - **內容只有一份：`assets/trip-data.js`。** 行程、人數、航班、住宿、提醒、氣溫、打包清單都在這裡。改內容只改這個檔案，**不要把文字直接寫進 HTML 或樣板**。
-- **例外：每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那五張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 10 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。
+- **例外：每天的行程、時間軸、門票、出發前確認、地點清單改在 Notion 維護。** 在 Notion「2027 名古屋」底下的「網站同步用（公開內容）」那五張表改，不要改 `trip-data.js` 裡的同一塊。`tools/notion-sync.mjs` 每 10 分鐘（GitHub Actions `notion-sync.yml`）把它寫成 `assets/notion-data.js`，`render.js` 用它蓋掉 `trip-data.js` 的同一塊；`trip-data.js` 那份只在還沒同步過或載入失敗時當備用。那一頁是公開內容，不要放金額、訂位代號、護照姓名、電話。地圖（每天的 `map`）、集章、組別對照這些 Notion 沒有的欄位仍在 `trip-data.js`。「時間軸」表的「連結」欄（網址）會變成行程項的 `url`，今天卡和行程頁在那一項後面顯示 ↗；同步程式和 `render.js` 都只接受 http(s) 網址。
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
