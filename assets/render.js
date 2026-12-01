@@ -1352,7 +1352,7 @@
   (function () {
     var KEY = "nagoya2027.debug", v = document.querySelector(".foot .v"), on = false, taps = 0, timer;
     try { on = localStorage.getItem(KEY) === "1"; } catch (e) {}
-    var qs = new URLSearchParams(location.search), sim = qs.get("today") || qs.get("now") || qs.get("wx") || qs.get("install");
+    var qs = new URLSearchParams(location.search), sim = qs.get("today") || qs.get("now") || qs.get("wx") || qs.get("install") || qs.get("at");
     if (v) v.addEventListener("click", function () {
       taps += 1; clearTimeout(timer); timer = setTimeout(function () { taps = 0; }, 1500);
       if (taps < 5) return;
@@ -1366,18 +1366,24 @@
       var box = document.createElement("div");
       box.id = "dbg";
       box.className = "dbg";
-      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || "", { ios: "iPhone", android: "Android", line: "LINE", inapp: "Facebook" }[qs.get("install")] || ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
+      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || "", { ios: "iPhone", android: "Android", line: "LINE", inapp: "Facebook" }[qs.get("install")] || "", qs.get("at") ? "模擬位置" : ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
         '<div class="dbg-in" hidden><label>日期<select class="d"><option value="">不模擬（今天）</option>' + days.map(function (d) {
           var p = d.date.split("/"), val = y + "-" + (p[0] < 10 ? "0" : "") + p[0] + "-" + (p[1] < 10 ? "0" : "") + p[1];
           return '<option value="' + val + '">' + d.date + "（" + d.wd + "）" + d.title.slice(0, 10) + "</option>";
         }).join("") + '</select></label><label>時間<input class="t" type="time" step="900"></label>' +
         '<label>天氣<select class="w"><option value="">真實天氣</option><option value="cloud">陰天</option><option value="rain">下雨</option><option value="snow">下雪</option></select></label>' +
         '<label>加到桌面<select class="i"><option value="">照實際手機</option><option value="ios">iPhone</option><option value="android">Android</option><option value="line">LINE 裡打開</option><option value="inapp">Facebook 裡打開</option></select></label>' +
+        '<label>位置（我在店裡）<select class="loc"><option value="">真實位置</option>' + T.debugPlaces.map(function (p) {
+          return '<option value="' + p.ll + '">' + p.name + "</option>";
+        }).join("") + '<option value="custom">自訂座標…</option></select></label><input class="loc2" placeholder="緯度,經度（例如 35.1647,136.9070）" hidden>' +
         '<div class="dbg-b"><button type="button" class="apply">套用</button><button type="button" class="reset">清除</button><button type="button" class="off">關掉面板</button></div>' +
         '<p>時間只影響今天卡的「現在／下一個」，沒選就當作中午。要再打開，連點頁尾版號五下。</p></div>';
       document.body.appendChild(box);
       var d = box.querySelector(".d"), t = box.querySelector(".t"), w = box.querySelector(".w"), ins = box.querySelector(".i"), inn = box.querySelector(".dbg-in"), tab = box.querySelector(".dbg-tab");
       d.value = qs.get("today") || ""; t.value = qs.get("now") || ""; w.value = qs.get("wx") || ""; ins.value = qs.get("install") || "";
+      var loc = box.querySelector(".loc"), loc2 = box.querySelector(".loc2"), at = qs.get("at") || "";
+      loc.value = at; if (at && loc.value !== at) { loc.value = "custom"; loc2.hidden = false; loc2.value = at; }
+      loc.addEventListener("change", function () { loc2.hidden = loc.value !== "custom"; });
       tab.addEventListener("click", function () { inn.hidden = !inn.hidden; tab.setAttribute("aria-expanded", !inn.hidden); });
       box.querySelector(".apply").addEventListener("click", function () {
         var q = new URLSearchParams();
@@ -1385,6 +1391,8 @@
         if (t.value) q.set("now", t.value);
         if (w.value) q.set("wx", w.value);
         if (ins.value) q.set("install", ins.value);
+        var ll = loc.value === "custom" ? loc2.value.replace(/\s/g, "") : loc.value;
+        if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(ll)) q.set("at", ll);
         location.search = q.toString();
       });
       box.querySelector(".reset").addEventListener("click", function () { location.search = ""; });
@@ -1518,10 +1526,13 @@
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
         .then(function (j) { return j.some(function (x) { return meters(lat, lon, +x.lat, +x.lon) <= 150; }); });
     }
+    /* 測試面板的「位置」：網址有 at=緯度,經度 就用它，不問手機 */
+    var testAt = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
     function locate() {
-      if (!navigator.geolocation) { draw(N.noLoc); return; }
+      if (!testAt && !navigator.geolocation) { draw(N.noLoc); return; }
       draw(N.locating);
-      navigator.geolocation.getCurrentPosition(function (p) {
+      var get = testAt ? function (ok) { ok({ coords: { latitude: +testAt[1], longitude: +testAt[2] } }); } : navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+      get(function (p) {
         var todo = Object.keys(counts()), lat = p.coords.latitude, lon = p.coords.longitude;
         (function next(i) {
           if (i >= todo.length || !dlg.open) { if (dlg.open) draw(nearby.length ? "" : N.noMatch); return; }
@@ -1802,7 +1813,8 @@
         }) + '<input name="shopNew" maxlength="30" placeholder="' + attr(F.shopNew) + '"></fieldset>' +
         '<label>' + F.price + '<input name="price" type="number" inputmode="numeric" min="0" step="1"></label>' +
         '<label>' + F.note + '<input name="note" maxlength="100"></label>' +
-        '<label>' + F.photo + '<input name="photo" type="file" accept="image/*"></label>' +
+        '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
+          '<span class="sp-pbtn">' + S.photoPick + '</span></label><img class="sp-prev" alt="" hidden><button type="button" class="sp-unpick" hidden>' + S.photoDrop + "</button></div></div>" +
         '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://"></label>' +
         '<label class="sp-also"><input name="want" type="checkbox" checked>' + S.addAlso + "</label>" +
         '<button type="submit">' + S.addSend + "</button></form></details>";
@@ -1873,6 +1885,12 @@
         if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
         draw(); return;
       }
+      if ((b = t.closest(".sp-unpick"))) {
+        var w = b.closest(".sp-photo"), inp = w.querySelector("input[name=photo]");
+        inp.value = "";
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
       if ((b = t.closest("[data-s]"))) {
         var sh = b.getAttribute("data-s"), si = shops.indexOf(sh);
         if (!sh) shops = []; else if (si >= 0) shops.splice(si, 1); else shops.push(sh);
@@ -1897,6 +1915,15 @@
       }
     });
     box.addEventListener("change", function (e) {
+      /* 選了照片：顯示縮圖，按鈕改成「換一張」，旁邊出現「不要照片」 */
+      if (e.target.name === "photo") {
+        var wrap = e.target.closest(".sp-photo"), f = e.target.files && e.target.files[0], img = wrap.querySelector(".sp-prev");
+        if (img.src) URL.revokeObjectURL(img.src);
+        img.hidden = !f; if (f) img.src = URL.createObjectURL(f); else img.removeAttribute("src");
+        wrap.querySelector(".sp-unpick").hidden = !f;
+        wrap.querySelector(".sp-pbtn").textContent = f ? S.photoAgain : S.photoPick;
+        return;
+      }
       var k = e.target.getAttribute("data-t");
       if (k === "mine") mineOnly = e.target.checked; else if (k === "bought") hideBought = e.target.checked; else return;
       draw();
