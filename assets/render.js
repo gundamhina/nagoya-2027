@@ -415,7 +415,7 @@
       var I = T.install;
       return '<div class="inst" id="inst" hidden><img class="ic" src="assets/icons/icon-192.png" alt="" width="48" height="48">' +
         '<div class="tx"><p class="h">' + I.title + '</p><p class="ld">' + I.lead + '</p><p class="how"></p>' +
-        '<div class="bt"><button type="button" class="go" hidden>' + I.btn + '</button><button type="button" class="no">' + I.later + "</button></div></div></div>";
+        '<div class="bt"><button type="button" class="go" hidden>' + I.btn + '</button><a class="go ext" hidden>' + I.ext + '</a><button type="button" class="no">' + I.later + "</button></div></div></div>";
     },
 
     "hero-tags": function () {
@@ -1146,8 +1146,9 @@
      只在手機上、而且不是從桌面圖示打開時出現。每次打開都出現，按「之後別再出現」就不再出現（記在這支手機上）。
      它是放在總覽最上面的一張卡，不是蓋住畫面的彈窗；Android Chrome 自己的安裝橫幅也一併擋掉，只留這張卡。
      Android Chrome 會發 beforeinstallprompt，收到就換成「加到桌面」按鈕叫出系統的安裝視窗；
-     iPhone 沒有這個事件，只能教怎麼從分享選單加；LINE、Facebook 裡的瀏覽器不能加，教先用瀏覽器開。
-     測試：網址加 install=ios、android 或 inapp，桌機也會照那種手機顯示（不管有沒有按過之後別再出現）。 */
+     iPhone 沒有這個事件，只能教怎麼從分享選單加；LINE、Facebook 裡的瀏覽器不能加，要先用瀏覽器開。
+     LINE 認得網址參數 openExternalBrowser=1，帶著它的連結會直接用手機的瀏覽器打開，所以給一顆按鈕；Facebook 沒有，只能教點選單。
+     測試：網址加 install=ios、android、line 或 inapp，桌機也會照那種手機顯示（不管有沒有按過之後別再出現）。 */
   (function () {
     var box = document.getElementById("inst");
     if (!box) return;
@@ -1155,11 +1156,21 @@
     var how = box.querySelector(".how"), go = box.querySelector(".go"), ask = null;
     var standalone = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
     var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    var kind = force || (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua) ? "inapp" : ios ? "ios" : /Android/.test(ua) ? "android" : "");
+    var kind = force || (/Line\//i.test(ua) ? "line" : /FBAN|FBAV|Instagram|MicroMessenger/i.test(ua) ? "inapp" : ios ? "ios" : /Android/.test(ua) ? "android" : "");
     var dismissed = false;
     try { dismissed = localStorage.getItem(KEY) === "no"; } catch (e) {}
     function hide() { box.hidden = true; }
-    function show() { how.textContent = I[kind]; box.hidden = false; }
+    function show() {
+      how.textContent = I[kind];
+      box.hidden = false;
+      if (kind !== "line") return;
+      var u = new URL(location.href);
+      u.searchParams.delete("install");
+      u.searchParams.set("openExternalBrowser", "1");
+      var ext = box.querySelector(".ext");
+      ext.href = u.toString();
+      ext.hidden = false;
+    }
     /* Android Chrome：擋掉它自己的安裝橫幅；卡片有出現時，說明文字換成直接叫出安裝視窗的按鈕 */
     window.addEventListener("beforeinstallprompt", function (e) {
       e.preventDefault();
@@ -1202,13 +1213,13 @@
       var box = document.createElement("div");
       box.id = "dbg";
       box.className = "dbg";
-      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || "", { ios: "iPhone", android: "Android", inapp: "LINE" }[qs.get("install")] || ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
+      box.innerHTML = '<button type="button" class="dbg-tab" aria-expanded="false">' + (sim ? "測試中 · " + [qs.get("today") ? qs.get("today").slice(5).replace("-", "/") : "", qs.get("now") || "", { cloud: "陰天", rain: "下雨", snow: "下雪" }[qs.get("wx")] || "", { ios: "iPhone", android: "Android", line: "LINE", inapp: "Facebook" }[qs.get("install")] || ""].filter(Boolean).join(" · ") : "測試面板") + "</button>" +
         '<div class="dbg-in" hidden><label>日期<select class="d"><option value="">不模擬（今天）</option>' + days.map(function (d) {
           var p = d.date.split("/"), val = y + "-" + (p[0] < 10 ? "0" : "") + p[0] + "-" + (p[1] < 10 ? "0" : "") + p[1];
           return '<option value="' + val + '">' + d.date + "（" + d.wd + "）" + d.title.slice(0, 10) + "</option>";
         }).join("") + '</select></label><label>時間<input class="t" type="time" step="900"></label>' +
         '<label>天氣<select class="w"><option value="">真實天氣</option><option value="cloud">陰天</option><option value="rain">下雨</option><option value="snow">下雪</option></select></label>' +
-        '<label>加到桌面<select class="i"><option value="">照實際手機</option><option value="ios">iPhone</option><option value="android">Android</option><option value="inapp">LINE 裡打開</option></select></label>' +
+        '<label>加到桌面<select class="i"><option value="">照實際手機</option><option value="ios">iPhone</option><option value="android">Android</option><option value="line">LINE 裡打開</option><option value="inapp">Facebook 裡打開</option></select></label>' +
         '<div class="dbg-b"><button type="button" class="apply">套用</button><button type="button" class="reset">清除</button><button type="button" class="off">關掉面板</button></div>' +
         '<p>時間只影響今天卡的「現在／下一個」，沒選就當作中午。要再打開，連點頁尾版號五下。</p></div>';
       document.body.appendChild(box);

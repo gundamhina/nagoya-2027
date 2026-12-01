@@ -1275,6 +1275,7 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .inst .bt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;}
 .inst .go{font:inherit;font-size:14px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:5px 16px;cursor:pointer;}
 .inst .go[hidden]{display:none;}
+.inst a.go{text-decoration:none;}
 .inst .no{font:inherit;font-size:13px;color:var(--body);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;}
 /* ── 地點地圖頁：地圖填滿一個畫面，清單在底部抽屜（桌機是左邊側欄） ── */
 .mp{position:relative;height:calc(100vh - var(--bar-h,120px) - 44px);height:calc(100dvh - var(--bar-h,120px) - 44px);min-height:360px;margin-top:8px;
