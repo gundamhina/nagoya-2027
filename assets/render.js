@@ -2951,7 +2951,7 @@
             '<p class="fine">' + [L.acctInitT.replace("{a}", money(a.init, cur))].concat(st.tin ? [L.acctInT.replace("{a}", money(st.tin, cur))] : [], st.tout ? [L.acctOutT.replace("{a}", money(st.tout, cur))] : [],
               [L.acctSpentT.replace("{a}", ap + money(Math.round(st.spent * 100) / 100, cur))]).join("，") + "</p>"
             : '<p class="lg-acct-n"><span>' + L.acctSpent + "</span><b>" + ap + money(Math.round(st.spent * 100) / 100, cur) + "</b></p>") +
-          (a === cash ? oweNote(st.left) : "") +
+          (a === cash ? oweNote(st.left, !a.init && !st.tin && !st.spent) : "") +
           (st.est ? '<p class="lg-acct-owe lg-est">' + L.estNote.replace("{n}", st.est) + "</p>" : "") +
           '<p class="lg-acct-b">' + (spendable(a) && a.type !== "現金" ? '<button type="button" data-acct="topup" data-id="' + attr(a.id) + '">' + L.acctTopup + "</button>" : "") +
           '<button type="button" data-acct="edit" data-id="' + attr(a.id) + '">' + L.acctEdit + "</button></p></div>";
@@ -2961,10 +2961,12 @@
         '<p class="fine lg-payee-now">' + (py ? L.payeeNow.replace("{a}", py.acct ? (py.code ? py.code + " " : "") + "…" + py.acct.replace(/-/g, "").slice(-4) : L.payeeNoAcct).replace("{q}", py.qr.length) : L.payeeNone) + "</p>";
     }
     /* 日幣現金卡片下面：日圓結算我家欠別人（或別人欠我們）多少，還完（收回）後剩多少能花 */
-    function oweNote(left) {
-      var r = settle("日圓"), b = r ? r.bal[me] || 0 : 0;
+    function oweNote(left, unset) {
+      var r = settle("日圓"), b = r ? r.bal[me] || 0 : 0, after = Math.round(left + b);
       if (Math.abs(b) < 0.5) return "";
-      return '<p class="lg-acct-owe ' + (b < 0 ? "lg-neg" : "lg-pos") + '">' + (b < 0 ? L.cashOwe : L.cashOwed).replace("{a}", money(Math.abs(b), "日圓")).replace("{b}", money(Math.round(left + b), "日圓")) + "</p>";
+      /* 還沒填初始金額：只寫欠多少，提醒先填；還完不夠時寫還差多少，不要出現「剩 ¥-74,140」 */
+      var tail = unset ? L.cashUnset : after < 0 ? L.cashShort.replace("{b}", money(-after, "日圓")) : (b < 0 ? L.cashLeft : L.cashGot).replace("{b}", money(after, "日圓"));
+      return '<p class="lg-acct-owe ' + (b < 0 ? "lg-neg" : "lg-pos") + '">' + (b < 0 ? L.cashOwe : L.cashOwed).replace("{a}", money(Math.abs(b), "日圓")) + tail + "</p>";
     }
     /* 小表單視窗（帳戶、加值共用）：fields 是 HTML，按儲存時呼叫 submit(form) 回傳 Promise */
     function formDlg(title, fields, okText, submit, extra) {

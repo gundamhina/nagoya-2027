@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.39",
+  ver: "v3.40",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -43,7 +43,7 @@ window.TRIP = {
     rateLabel: "參考匯率 1 日圓 =", rateUnit: "台幣", rateSaved: "參考匯率改成 {r} 了",
     repayUseTwd: "用台幣還", repayRate: "匯率（兩家說好的，1 日圓換多少台幣）", repayTwd: "實際付多少台幣", repayTwdTip: "結算照上面的日圓金額扣，台幣和匯率只是記下來。", repayTwdTag: "付台幣 {a}（匯率 {r}）", approxTwd: "（全部換成台幣約 {a}）",
     acctTitle: "我家的帳戶", acctLead: "記帳時選「用什麼付」，這裡就算得出每個帳戶花了多少；現金、IC 卡會算剩多少。只看得到自己家的。",
-    acctNone: "（不記）", payMatched: "付款方式「{p}」→ 選了 {a}。", payUnmatched: "付款方式「{p}」，請自己選用什麼付。", twdPhCard: "{a} 扣台幣：填刷卡通知的金額", cashName: "日幣現金", cashOwe: "日圓結算還欠別人 {a}，還完剩 {b} 能花", cashOwed: "日圓結算別人還欠我們 {a}，收回後有 {b}", acctEmpty: "（{f}還沒有帳戶，先到上面「我家的帳戶」新增）", acctAdd: "＋ 新增帳戶", acctEdit: "修改", acctTopup: "＋ 加值", acctLeft: "剩", acctSpent: "刷了", approx: "約 ",
+    acctNone: "（不記）", payMatched: "付款方式「{p}」→ 選了 {a}。", payUnmatched: "付款方式「{p}」，請自己選用什麼付。", twdPhCard: "{a} 扣台幣：填刷卡通知的金額", cashName: "日幣現金", cashOwe: "日圓結算還欠別人 {a}", cashOwed: "日圓結算別人還欠我們 {a}", cashLeft: "，還完剩 {b} 能花", cashGot: "，收回後有 {b}", cashShort: "，手上的日幣不夠還，還差 {b}", cashUnset: "（先按「修改」填出發帶了多少日幣，才算得出還完剩多少）", acctEmpty: "（{f}還沒有帳戶，先到上面「我家的帳戶」新增）", acctAdd: "＋ 新增帳戶", acctEdit: "修改", acctTopup: "＋ 加值", acctLeft: "剩", acctSpent: "刷了", approx: "約 ",
     acctInitT: "初始 {a}", acctInT: "加值 +{a}", acctOutT: "轉去加值 −{a}", acctSpentT: "花了 {a}", acctOff: "停用", acctOffLabel: "停用（記帳時不列出來）", acctBy: "用 {a} 付",
     acctName: "帳戶名稱", acctNamePh: "例如：日幣現金、Suica、台新信用卡（不要寫卡號）", acctType: "類型", acctTypes: ["現金", "IC卡", "電子支付", "信用卡", "其他"],
     acctInit: "初始金額（現金、IC 卡出發時有多少）", acctLast4: "卡號最後 4 碼（選填，掃收據時用來分出是哪一張；不要填完整卡號）", acctAddTitle: "新增帳戶", acctEditTitle: "修改帳戶", acctTopups: "加值紀錄", acctFrom: "從 {a}",
