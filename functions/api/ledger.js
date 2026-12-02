@@ -11,10 +11,13 @@
  *       receipts、photos（新加的收據、商品照片，網頁縮好的 [{ type, data: base64 }]，各存進「收據」「商品照片」，每欄最多 6 張）、
  *       keep（修改時：{ receipts: [第幾張…], photos: [第幾張…] } 原本的照片留哪幾張；沒給 keep 就全部留著）、
  *       lines（明細 [{ name, amount, who }]，who 是家庭名字或「大家分」；有明細時 among 是「大家分」那幾行由哪幾家分，可以空著）。
+ *       split（{ 家庭: 應分金額 }，網頁照上面的規則算好的，加起來要等於金額）。
+ * 存檔後把 split 寫進「分攤」表（一家一列：付了、應分，記帳當下的數字），Notion 上可以照家庭加總；刪除時一起刪。
+ * 分攤表沒寫成功時帳目還是存了，回傳 warn: "split"（網頁請他再存一次）。GET 的每一筆帶 split（分攤表裡的應分），沒有就沒有這個欄位。
  * 家庭名字只接受 Notion「旅伴」表裡有的。修改、刪除之前先確認那一頁真的在「帳目」表裡。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { LEDGER_DB, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
+import { LEDGER_DB, SPLIT_DB, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
 import { chunks } from "../../lib/private.mjs";
 import { json, notion, queryAll, bare, text, rich, readWrite, families, uploadFile } from "../../lib/server.mjs";
 
@@ -55,8 +58,42 @@ const ID = /^[0-9a-f-]{32,36}$/i;
 
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
-  try { return json({ items: ledgerItems(await queryAll(env, LEDGER_DB, rowOf)) }); }
+  try {
+    const [rows, splits] = await Promise.all([
+      queryAll(env, LEDGER_DB, rowOf),
+      queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; })
+    ]);
+    return json({ items: ledgerItems(rows).map((it) => { const s = splits[it.id.replace(/-/g, "")]; if (s) it.split = s; return it; }) });
+  }
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
+}
+
+/* 分攤表裡某一筆帳目的列 */
+async function splitRows(env, id) {
+  const j = await notion(env, "databases/" + SPLIT_DB + "/query", "POST", { page_size: 100, filter: { property: "帳目", relation: { contains: id } } });
+  return j.results.map(rowOf);
+}
+/* 把一筆帳目的分攤寫成 want（{ 家庭: { paid, owe } }）：一樣的不動、有變的改、多的刪、少的補。want 是 null 就全部刪掉 */
+async function syncSplit(env, id, title, cur, want) {
+  const seen = {};
+  for (const r of await splitRows(env, id)) {
+    const fam = r["家庭"];
+    if (want && want[fam] && !seen[fam]) seen[fam] = r;
+    else await notion(env, "pages/" + r._id, "PATCH", { archived: true });
+  }
+  for (const fam in want || {}) {
+    const w = want[fam], r = seen[fam];
+    if (r && r["付了"] === w.paid && r["應分"] === w.owe && r["幣別"] === cur && r["項目"] === title) continue;
+    const props = { "項目": { title: rich(title) }, "帳目": { relation: [{ id }] }, "家庭": { select: { name: fam } }, "幣別": { select: { name: cur } },
+      "付了": { number: w.paid }, "應分": { number: w.owe } };
+    if (r) await notion(env, "pages/" + r._id, "PATCH", { properties: props });
+    else await notion(env, "pages", "POST", { parent: { database_id: SPLIT_DB }, properties: props });
+  }
+}
+/* 存好帳目之後寫分攤表；失敗不影響帳目，回傳 false */
+async function trySync(env, id, title, cur, want) {
+  try { await syncSplit(env, id, title, cur, want); return true; }
+  catch (e) { console.error("ledger_split_write_failed", e.message); return false; }
 }
 
 /* 網頁送來的 item → Notion 欄位；不合格回傳 { error } */
@@ -114,12 +151,25 @@ export async function onRequestPost({ request, env }) {
     if (b.action === "delete") {
       if (!(await mine(env, b.id))) return json({ error: "not-found" }, 404);
       await notion(env, "pages/" + b.id, "PATCH", { archived: true });
-      return json({ ok: true, id: b.id });
+      const ok = await trySync(env, b.id, "", "", null);
+      return json(ok ? { ok: true, id: b.id } : { ok: true, id: b.id, warn: "split" });
     }
     if (b.action !== "add" && b.action !== "edit") return json({ error: "bad-action" }, 400);
     const it = b.item || {};
-    const p = props(it, await families(env), b.family);
+    const names = await families(env);
+    const p = props(it, names, b.family);
     if (p.error) return json({ error: p.error }, 400);
+    const amount = p.props["金額"].number;
+    const owe = it.split ? cleanSplit(it.split, names, amount) : null;
+    if (it.split && !owe) return json({ error: "bad-split" }, 400);
+    /* 存好之後：分攤表一起更新，回傳的那一筆帶 split（舊版網頁沒送 split 就不動分攤表） */
+    const finish = async (page) => {
+      const item = ledgerItem(rowOf(page));
+      if (!owe) return json({ item });
+      const ok = await trySync(env, page.id, p.props["項目"].title[0].text.content, p.props["幣別"].select.name, splitWant(it.payer, amount, owe));
+      item.split = owe;
+      return json(ok ? { item } : { item, warn: "split" });
+    };
     const page0 = b.action === "edit" ? await mine(env, b.id) : null;
     if (b.action === "edit" && !page0) return json({ error: "not-found" }, 404);
     const cols = {};
@@ -136,10 +186,9 @@ export async function onRequestPost({ request, env }) {
         for (const k of keys) p.props[COLS[k]] = { files: (await reupload(env, cols[k].kept)).concat(cols[k].uploaded) };
         done = await notion(env, "pages/" + b.id, "PATCH", { properties: p.props });
       }
-      return json({ item: ledgerItem(rowOf(done)) });
+      return finish(done);
     }
-    const page = await notion(env, "pages", "POST", { parent: { database_id: LEDGER_DB }, properties: p.props });
-    return json({ item: ledgerItem(rowOf(page)) });
+    return finish(await notion(env, "pages", "POST", { parent: { database_id: LEDGER_DB }, properties: p.props }));
   } catch (e) {
     console.error("ledger_write_failed", b.action, e.message);
     return json({ error: "notion" }, 502);

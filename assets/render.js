@@ -2243,7 +2243,7 @@
 
   /* ---------- 分帳 ----------
      帳目在 Notion「帳目」（/api/ledger）。一筆＝誰付了多少、要哪幾家分、怎麼分。日圓和台幣分開結算。
-     每家分多少：分人頭＝大人＋小孩；不算小孩＝大人；小孩算0.5＝大人＋小孩÷2；自訂＝照比例（代購時是份數）。
+     每家分多少：分人頭＝大人＋小孩；不算小孩＝大人；小孩算0.5＝大人＋小孩÷2；一家一份＝每家 1 份；自訂＝照比例（代購時是份數）。
      結算：每家「付了」減「該分」，正的要收、負的要付，再配成最少幾筆轉帳。人數來自 Notion「旅伴」的大人數、小孩數。
      記一筆的視窗（T.ledgerOpen）待購頁按「已買」時也會叫出來。 */
   (function () {
@@ -2255,6 +2255,7 @@
     function weight(it, n) {
       if (it.method === "自訂") return +(it.ratio && it.ratio[n]) || 0;   /* 舊的帳目：照自訂比例 */
       var f = famOf(n), a = f ? f.na || 0 : 0, k = f ? f.nk || 0 : 0;
+      if (it.method === "一家一份") return 1;
       return it.method === "不算小孩" ? a : it.method === "小孩算0.5" ? a + k / 2 : a + k;
     }
     /* 每家分多少。有明細時：寫了家庭的那幾行直接算那一家，「大家分」的加起來照分攤方式分給勾的那幾家；
@@ -2267,6 +2268,12 @@
     }
     /* 固定金額：手動改過金額的家庭就是那個數；剩下的錢照原本算出來的比例分給其他家 */
     function shares(it) {
+      /* 存檔時算好、存在分攤表的數字（之後旅伴人數改了也不會變）；加起來跟金額對不上（有人在 Notion 改過金額）就重算 */
+      if (it.split) {
+        var sp = {}, tot = 0;
+        for (var n0 in it.split) { sp[n0] = it.split[n0]; tot += it.split[n0]; }
+        if (Math.abs(tot - it.amount) < 0.05 + Object.keys(sp).length * 0.01) return sp;
+      }
       var base = baseShares(it), fx = it.fixed || {}, keys = Object.keys(fx).filter(function (n) { return it.among.indexOf(n) >= 0; });
       if (!keys.length) return base;
       var out = {}, left = it.amount, rest = 0;
@@ -2336,12 +2343,8 @@
           }) : '<p class="fine">' + L.even + "</p>") + "</div>" +
           (Object.keys(r.self).length ? '<p class="fine lg-selfsum">' + L.selfSum + "：" + fams.filter(function (n) { return r.self[n]; }).map(function (n) { return n + " " + money(r.self[n], cur); }).join("、") + "</p>" : "");
       });
-      html += sec(L.listTitle, items.length ? items.length + " 筆" : "") + (items.length ? '<div class="lg-list">' + each(items, function (it, i) {
-        var s = shares(it);
-        return '<button type="button" class="lg-row" data-i="' + i + '"><span class="lg-d">' + (it.date ? it.date.slice(5).replace("-", "/") : "") + '</span><span class="lg-t">' + it.title +
-          '<span class="lg-c">' + it.cat + "</span>" + (isSelf(it) ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + ((it.lines || []).length ? '<span class="lg-c">' + L.linesTag + " " + it.lines.length + "</span>" : "") + zoomIcon(it.receipts, "🧾", L.hasPhoto) + zoomIcon(it.photos, "📷", L.hasItemPhoto) + "</span><span class=\"lg-a\">" + money(it.amount, it.cur) + '</span><span class="lg-w">' + it.payer + " " + L.paidBy + " · " + L.methods[it.method] + "：" +
-          it.among.map(function (n) { return n + " " + money(s[n], it.cur); }).join("、") + "</span></button>";
-      }) + "</div>" : '<p class="fine">' + L.empty + "</p>");
+      html += sec(L.listTitle, items.length ? items.length + " 筆" : "") + (items.length ? '<div class="lg-list">' + listRows() + "</div>" : '<p class="fine">' + L.empty + "</p>");
+      if (items.length) html += '<p class="lg-export"><button type="button" data-exp="items">' + L.expItems + '</button><button type="button" data-exp="settle">' + L.expSettle + "</button></p>";
       box.innerHTML = html;
     }
     function load() {
@@ -2349,6 +2352,30 @@
         console.warn("ledger_load_failed", x.message);
         if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
       });
+    }
+    /* 帳目清單：照日期分組（新的在上面）；一筆＝品名和金額、分類·誰付·怎麼分·小圖示、有分到錢的各家（自己家標亮） */
+    function listRows() {
+      var order = items.map(function (it, i) { return i; }).sort(function (a, b) { return (items[b].date || "").localeCompare(items[a].date || "") || a - b; });
+      var day = null, html = "";
+      order.forEach(function (i) {
+        var it = items[i], d = it.date || "";
+        if (d !== day) { day = d; html += '<p class="lg-day">' + dayLabel(d) + "</p>"; }
+        var s = shares(it), self = isSelf(it), who = fams.filter(function (n) { return s[n] > 0.005; });
+        Object.keys(s).forEach(function (n) { if (s[n] > 0.005 && who.indexOf(n) < 0) who.push(n); });
+        var how = it.method === "自訂" ? L.methods["自訂"] : it.method;
+        html += '<button type="button" class="lg-row' + (self ? " is-self" : "") + '" data-i="' + i + '">' +
+          '<span class="lg-rtop"><span class="lg-t">' + it.title + "</span>" + (self ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + '<span class="lg-a">' + money(it.amount, it.cur) + "</span></span>" +
+          '<span class="lg-meta"><span>' + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" + (self ? "" : "<span>" + how + "</span>") +
+            ((it.lines || []).length ? "<span>" + L.linesTag + " " + it.lines.length + "</span>" : "") + zoomIcon(it.receipts, "🧾", L.hasPhoto) + zoomIcon(it.photos, "📷", L.hasItemPhoto) + "</span>" +
+          (self ? "" : '<span class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + money(s[n], it.cur) + "</span>"; }) + "</span>") +
+          "</button>";
+      });
+      return html;
+    }
+    function dayLabel(d) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return L.noDate;
+      var t = new Date(d + "T00:00:00");
+      return (+d.slice(5, 7)) + "/" + (+d.slice(8)) + "（" + "日一二三四五六"[t.getDay()] + "）";
     }
     function zoomIcon(list, icon, label) {
       list = list || [];
@@ -2502,12 +2529,12 @@
       return { title: el("title").value.trim(), amount: amount, cur: el("cur").value, date: el("date").value, cat: el("cat").value,
         payer: el("payer").value, method: el("method").value, among: among, ratio: ratio, fixed: fixed, note: el("note").value, lines: lines };
     }
-    /* 明細的一行：品名、金額、誰的（某一家或大家分） */
+    /* 明細的一行：品名、金額、誰的（某一家或大家分；畫面上叫「照上面比例分」，存進 Notion 還是「大家分」，舊資料才讀得懂） */
     function lineRow(l) {
       l = l || {};
       return '<div class="lg-line"><input class="ln" maxlength="60" placeholder="' + attr(L.lineName) + '" value="' + attr(plain(l.name || "")) + '">' +
         '<input class="la" type="number" inputmode="decimal" min="0" step="any" placeholder="' + attr(F.amount) + '" value="' + attr(l.amount || "") + '">' +
-        '<select class="lw"><option value="' + SHARED + '"' + (l.who === SHARED ? " selected" : "") + ">" + SHARED + "</option>" +
+        '<select class="lw"><option value="' + SHARED + '"' + (l.who === SHARED ? " selected" : "") + ">" + L.sharedLabel + "</option>" +
         each(fams, function (n) { return '<option value="' + attr(n) + '"' + (l.who === n ? " selected" : "") + ">" + n + "</option>"; }) + "</select>" +
         '<button type="button" class="lg-rmline" aria-label="' + attr(L.rmLine) + '">✕</button></div>';
     }
@@ -2601,9 +2628,12 @@
         }
       });
       var v = read(f);
+      /* 有明細但沒有「大家分」的行：方式和比例用不到，比例格反灰 */
+      var noShared = v.lines.length && !v.lines.some(function (l) { return l.who === SHARED; });
       [].forEach.call(f.querySelectorAll(".lg-fam"), function (row) {
         var c = row.querySelector("input[name=among]"), a = row.querySelector(".lg-amtin"), w = row.querySelector(".lg-wtin");
-        a.disabled = w.disabled = !c.checked;
+        a.disabled = !c.checked;
+        w.disabled = !c.checked || !!noShared;
         if (!c.checked) { row.classList.remove("is-fixed"); w.classList.remove("is-manual"); a.value = ""; w.value = ""; return; }
         /* 比例格：照按鈕的方式填人數；自訂比例時保留自己填的，空的（剛勾的家庭）先填人頭數 */
         if (w !== typing && (v.method !== "自訂" || w.value === "")) {
@@ -2611,10 +2641,13 @@
           if (v.method === "自訂") v.ratio[c.value] = +w.value;
         }
       });
-      /* 比例填好了再算每家金額；正在打的那格、固定的不動 */
+      /* 比例填好了再算每家金額；正在打的那格、固定的不動。沒勾、但明細有算給他的家庭，金額灰字顯示（不能改） */
       var s = v.amount > 0 ? shares(v) : {};
       [].forEach.call(f.querySelectorAll(".lg-fam"), function (row) {
         var c = row.querySelector("input[name=among]"), a = row.querySelector(".lg-amtin");
+        var fromLine = !c.checked && s[c.value] > 0.005;
+        row.classList.toggle("is-line", fromLine);
+        if (fromLine) { a.value = Math.round(s[c.value] * 100) / 100; return; }
         if (!c.checked || a === typing || row.classList.contains("is-fixed")) return;
         a.value = c.value in s ? Math.round(s[c.value] * 100) / 100 : "";
       });
@@ -2639,6 +2672,10 @@
       var v = read(f);
       if (gapOf(v)) { fail(new Error("amount-mismatch")); return; }
       v.shop = v0.shop || "";
+      /* 各家應分（算到小數點後兩位），後端寫進 Notion「分攤」表 */
+      var sh = shares(v);
+      v.split = {};
+      Object.keys(sh).forEach(function (n) { var x = Math.round(sh[n] * 100) / 100; if (x > 0) v.split[n] = x; });
       f.querySelector("button[type=submit]").disabled = true;
       var all = function (col, max) { return Promise.all(f._new[col].map(function (file) { return shrinkPhoto(file, max); })); };
       Promise.all([all("receipts", 1600), all("photos", 1280)]).then(function (got) {
@@ -2650,16 +2687,61 @@
         /* 代購：幫別家也把這一樣勾成已買 */
         if (v.shop && T.shopGot) v.among.forEach(function (n) { if (n !== me) T.shopGot(v.shop, n); });
         dlg.close(); draw();
+        if (j.warn) tell(L.splitWarn);
       }).catch(function (x) { f.querySelector("button[type=submit]").disabled = false; fail(x); });
+    }
+    /* 匯出 CSV（Excel 打開不會亂碼）：items＝一筆一列、每家應分各一欄；settle＝各幣別的付了／該分／差額、誰給誰、自己花的 */
+    function exportCsv(kind) {
+      var plainT = function (s) { return String(s == null ? "" : s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&"); };
+      var cell = function (v) {
+        if (typeof v === "number") return String(Math.round(v * 100) / 100);
+        var s = plainT(v);
+        if (/^[=+\-@]/.test(s)) s = "'" + s;   /* 不讓 Excel 當成公式 */
+        return '"' + s.replace(/"/g, '""') + '"';
+      };
+      var rows = [];
+      if (kind === "items") {
+        rows.push([L.csv.date, L.csv.title, L.csv.cat, L.csv.cur, L.csv.amount, L.csv.payer, L.csv.method, L.csv.self].concat(fams, [L.csv.note]));
+        items.slice().sort(function (a, b) { return (a.date || "").localeCompare(b.date || ""); }).forEach(function (it) {
+          var s = shares(it);
+          rows.push([it.date, it.title, it.cat, it.cur, it.amount, it.payer, it.method === "自訂" ? L.methods["自訂"] : it.method, isSelf(it) ? "Y" : ""]
+            .concat(fams.map(function (n) { return s[n] > 0.005 ? s[n] : 0; }), [it.note]));
+        });
+      } else {
+        ["日圓", "台幣"].forEach(function (cur) {
+          var r = settle(cur);
+          if (!r) return;
+          if (rows.length) rows.push([]);
+          rows.push([L.csv.cur, L.fam, L.paid, L.owe, L.net]);
+          r.names.forEach(function (n) { rows.push([cur, n, r.paid[n] || 0, r.owe[n] || 0, r.bal[n]]); });
+          rows.push([]);
+          rows.push([L.csv.cur, L.csv.from, L.csv.to, L.csv.amount]);
+          r.moves.forEach(function (m) { rows.push([cur, m[0], m[1], m[2]]); });
+          if (Object.keys(r.self).length) {
+            rows.push([]);
+            rows.push([L.csv.cur, L.fam, L.selfSum]);
+            fams.forEach(function (n) { if (r.self[n]) rows.push([cur, n, r.self[n]]); });
+          }
+        });
+      }
+      var csv = String.fromCharCode(0xfeff) + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n") + "\r\n";
+      var d = new Date(), stamp = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = (kind === "items" ? L.csv.itemsFile : L.csv.settleFile) + "-" + stamp + ".csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
     function del(it) {
       askDel(L.delAsk).then(function (yes) {
         if (!yes) return;
-        post({ action: "delete", id: it.id }).then(function () { items = items.filter(function (x) { return x.id !== it.id; }); dlg.close(); draw(); }).catch(fail);
+        post({ action: "delete", id: it.id }).then(function (j) { items = items.filter(function (x) { return x.id !== it.id; }); dlg.close(); draw(); if (j && j.warn) tell(L.splitWarn); }).catch(fail);
       });
     }
     box.addEventListener("click", function (e) {
       if (e.target.closest(".lg-add")) { open({}); return; }
+      var ex = e.target.closest("[data-exp]");
+      if (ex) { exportCsv(ex.getAttribute("data-exp")); return; }
       if (e.target.closest("[data-zoom]")) return;
       var r = e.target.closest(".lg-row");
       if (r) open({ item: items[+r.getAttribute("data-i")] });

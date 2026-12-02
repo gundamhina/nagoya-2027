@@ -24,8 +24,13 @@ function prompt(cats) {
 function receiptPrompt(cats) {
   return "這是一張收據或發票的照片（多半在日本，也可能在台灣）。請只回答一段 JSON，不要其他文字：" +
     '{"title":"店名，用台灣常用的繁體中文或照抄店名","amount":總金額的數字（含稅的合計，沒有逗號）,"cur":"日圓或台幣","date":"YYYY-MM-DD","cat":"分類",' +
-    '"items":[{"name":"每一行商品的名稱，看得懂就翻成繁體中文，看不懂照抄","price":那一行的金額數字}]}。items 照收據上的順序，最多 30 行，不要放小計、合計、稅、找零。' +
+    '"items":[{"ja":"每一行商品的名稱，照收據上印的原文抄","zh":"那個名稱翻成台灣常用的繁體中文，短一點，看不懂就空字串","price":那一行的金額數字}]}。items 照收據上的順序，最多 30 行，不要放小計、合計、稅、找零。' +
     "分類從這些選一個：" + cats.join("、") + "。看不清楚的欄位填空字串，金額看不清楚填 0。不是收據就全部填空字串、金額 0。";
+}
+/* 收據一行的品名：原文（中文翻譯），方便對照收據；翻不出來或跟原文一樣就只放原文。舊格式只給 name 也收 */
+function lineName(x) {
+  const ja = text(x.ja || x.name, 40), zh = text(x.zh, 20);
+  return text(ja && zh && zh !== ja ? ja + "（" + zh + "）" : ja || zh, 60);
 }
 function reply(r) { return r && typeof r.response === "string" ? r.response : JSON.stringify((r && r.response) || ""); }
 
@@ -61,7 +66,7 @@ export async function onRequestPost({ request, env }) {
     if (receipt) {
       const amount = Number(String(j.amount || "").replace(/[^\d.]/g, ""));
       const cat = text(j.cat, 20), date = String(j.date || "");
-      const items = (Array.isArray(j.items) ? j.items : []).slice(0, 30).map((x) => ({ name: text(x && x.name, 60), price: Number(String(x && x.price || "").replace(/[^\d.]/g, "")) }))
+      const items = (Array.isArray(j.items) ? j.items : []).slice(0, 30).map((x) => ({ name: lineName(x || {}), price: Number(String(x && x.price || "").replace(/[^\d.]/g, "")) }))
         .filter((x) => x.name && x.price > 0);
       return json({ title: text(j.title, 60), amount: amount > 0 ? amount : 0, cur: j.cur === "台幣" ? "台幣" : j.cur === "日圓" ? "日圓" : "",
         date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", cat: cats.indexOf(cat) >= 0 ? cat : "", items });
