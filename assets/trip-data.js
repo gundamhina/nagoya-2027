@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.31",
+  ver: "v3.32",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -33,11 +33,15 @@ window.TRIP = {
 
   /* 分帳頁（帳目在 Notion「帳目」）。methods 的鍵要跟 Notion「分攤方式」的選項一樣 */
   ledger: {
-    lead: "誰先付了錢就記一筆，網站幫你算每家該分多少、最後誰要給誰。日圓和台幣分開算；點一筆可以修改或刪除。",
+    lead: "誰先付了錢就記一筆，網站幫你算每家該分多少、最後誰要給誰。日圓和台幣分開算；點一筆看明細，要改再按修改。",
     loading: "讀取帳目中…", loadFail: "帳目讀不到，請稍後再重新整理。", staleAt: "沒有網路，顯示的是這支手機 {t} 存的帳目。", waitFresh: "還在抓最新的帳目（或現在沒有網路），抓到才能記帳或修改，免得蓋掉別人剛記的。", add: "＋ 記一筆", settleTitle: "結算", listTitle: "帳目", empty: "還沒有帳目。按「＋ 記一筆」開始。",
     fam: "家庭", paid: "付了", owe: "該分", net: "差額",
+    editBtn: "✏️ 修改", close: "關閉", byWho: "{f} 記的",
+    viewAll: "全部帳目", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分",
+    minePaid: "我家付的", paidFor: "先墊", expMine: "⬇ 匯出我家花的",
+    mineEmpty: "這個分類我家還沒有花錢。", catEmpty: "這個分類還沒有帳。",
     expItems: "⬇ 匯出帳目", expSettle: "⬇ 匯出結算", splitWarn: "帳目存好了，但 Notion「分攤」表沒更新成功。請打開這筆再存一次。",
-    csv: { date: "日期", title: "項目", cat: "分類", cur: "幣別", amount: "金額", payer: "付款家庭", method: "怎麼分", self: "自己的", note: "備註", from: "誰", to: "給誰", itemsFile: "帳目", settleFile: "結算" }, paidBy: "付", give: "給", even: "大家都打平了。",
+    csv: { date: "日期", title: "項目", cat: "分類", cur: "幣別", amount: "金額", payer: "付款家庭", method: "怎麼分", self: "自己的", note: "備註", from: "誰", to: "給誰", itemsFile: "帳目", settleFile: "結算", mineFile: "{f}花的", mine: "我家花的", from2: "哪一筆" }, paidBy: "付", give: "給", even: "大家都打平了。",
     f: { photo: "收據或照片", title: "項目", amount: "金額", cur: "幣別", date: "日期", cat: "分類", payer: "誰付的", method: "怎麼分", among: "哪幾家分", ratio: "比例", note: "備註" },
     ph: { receipts: { label: "收據", tip: "拍收據或發票，在那張縮圖上按「🔍 辨識」，會讀出店名、總金額、日期和每一行，填錯可以再改。可以放好幾張。", add: "🧾 加收據" },
       photos: { label: "商品照片", tip: "買的東西拍一張留著，之後好認是哪一筆。可以放好幾張，不會送去辨識。", add: "📷 加商品照片" } },
