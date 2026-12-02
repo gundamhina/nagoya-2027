@@ -36,6 +36,23 @@
   function say(p) {
     return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
   }
+  /* 待購、帳目的即時資料：先拿手機上存的那份馬上畫（onData(j, 存的時間)），同時上網抓最新的，抓到就存起來再畫一次（onData(j, 0)）。
+     抓不到時 onFail(錯誤, 有沒有存的那份)。存在跟 sw.js 同一個快取（nagoya2027），登出時會一起清掉 */
+  function liveData(url, onData, onFail) {
+    var fresh = false, had = false, CN = "nagoya2027";
+    var saved = window.caches ? caches.open(CN).then(function (c) { return c.match(url); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    saved.then(function (j) { if (j && !fresh) { had = true; onData(j, j._at || 1); } });
+    fetch(url, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+      .then(function (j) {
+        fresh = true;
+        j._at = Date.now();
+        if (window.caches) caches.open(CN).then(function (c) { return c.put(url, new Response(JSON.stringify(j), { headers: { "Content-Type": "application/json" } })); }).catch(function () {});
+        onData(j, 0);
+      })
+      .catch(function (e) { saved.then(function () { onFail(e, had); }); });
+  }
+  function savedTime(at) { var d = new Date(at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
   /* 上傳前把照片縮到長邊 max 像素、轉成 JPEG，回傳 { name, type, data: base64 }；沒選照片回傳 null。待購和記帳都用 */
   function shrinkPhoto(file, max) {
     if (!file) return Promise.resolve(null);
@@ -1876,7 +1893,7 @@
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideBought = false, pending = null, msg = "";
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideBought = false, pending = null, msg = "", savedAt = 0, stale = false;
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -1971,6 +1988,7 @@
     function shrinkAll(f) { return Promise.all((f._photos || []).map(function (file) { return shrink(file); })); }
     /* 刪除一樣商品：先跳確認視窗；刪了移到 Notion 的垃圾桶，30 天內可以救回 */
     function delItem(id) {
+      if (!fresh()) return;
       if (!window.confirm(S.delItemAsk)) return;
       fetch("api/shopping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: id, pass: pass(), family: me }) })
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
@@ -1980,6 +1998,7 @@
     /* 修改一樣商品：跳出視窗，欄位帶入原本的內容；換照片會換掉原本的圖。要買的家庭、已買、推薦人不會動 */
     var editDlg = null;
     function editItem(x) {
+      if (!fresh()) return;
       if (!editDlg) {
         editDlg = document.createElement("dialog");
         editDlg.className = "teampick sp-editdlg";
@@ -2065,7 +2084,7 @@
       shops = shops.filter(function (c) { return haveShops.indexOf(c) >= 0; });
       var shown = items.filter(passes);
       document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
-      box.innerHTML = (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
+      box.innerHTML = (stale && savedAt ? '<p class="sp-msg">' + S.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
         (items.length ? '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" : "") +
           '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label></div>" +
@@ -2077,7 +2096,10 @@
         (!live ? '<p class="fine">' + S.offline + "</p>" : !me ? '<p class="fine">' + S.pickFam + "</p>" : form());
     }
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
+    /* 畫面還是手機存的舊資料（最新的還沒抓到、或沒網路）時先不准改，免得蓋掉別人剛改的 */
+    function fresh() { if (!savedAt) return true; window.alert(S.waitFresh); draw(); return false; }
     function send(body, done) {
+      if (!fresh()) return;
       if (!me) { msg = S.pickFam; draw(); return; }
       if (!pass()) { pending = { body: body, done: done }; msg = ""; draw(); return; }
       body.pass = pass();
@@ -2133,6 +2155,7 @@
         if (live && me) {
           var turnOn = b.getAttribute("aria-pressed") !== "true", it0 = items.filter(function (x) { return x.id === k; })[0];
           b.disabled = true;
+          if (!fresh()) return;
           send({ action: "got", id: k, on: turnOn }, put);
           /* 剛按成「已買」：問要不要記帳（金額先帶參考價格，可以順便記幫別家代購的份數） */
           if (turnOn && it0 && T.ledgerOpen) T.ledgerOpen({ shopItem: it0 });
@@ -2185,10 +2208,10 @@
       setTimeout(function () { var r = box.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top - 120, behavior: "smooth" }); }, 350);
     };
     /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */
-    fetch("api/shopping", { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
-      .then(function (j) { if (!j.items) throw new Error("no items"); items = j.items; shopOpts = j.shops || []; catOpts = j.cats || []; live = true; draw(); })
-      .catch(function (e) { console.info("shopping_live_unavailable", e.message); });
+    liveData("api/shopping", function (j, at) {
+      if (!j.items) return;
+      items = j.items; shopOpts = j.shops || []; catOpts = j.cats || []; live = true; savedAt = at; stale = false; draw();
+    }, function (e, had) { console.info("shopping_live_unavailable", e.message); if (had) { stale = true; draw(); } });
   })();
 
   /* ---------- 分帳 ----------
@@ -2200,7 +2223,7 @@
     var box = document.getElementById("lg");
     if (!box || T.guest || !FAM) return;
     var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
-    var items = [], loaded = false, dlg = null;
+    var items = [], loaded = false, dlg = null, savedAt = 0, stale = false;
     function famOf(n) { return T.people.families.filter(function (f) { return f.adults === n; })[0]; }
     function weight(it, n) {
       if (it.method === "自訂") return +(it.ratio && it.ratio[n]) || 0;
@@ -2258,7 +2281,7 @@
     }
     function draw() {
       if (!loaded) return;
-      var html = '<div class="lg-top"><button type="button" class="lg-add">' + L.add + "</button></div>";
+      var html = (stale && savedAt ? '<p class="sp-msg">' + L.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + '<div class="lg-top"><button type="button" class="lg-add">' + L.add + "</button></div>";
       ["日圓", "台幣"].forEach(function (cur) {
         var r = settle(cur);
         if (!r) return;
@@ -2284,16 +2307,18 @@
       box.innerHTML = html;
     }
     function load() {
-      fetch("api/ledger", { cache: "no-store" })
-        .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
-        .then(function (j) { items = j.items || []; loaded = true; draw(); })
-        .catch(function (x) { console.warn("ledger_load_failed", x.message); box.innerHTML = '<p class="fine">' + L.loadFail + "</p>"; });
+      liveData("api/ledger", function (j, at) { items = j.items || []; loaded = true; savedAt = at; stale = false; draw(); }, function (x, had) {
+        console.warn("ledger_load_failed", x.message);
+        if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
+      });
     }
     function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
 
     /* 記一筆／修改：o.item 是要改的那筆；o.shopItem 是從待購清單按「已買」叫出來的那樣商品 */
     function open(o) {
+      /* 帳目還是手機存的舊資料時先不准記、不准改 */
+      if (savedAt) { window.alert(L.waitFresh); return; }
       o = o || {};
       var it = o.item, sh = o.shopItem;
       var v = it ? JSON.parse(JSON.stringify(it)) : {
