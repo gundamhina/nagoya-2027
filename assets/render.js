@@ -3054,9 +3054,12 @@
         });
       });
     }
-    /* 台灣銀行轉帳 QR 碼（TWQR，TWQRP:// 開頭）：D5 是轉入銀行代碼、D6 是轉入帳號。不是這種就回傳 null */
+    /* 台灣銀行轉帳 QR 碼（TWQR，TWQRP:// 開頭）：D5 是轉入銀行代碼、D6 是轉入帳號。不是這種就回傳 null。
+       有的銀行（例如中國信託）整串都做了網址編碼（TWQRP%3A%2F%2F…%3FD5%3D822%26D6%3D…），先解開再讀 */
     function parseTwqr(t) {
-      var m = /^TWQRP:\/\/[^?]*\?(.*)$/i.exec(String(t).trim());
+      t = String(t).trim();
+      if (/^TWQRP%3A/i.test(t)) { try { t = decodeURIComponent(t); } catch (x) {} }
+      var m = /^TWQRP:\/\/[^?]*\?(.*)$/i.exec(t);
       if (!m) return null;
       var q = {};
       m[1].split("&").forEach(function (kv) {
