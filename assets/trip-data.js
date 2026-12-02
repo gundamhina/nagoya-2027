@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.35",
+  ver: "v3.36",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -49,7 +49,7 @@ window.TRIP = {
     acctInit: "初始金額（現金、IC 卡出發時有多少）", acctLast4: "卡號最後 4 碼（選填，掃收據時用來分出是哪一張；不要填完整卡號）", acctAddTitle: "新增帳戶", acctEditTitle: "修改帳戶", acctTopups: "加值紀錄", acctFrom: "從 {a}",
     acctUntopAsk: "刪掉這筆加值？", acctTopTitle: "{a} 加值", acctTopAmt: "加了多少（{c}）", acctTopFrom: "錢從哪裡來", acctTopNoFrom: "（不從其他帳戶扣）",
     estTag: "（預估）", estNote: "有 {n} 筆刷卡金額還是預估，帳單入帳後記得回去改",
-    twdTag: "實付 {a}", twdRate: "匯率 {r}",
+    twdPaid: "刷卡付台幣", twdRate: "匯率 {r}",
     netLeft: "還差", settled: "大家都結清了。", settleBtn: "結清", stOpen: "未付清", stDone: "已付清", repayAsk: "{a} 還給 {b}", repayAmt: "這次還了多少（{c}）", repaySave: "記下來",
     repayList: "已付清（記錯可以按 ✕ 刪掉）", repayDel: "刪掉這筆還款", repayDelAsk: "刪掉這筆還款？結算會回到還這筆之前。",
     copyAcct: "複製帳號", copyAmt: "複製金額", copiedAcct: "已複製帳號，到銀行 APP 貼上", copiedAmt: "已複製金額", bankOf: "{f} 的帳號",
@@ -63,7 +63,7 @@ window.TRIP = {
     linesTitle: "明細（選填）", sharedLabel: "照上面比例分", linesTip: "一張發票好幾樣東西時，一行一樣、選是誰的。「照上面比例分」的那幾行照上面的方式分給勾的那幾家；明細照收據填含稅價就好，上面的金額填實際付的（例如退稅後）；差額會照比例攤到每一行。",
     addLine: "＋ 加一行", amtLeft: "每家加起來還差 {a}。", amtOver: "每家加起來多了 {a}。", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", taxTog: "退稅稅率（選用）", taxLabel: "退稅稅率", taxOpts: [["", "照比例"], ["8", "8%"], ["10", "10%"], ["0", "不退稅"]], taxShort: { "8": "8%", "10": "10%", "0": "不退稅" },
     taxTip: "每一行選退稅的稅率：8%（食品）的照 ÷1.08 算、10% 的照 ÷1.1 算、不退稅的照原價；選「照比例」的那幾行分剩下的差額。收起來會清掉選過的。",
-    linesDiffTax: "跟金額 {a} 不一樣，照每一行的稅率調整", linesAdj: "收據原價合計 {a}，照實付 {b} 調整（→ 後面是實際算的金額）", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣（退稅、折扣），每一行照比例調整",
+    linesDiffTax: "跟金額 {a} 不一樣，照每一行的稅率調整", linesAdj: "收據原價合計 {a}，照實付 {b} 調整（→ 後面是實際算的金額）", linesAdjTwd: "收據原價合計 {a}，實付 {b}，刷卡扣了 {c}（→ 後面是每樣實際花的台幣）", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣（退稅、折扣），每一行照比例調整",
     aiBusy: "🔍 正在讀收據…", aiDone: "已自動填好，請確認金額再存檔。", aiLines: "讀好了，明細加了 {n} 行，請對一下金額。", aiDup: "（{n} 行跟前一張照片重複，沒有再加）", aiAllDup: "這張讀到的 {n} 行都跟前面的照片重複，明細沒有變。", aiNone: "讀不出收據內容，請自己填。", aiBtn: "🔍 辨識", aiOff: "網站還沒開 AI 辨識，請自己填。", aiFail: "辨識失敗，等一下再按一次。",
     methods: { "分人頭": "分人頭（小孩也算 1 人）", "不算小孩": "不算小孩（只算大人）", "小孩算0.5": "小孩算 0.5 人", "一家一份": "一家一份（不管幾個人）", "自訂": "自訂比例" }, mbtns: ["分人頭", "不算小孩", "小孩算0.5", "一家一份"], clr: "清掉手動填的", tipBtn: "說明",
     methodTip: "按一下就照這個方式，把人數填進每家的比例格、算好金額。比例和金額都可以直接改，改過的格子會變黃：改金額的那家固定，剩下的錢照比例分給其他家；把金額清空就回到照比例分。",

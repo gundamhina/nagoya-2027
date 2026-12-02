@@ -2334,6 +2334,9 @@
     /* 日圓、台幣分開結算（匯率是還款時兩家自己決定的，見 askRepay）。
        日圓的帳有填刷卡實付台幣的，付錢的那家實際付的是台幣，所以算在台幣這邊：付了＝實付台幣，各家照比例換算 */
     function settleCur(it) { return it.cur === "日圓" && it.twd > 0 ? "台幣" : it.cur; }
+    /* 顯示花費用的比例：刷卡實付台幣的日圓帳，金額、各家分到的、明細實際算的，都換成實付的台幣（日圓原價當小字） */
+    function showK(it) { return settleCur(it) !== it.cur ? it.twd / it.amount : 1; }
+    function showMoney(v, it) { var k = showK(it); return money(k === 1 ? v : Math.round(v * k), settleCur(it)); }
     function settle(cur) {
       var eps = 0.005;
       var ki = function (it) { return settleCur(it) !== it.cur ? it.twd / it.amount : 1; };
@@ -2406,10 +2409,10 @@
       Object.keys(s).forEach(function (n) { if (s[n] > 0.005 && who.indexOf(n) < 0) who.push(n); });
       var how = it.method === "自訂" ? L.methods["自訂"] : it.method;
       return '<button type="button" class="lg-row' + (self ? " is-self" : "") + '" data-i="' + i + '">' +
-        '<span class="lg-rtop"><span class="lg-t">' + it.title + "</span>" + (self ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + '<span class="lg-a">' + money(it.amount, it.cur) + "</span></span>" +
-        '<span class="lg-meta"><span>' + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" + (it.twd ? '<span class="' + (it.twdEst ? "lg-est" : "") + '">' + L.twdTag.replace("{a}", money(it.twd, "台幣")) + (it.twdEst ? L.estTag : "") + "</span>" : "") + (self ? "" : "<span>" + how + "</span>") +
+        '<span class="lg-rtop"><span class="lg-t">' + it.title + "</span>" + (self ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + '<span class="lg-a">' + showMoney(it.amount, it) + (showK(it) !== 1 ? '<small class="lg-orig">' + money(it.amount, it.cur) + "</small>" : "") + "</span></span>" +
+        '<span class="lg-meta"><span>' + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" + (it.twd ? '<span class="' + (it.twdEst ? "lg-est" : "") + '">' + L.twdPaid + (it.twdEst ? L.estTag : "") + "</span>" : "") + (self ? "" : "<span>" + how + "</span>") +
           ((it.lines || []).length ? "<span>" + L.linesTag + " " + it.lines.length + "</span>" : "") + zoomIcon(it.receipts, "🧾", L.hasPhoto) + zoomIcon(it.photos, "📷", L.hasItemPhoto) + "</span>" +
-        (self ? "" : '<span class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + money(s[n], it.cur) + "</span>"; }) + "</span>") +
+        (self ? "" : '<span class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + showMoney(s[n], it) + "</span>"; }) + "</span>") +
         "</button>";
     }
     /* 我家花的一行：品名和我家分到的錢、分類·哪一筆·誰付的 */
@@ -2427,7 +2430,7 @@
     function listPart() {
       var mine = view === "mine";
       var rows = mine ? mineEntries().map(function (r) { r.html = mineRow(r); return r; }) :
-        items.map(function (it, i) { return { i: i, date: it.date || "", cur: it.cur, cat: it.cat, amt: it.amount }; })
+        items.map(function (it, i) { return { i: i, date: it.date || "", cur: settleCur(it), cat: it.cat, amt: it.amount * showK(it) }; })
           .sort(function (a, b) { return b.date.localeCompare(a.date) || a.i - b.i; }).map(function (r) { r.html = itemRow(r.i); return r; });
       var shown = rows.filter(function (r) { return !catF || r.cat === catF; });
       var tog = function (key, list) { return '<div class="lg-views" role="group">' + each(list, function (o) { return '<button type="button" data-' + key + '="' + o[0] + '" aria-pressed="' + o[2] + '">' + o[1] + "</button>"; }) + "</div>"; };
@@ -2485,7 +2488,7 @@
       items.forEach(function (it, i) {
         var s = shares(it), mine = s[me] || 0;
         if (mine <= 0.005) return;
-        var base = { i: i, date: it.date || "", cur: it.cur, cat: it.cat, payer: it.payer }, lines = it.lines || [], rows = [], adj = lineAdj(it), used = 0;
+        var base = { i: i, date: it.date || "", cur: settleCur(it), cat: it.cat, payer: it.payer }, lines = it.lines || [], rows = [], adj = lineAdj(it), used = 0;
         if (lines.some(function (l) { return l.who === me; })) {
           lines.forEach(function (l, j) {
             if (l.who !== me) return;
@@ -2497,7 +2500,8 @@
           if (rest < -0.01) rows = [{ name: it.title, amt: mine }];   /* 手動改過金額，明細對不上：整筆列一行 */
           else if (rest > 0.01) rows.push({ name: it.title, sub: L.mineShared, amt: rest });
         } else rows.push({ name: it.title, amt: mine });
-        rows.forEach(function (r) { var o = {}; for (var k0 in base) o[k0] = base[k0]; for (var k1 in r) o[k1] = r[k1]; out.push(o); });
+        var sk = showK(it);
+        rows.forEach(function (r) { var o = {}; for (var k0 in base) o[k0] = base[k0]; for (var k1 in r) o[k1] = r[k1]; if (sk !== 1) o.amt = Math.round(o.amt * sk); out.push(o); });
       });
       return out.sort(function (a, b) { return b.date.localeCompare(a.date) || a.i - b.i; });
     }
@@ -3174,17 +3178,18 @@
       var lk = (it.lines || []).some(function (l, j) { return Math.abs(ladj[j] - l.amount) >= 0.5; }) ? 0 : 1;   /* 0＝有調整過，要顯示箭頭 */
       var thumbs = function (list) { return (list || []).length ? '<div class="sp-thumbs">' + each(list, function (u) { return '<span class="sp-th"><img src="' + attr(u) + '" alt="" referrerpolicy="no-referrer" data-zoom="" data-zoom-list="' + attr(JSON.stringify(list)) + '"></span>'; }) + "</div>" : ""; };
       vdlg.innerHTML = '<div class="lg-view">' +
-        '<p class="lg-vtop"><b class="lg-vtitle">' + it.title + '</b><b class="lg-va">' + money(it.amount, it.cur) + "</b></p>" +
+        '<p class="lg-vtop"><b class="lg-vtitle">' + it.title + '</b><b class="lg-va">' + showMoney(it.amount, it) + (showK(it) !== 1 ? '<small class="lg-orig">' + money(it.amount, it.cur) + "</small>" : "") + "</b></p>" +
         '<p class="lg-meta"><span>' + dayLabel(it.date || "") + "</span><span>" + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" +
           (acctOf(it.acct) ? "<span>" + L.acctBy.replace("{a}", acctOf(it.acct).name) + "</span>" : "") +
-          (it.twd ? '<span class="' + (it.twdEst ? "lg-est" : "") + '">' + L.twdTag.replace("{a}", money(it.twd, "台幣")) + (it.twdEst ? L.estTag : "") + "（" + L.twdRate.replace("{r}", (Math.round(it.twd / it.amount * 10000) / 10000)) + "）</span>" : "") + (self ? "<span>" + L.selfTag + "</span>" : "<span>" + how + "</span>") + "</p>" +
-        (self ? "" : '<p class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + money(s[n], it.cur) + "</span>"; }) + "</p>") +
-        ((it.lines || []).length ? '<p class="lg-vh">' + L.linesTag + (lk !== 1 ? '<span class="lg-vadj">' + L.linesAdj.replace("{a}", money(lsum, it.cur)).replace("{b}", money(it.amount, it.cur)) + "</span>" : "") + '</p><ul class="lg-vlines">' + each(it.lines, function (l) {
+          (it.twd ? '<span class="' + (it.twdEst ? "lg-est" : "") + '">' + L.twdPaid + (it.twdEst ? L.estTag : "") + "（" + L.twdRate.replace("{r}", (Math.round(it.twd / it.amount * 10000) / 10000)) + "）</span>" : "") + (self ? "<span>" + L.selfTag + "</span>" : "<span>" + how + "</span>") + "</p>" +
+        (self ? "" : '<p class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + showMoney(s[n], it) + "</span>"; }) + "</p>") +
+        ((it.lines || []).length ? '<p class="lg-vh">' + L.linesTag + (lk !== 1 || showK(it) !== 1 ? '<span class="lg-vadj">' + (showK(it) !== 1 ? L.linesAdjTwd.replace("{a}", money(lsum, it.cur)).replace("{b}", money(it.amount, it.cur)).replace("{c}", money(it.twd, "台幣"))
+          : L.linesAdj.replace("{a}", money(lsum, it.cur)).replace("{b}", money(it.amount, it.cur))) + "</span>" : "") + '</p><ul class="lg-vlines">' + each(it.lines, function (l) {
           /* 明細照收據的原價；跟實付金額不一樣（退稅、折扣）時，後面多顯示實際算的金額 */
           var adj = ladj[it.lines.indexOf(l)];
           if (Math.round(it.amount) === it.amount) adj = Math.round(adj);
           return '<li><span class="lg-t">' + l.name + (l.tax ? ' <small class="lg-vtax">' + L.taxShort[l.tax] + "</small>" : "") + '</span><span class="lg-vwho">' + (l.who === SHARED ? L.sharedLabel : l.who) + '</span><span class="lg-a">' + money(l.amount, it.cur) +
-            (lk !== 1 && Math.abs(adj - l.amount) >= 0.5 ? '<span class="lg-varrow"> → ' + money(adj, it.cur) + "</span>" : "") + "</span></li>";
+            (showK(it) !== 1 ? '<span class="lg-varrow"> → ' + showMoney(adj, it) + "</span>" : lk !== 1 && Math.abs(adj - l.amount) >= 0.5 ? '<span class="lg-varrow"> → ' + money(adj, it.cur) + "</span>" : "") + "</span></li>";
         }) + "</ul>" : "") +
         (it.note ? '<p class="lg-vh">' + F.note + '</p><p class="lg-vnote">' + it.note + "</p>" : "") +
         ((it.receipts || []).length ? '<p class="lg-vh">' + L.ph.receipts.label + "</p>" + thumbs(it.receipts) : "") +
