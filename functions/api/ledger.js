@@ -12,6 +12,7 @@
  *   POST /api/ledger  { action: "account-topup", pass, family, id, topup: { amount, from, date } }   IC 卡、電子支付加值（from 是自己家的另一個帳戶，例如現金）
  *   POST /api/ledger  { action: "account-untopup", pass, family, id, n }   刪掉第 n 筆加值
  *   付款帳戶只能改自己家的；item.acct 是這筆用哪個帳戶付（付款帳戶表的 id，選填）。GET 多回傳 accounts（全部家庭的帳戶）。
+ *   POST /api/ledger  { action: "payee-save", pass, family, payee: { code, acct, qr: [{ type, data }], keep: [第幾張…] } }   自己家的收款方式（旅伴表）；GET 多回傳 payees
  *   POST /api/ledger  { action: "rate", pass, family, rate }         改參考匯率（「記帳設定」表，大家共用；只用來估「我家花的」換成台幣、還款時的預設匯率）；沒設過就是 0.2
  *
  * item：title、amount（大於 0）、cur（日圓／台幣）、date（YYYY-MM-DD）、cat、payer、method、among（家庭名字陣列）、
@@ -27,8 +28,8 @@
  * 家庭名字只接受 Notion「旅伴」表裡有的。修改、刪除之前先確認那一頁真的在「帳目」表裡。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
-import { chunks } from "../../lib/private.mjs";
+import { payeeItem, cleanAcct, cleanBankCode, ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
+import { chunks, FAMILY_DB } from "../../lib/private.mjs";
 import { json, notion, queryAll, bare, text, rich, readWrite, families, uploadFile } from "../../lib/server.mjs";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -69,19 +70,20 @@ const ID = /^[0-9a-f-]{32,36}$/i;
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, splits, repays, rate, accounts] = await Promise.all([
+    const [rows, splits, repays, rate, accounts, payees] = await Promise.all([
       queryAll(env, LEDGER_DB, rowOf),
       queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; }),
       queryAll(env, REPAY_DB, rowOf).then(repayItems, (e) => { console.warn("ledger_repay_read_failed", e.message); return []; }),
       rateRow(env).then((r) => (r && r["數值"] > 0 ? r["數值"] : DEFAULT_RATE), (e) => { console.warn("ledger_rate_read_failed", e.message); return DEFAULT_RATE; }),
-      queryAll(env, ACCOUNT_DB, rowOf).then((rs) => rs.map(accountItem).filter((a) => a.name && a.fam), (e) => { console.warn("ledger_account_read_failed", e.message); return []; })
+      queryAll(env, ACCOUNT_DB, rowOf).then((rs) => rs.map(accountItem).filter((a) => a.name && a.fam), (e) => { console.warn("ledger_account_read_failed", e.message); return []; }),
+      queryAll(env, FAMILY_DB, rowOf).then((rs) => rs.filter((r) => r["家庭"] && r["代號"]).map(payeeItem).filter((p) => p.acct || p.qr.length), (e) => { console.warn("ledger_payee_read_failed", e.message); return []; })
     ]);
     /* split 一律給日圓帳的日圓金額：刷卡實付的帳在分攤表記的是台幣，換回日圓 */
     return json({ items: ledgerItems(rows).map((it) => {
       const s = splits[it.id.replace(/-/g, "")];
       if (s) it.split = it.cur === "日圓" && s.cur === "台幣" && it.twd > 0 ? scaleTo(s.owe, it.twd, it.amount) : s.owe;
       return it;
-    }), repays, rate, accounts });
+    }), repays, rate, accounts, payees });
   }
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
@@ -146,6 +148,32 @@ async function accountAction(env, b) {
   } else list = list.filter((t, i) => i !== Number(b.n));
   const page = await notion(env, "pages/" + b.id, "PATCH", { properties: { "加值": { rich_text: rich(formatTopups(list)) } } });
   return json({ account: accountItem(rowOf(page)) });
+}
+/* 自己家的收款方式：銀行代碼、帳號、收款 QR（最多 3 張；keep 是原本的 QR 留哪幾張，qr 是新上傳的）。寫在旅伴表自己那一列 */
+async function payeeSave(env, b) {
+  const x = b.payee || {};
+  const j = await notion(env, "databases/" + FAMILY_DB + "/query", "POST", { page_size: 1, filter: { property: "家庭", title: { equals: b.family } } });
+  const page0 = j.results[0];
+  if (!page0) return json({ error: "not-found" }, 404);
+  const news = (Array.isArray(x.qr) ? x.qr : []).filter((q) => q && q.data).slice(0, 3), uploaded = [];
+  for (const q of news) {
+    if (PHOTO_TYPES.indexOf(q.type) < 0) return json({ error: "bad-photo" }, 400);
+    const bytes = Uint8Array.from(atob(String(q.data)), (c) => c.charCodeAt(0));
+    if (bytes.length > 5 * 1024 * 1024) return json({ error: "photo-too-big" }, 400);
+    uploaded.push({ type: "file_upload", file_upload: { id: await uploadFile(env, "qr.jpg", q.type, bytes) }, name: "qr.jpg" });
+  }
+  const old = (page0.properties["收款QR"] || {}).files || [], keep = Array.isArray(x.keep) ? x.keep.map(Number) : old.map((f, i) => i);
+  const kept = old.filter((f, i) => keep.indexOf(i) >= 0);
+  const props = { "銀行代碼": { rich_text: rich(cleanBankCode(x.code)) }, "收款帳號": { rich_text: rich(cleanAcct(x.acct)) }, "收款QR": { files: kept.concat(uploaded).slice(0, 3) } };
+  let done;
+  try { done = await notion(env, "pages/" + page0.id, "PATCH", { properties: props }); }
+  catch (e) {
+    if (!kept.length) throw e;
+    console.warn("payee_keep_files_retry", e.message);
+    props["收款QR"] = { files: (await reupload(env, kept)).concat(uploaded).slice(0, 3) };
+    done = await notion(env, "pages/" + page0.id, "PATCH", { properties: props });
+  }
+  return json({ payee: payeeItem(rowOf(done)) });
 }
 /* 存好帳目之後寫分攤表；失敗不影響帳目，回傳 false */
 async function trySync(env, id, title, cur, want) {
@@ -226,6 +254,7 @@ export async function onRequestPost({ request, env }) {
       return json({ repay: repayItem(rowOf(page)) });
     }
     if (b.action === "account-save" || b.action === "account-topup" || b.action === "account-untopup") return await accountAction(env, b);
+    if (b.action === "payee-save") return await payeeSave(env, b);
     if (b.action === "rate") {
       const rate = Math.round(Number(b.rate) * 10000) / 10000;
       if (!(rate > 0 && rate < 10)) return json({ error: "bad-rate" }, 400);

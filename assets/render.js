@@ -2250,7 +2250,7 @@
     var box = document.getElementById("lg");
     if (!box || T.guest || !FAM) return;
     var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
-    var items = [], repays = [], accounts = [], rateVal = 0.2, loaded = false, dlg = null, savedAt = 0, stale = false;
+    var items = [], repays = [], accounts = [], payees = [], rateVal = 0.2, loaded = false, dlg = null, savedAt = 0, stale = false;
     /* 清單看哪一種（all＝全部帳目、mine＝我家花的）和分類篩選；記在這支手機上 */
     var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, folded = {};
     try { var vs = JSON.parse(localStorage.getItem(VK)) || {}; view = vs.view === "mine" ? "mine" : "all"; catF = L.cats.indexOf(vs.cat) >= 0 ? vs.cat : ""; group = vs.group === "cat" ? "cat" : "day"; chartOpen = vs.chart !== false; } catch (x) {}
@@ -2398,7 +2398,7 @@
       box.innerHTML = html;
     }
     function load() {
-      liveData("api/ledger", function (j, at) { items = j.items || []; repays = j.repays || []; accounts = j.accounts || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
+      liveData("api/ledger", function (j, at) { items = j.items || []; repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
         console.warn("ledger_load_failed", x.message);
         if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
       });
@@ -2861,10 +2861,11 @@
     function moveRow(m, cur) {
       var pay = m[0] === me, get = m[1] === me, html = '<div class="lg-move' + (pay || get ? " is-mine" : "") + '"><p><b>' + m[0] + "</b> " + L.give + " <b>" + m[1] + "</b>　" + money(m[2], cur) + '<span class="lg-st">' + L.stOpen + "</span></p>";
       if (!pay && !get) return html + "</div>";
-      var bk = pay ? (famOf(m[1]) || {}).bank : null, amt = String(Math.round(m[2] * 100) / 100);
+      var bk = pay ? payeeOf(m[1]) : null, amt = String(Math.round(m[2] * 100) / 100);
       return html + '<p class="lg-mact">' +
-        (bk ? '<span class="lg-bank">' + L.bankOf.replace("{f}", m[1]) + "　" + (bk.code ? bk.code + " " : "") + "…" + bk.acct.replace(/-/g, "").slice(-4) + "</span>" +
+        (bk && bk.acct ? '<span class="lg-bank">' + L.bankOf.replace("{f}", m[1]) + "　" + (bk.code ? bk.code + " " : "") + "…" + bk.acct.replace(/-/g, "").slice(-4) + "</span>" +
           '<button type="button" data-copy="' + attr(bk.acct.replace(/-/g, "")) + '" data-what="acct">' + L.copyAcct + "</button>" : "") +
+        (bk && bk.qr.length ? '<button type="button" data-zoom="' + attr(bk.qr[0]) + '" data-zoom-list="' + attr(JSON.stringify(bk.qr)) + '">' + L.showQr + (bk.qr.length > 1 ? " " + bk.qr.length : "") + "</button>" : "") +
         (pay ? '<button type="button" data-copy="' + amt + '" data-what="amt">' + L.copyAmt + "</button>" : "") +
         '<button type="button" class="lg-paid" data-repay="' + attr(JSON.stringify([m[0], m[1], m[2], cur])) + '">' + L.settleBtn + "</button></p></div>";
     }
@@ -2955,7 +2956,9 @@
           '<p class="lg-acct-b">' + (spendable(a) && a.type !== "現金" ? '<button type="button" data-acct="topup" data-id="' + attr(a.id) + '">' + L.acctTopup + "</button>" : "") +
           '<button type="button" data-acct="edit" data-id="' + attr(a.id) + '">' + L.acctEdit + "</button></p></div>";
       }) + "</div>";
-      return html + '<p class="lg-acct-add"><button type="button" data-acct="add">' + L.acctAdd + "</button></p>";
+      var py = payeeOf(me);
+      return html + '<p class="lg-acct-add"><button type="button" data-acct="add">' + L.acctAdd + '</button><button type="button" data-acct="payee">' + L.payeeBtn + "</button></p>" +
+        '<p class="fine lg-payee-now">' + (py ? L.payeeNow.replace("{a}", py.acct ? (py.code ? py.code + " " : "") + "…" + py.acct.replace(/-/g, "").slice(-4) : L.payeeNoAcct).replace("{q}", py.qr.length) : L.payeeNone) + "</p>";
     }
     /* 日幣現金卡片下面：日圓結算我家欠別人（或別人欠我們）多少，還完（收回）後剩多少能花 */
     function oweNote(left) {
@@ -3014,6 +3017,42 @@
       });
       /* 信用卡、其他沒有餘額，不用填初始金額 */
       if (af) af.elements.namedItem("type").addEventListener("change", function (e) { af.querySelector(".lg-initf").hidden = !spendable({ type: e.target.value }); });
+    }
+    function payeeOf(n) { return payees.filter(function (p) { return p.fam === n; })[0] || null; }
+    /* 我家的收款方式：銀行代碼、帳號、收款 QR（最多 3 張，每張有 ✕；新選的先顯示縮圖，存檔時才上傳） */
+    function askPayee() {
+      var py = payeeOf(me) || { code: "", acct: "", qr: [] }, keep = py.qr.map(function (u, i) { return i; }), news = [];
+      var fields = "<label>" + L.payeeCode + '<input name="code" inputmode="numeric" maxlength="7" placeholder="812" value="' + attr(py.code) + '"></label>' +
+        "<label>" + L.payeeAcct + '<input name="acct" inputmode="numeric" maxlength="24" value="' + attr(py.acct) + '"></label>' +
+        '<p class="lg-vh">' + L.payeeQr + '</p><div class="sp-thumbs lg-qrs"></div>' +
+        '<label class="sp-pick"><input name="qrpick" type="file" accept="image/*" multiple><span class="sp-pbtn">' + L.payeeQrAdd + "</span></label>" +
+        '<p class="fine">' + L.payeeTip + "</p>";
+      var f = formDlg(L.payeeTitle, fields, L.repaySave, function (f) {
+        return Promise.all(news.map(function (file) { return shrinkPhoto(file, 1600); })).then(function (got) {
+          return post({ action: "payee-save", payee: { code: f.elements.namedItem("code").value, acct: f.elements.namedItem("acct").value, keep: keep, qr: got.filter(Boolean) } });
+        }).then(function (j) { payees = payees.filter(function (p) { return p.fam !== me; }).concat([j.payee]); });
+      }, function (e) {
+        var x = e.target.closest("[data-qrk], [data-qrn]");
+        if (!x) return;
+        e.preventDefault();
+        if (x.hasAttribute("data-qrk")) keep = keep.filter(function (i) { return i !== +x.getAttribute("data-qrk"); }); else news.splice(+x.getAttribute("data-qrn"), 1);
+        drawQr();
+      });
+      if (!f) return;
+      var box = f.querySelector(".lg-qrs"), urls = [];
+      function drawQr() {
+        urls.forEach(function (u) { URL.revokeObjectURL(u); });
+        urls = news.map(function (file) { return URL.createObjectURL(file); });
+        box.innerHTML = each(keep, function (i) { return '<span class="sp-th"><img src="' + attr(py.qr[i]) + '" alt="" referrerpolicy="no-referrer"><button type="button" class="lg-thx" data-qrk="' + i + '" aria-label="' + attr(L.photoDel) + '">✕</button></span>'; }) +
+          each(urls, function (u, n) { return '<span class="sp-th"><img src="' + u + '" alt=""><button type="button" class="lg-thx" data-qrn="' + n + '" aria-label="' + attr(L.photoDel) + '">✕</button></span>'; });
+        f.querySelector(".sp-pick").hidden = keep.length + news.length >= 3;
+      }
+      f.elements.namedItem("qrpick").addEventListener("change", function (e) {
+        news = news.concat([].slice.call(e.target.files || [])).slice(0, 3 - keep.length);
+        e.target.value = "";
+        drawQr();
+      });
+      drawQr();
     }
     /* 加值：金額、從哪個帳戶（自己家的，例如現金；可以不選）、日期 */
     function askTopup(a) {
@@ -3228,7 +3267,7 @@
       }
       if (e.target.closest("[data-chart]")) { chartOpen = !chartOpen; saveView(); draw(); return; }
       var ab = e.target.closest("[data-acct]");
-      if (ab) { var act = ab.getAttribute("data-acct"), aid = ab.getAttribute("data-id"); if (act === "topup") askTopup(acctOf(aid)); else askAcct(aid ? acctOf(aid) : null); return; }
+      if (ab) { var act = ab.getAttribute("data-acct"), aid = ab.getAttribute("data-id"); if (act === "topup") askTopup(acctOf(aid)); else if (act === "payee") askPayee(); else askAcct(aid ? acctOf(aid) : null); return; }
       var cp = e.target.closest("[data-copy]");
       if (cp) { copyText(cp.getAttribute("data-copy"), cp.getAttribute("data-what") === "acct" ? L.copiedAcct : L.copiedAmt); return; }
       var rb = e.target.closest("[data-repay]");
