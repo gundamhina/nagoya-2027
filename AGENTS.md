@@ -45,7 +45,7 @@ python tools/serve.py
   - 每日行程、時間軸、門票、出發前確認、地點、待購清單六張表 → `assets/notion-data.js`，由 `functions/assets/notion-data.js.js` 即時讀（規則在 `lib/notion-data.mjs`、`lib/places.mjs`、`lib/shopping.mjs`）。「時間軸」的「連結」欄會變成行程項的 `url`，只收 http(s)。
   - 「旅伴」「住處地址」兩張表和「網站私人資料」頁的程式碼區塊 → `assets/trip-private.js`，由 `functions/assets/trip-private.js.js` 即時讀（規則在 `lib/private.mjs`）。程式碼區塊第一行是「// 位置」（例如 `// stay`、`// stay.kanazawa.map`），下面是 JSON，`render.js` 把它蓋到 `trip-data.js` 的同一個位置。交通、住宿、租車、總覽人數、地圖都在那一頁改。
   - 兩個網址的結果在 Cloudflare 記 60 秒，Notion 改完重新整理就看得到。沒有定時同步，也不把 Notion 內容存進 repo；`assets/notion-data.js` 在 repo 裡只是空的備用檔。
-  - 「帳目」表是分帳（`functions/api/ledger.js`、規則在 `lib/ledger.mjs`）：一筆＝誰付的、要哪幾家分、怎麼分（分人頭／不算小孩／小孩算0.5／自訂比例），日圓和台幣分開結算，結算在 `render.js` 算。每家幾個大人、小孩照「旅伴」表的「大人數」「小孩數」。「明細」一行一樣「品名｜金額｜誰的」，有明細時寫了家庭的行直接算那一家、「大家分」的照分攤方式分給「分攤家庭」，再照金額放大縮小；算下來只有付錢那一家的是「自己的」，結算不算。
+  - 「帳目」表是分帳（`functions/api/ledger.js`、規則在 `lib/ledger.mjs`）：一筆＝誰付的、要哪幾家分、怎麼分（分人頭／不算小孩／小孩算0.5／自訂比例），日圓和台幣分開結算，結算在 `render.js` 算。每家幾個大人、小孩照「旅伴」表的「大人數」「小孩數」。「明細」一行一樣「品名｜金額｜誰的」，有明細時寫了家庭的行直接算那一家、「大家分」的照分攤方式分給「分攤家庭」，再照金額放大縮小；算下來只有付錢那一家的是「自己的」，結算不算。「固定金額」一行一家「家庭:金額」，是網站上手動改過金額的家庭，其他家照分攤方式（或自訂比例）分剩下的錢。照片分兩欄：「收據」（網站上可以按辨識，走 `/api/identify` 的 kind: receipt）和「商品照片」，都可以好幾張；修改時網頁送 keep 告訴後端原本的留哪幾張。
   - 「地點」表的「店家」和「待購清單」的「店家」是同一份牌子名稱，網站照名字對：地點是那個牌子的分店，「我在店裡」用分店座標算距離，地圖泡泡顯示要在那個牌子買的東西。兩邊名稱要一模一樣。
   - 不放護照號碼、訂位代號、信用卡；名字、地址、金額可以放（家人共用一組密碼）。
 - 登入在 `functions/_middleware.js`：訪客拿得到網頁、樣式、程式和 `trip-data.js`；`trip-private.js`、`notion-data.js` 和 `/api/` 要登入。`/api/login` 用家庭密碼 `FAMILY_PASS` 換一個 30 天的 HttpOnly cookie，`/api/logout` 清掉。`render.js` 沒拿到私人資料就是訪客（`T.guest`）：旅伴、時間軸、交通、地圖、住宿、行程、緊急和待購清單換成登入卡片，總覽只留封面、倒數和天氣。新增家人才看得到的頁面，要把它的 view 加進 `render.js` 訪客那一段。

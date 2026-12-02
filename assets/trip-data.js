@@ -8,7 +8,9 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.29",
+  ver: "v3.30",
+  /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
+  ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
   install: {
     title: "把旅帖加到手機桌面",
@@ -35,18 +37,20 @@ window.TRIP = {
     loading: "讀取帳目中…", loadFail: "帳目讀不到，請稍後再重新整理。", staleAt: "沒有網路，顯示的是這支手機 {t} 存的帳目。", waitFresh: "還在抓最新的帳目（或現在沒有網路），抓到才能記帳或修改，免得蓋掉別人剛記的。", add: "＋ 記一筆", settleTitle: "結算", listTitle: "帳目", empty: "還沒有帳目。按「＋ 記一筆」開始。",
     fam: "家庭", paid: "付了", owe: "該分", net: "差額", paidBy: "付", give: "給", even: "大家都打平了。",
     f: { photo: "收據或照片", title: "項目", amount: "金額", cur: "幣別", date: "日期", cat: "分類", payer: "誰付的", method: "怎麼分", among: "哪幾家分", ratio: "比例", note: "備註" },
-    photoTip: "拍收據或發票：會自動讀店名、總金額和日期，填錯可以再改。拍別的照片也可以，就單純存起來。",
-    photoPick: "📷 拍照或選照片", photoAgain: "📷 換一張", photoDrop: "不要照片", hasPhoto: "有附照片",
+    ph: { receipts: { label: "收據", tip: "拍收據或發票，在那張縮圖上按「🔍 辨識」，會讀出店名、總金額、日期和每一行，填錯可以再改。可以放好幾張。", add: "🧾 加收據" },
+      photos: { label: "商品照片", tip: "買的東西拍一張留著，之後好認是哪一筆。可以放好幾張，不會送去辨識。", add: "📷 加商品照片" } },
+    photoDel: "刪掉這張照片", delNewAsk: "不要這張照片？", hasItemPhoto: "有商品照片", hasPhoto: "有收據",
     selfBtn: "自己家（不分帳）", allFams: "全部", selfTag: "自己的", selfSum: "各家自己花的（不分帳）",
     linesTitle: "明細（選填）", linesTip: "一張發票好幾樣東西時，一行一樣、選是誰的。「大家分」的那幾行照上面的方式分給勾的那幾家；明細合計跟金額不一樣（折扣、稅）會照比例分。",
-    addLine: "＋ 加一行", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣，差額照比例分",
-    aiBusy: "🔍 正在讀收據…", aiDone: "已自動填好，請確認金額再存檔。", aiNone: "讀不出收據內容，請自己填。",
-    methods: { "分人頭": "分人頭（小孩也算 1 人）", "不算小孩": "不算小孩（只算大人）", "小孩算0.5": "小孩算 0.5 人", "自訂": "自訂比例" },
+    addLine: "＋ 加一行", amtLeft: "每家加起來還差 {a}。", amtOver: "每家加起來多了 {a}。", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣，差額照比例分",
+    aiBusy: "🔍 正在讀收據…", aiDone: "已自動填好，請確認金額再存檔。", aiNone: "讀不出收據內容，請自己填。", aiBtn: "🔍 辨識", aiOff: "網站還沒開 AI 辨識，請自己填。", aiFail: "辨識失敗，等一下再按一次。",
+    methods: { "分人頭": "分人頭（小孩也算 1 人）", "不算小孩": "不算小孩（只算大人）", "小孩算0.5": "小孩算 0.5 人", "自訂": "自訂比例" }, mbtns: ["分人頭", "不算小孩", "小孩算0.5"], clr: "清掉手動填的", tipBtn: "說明",
+    methodTip: "按一下就照這個方式，把人數填進每家的比例格、算好金額。比例和金額都可以直接改，改過的格子會變黃：改金額的那家固定，剩下的錢照比例分給其他家；把金額清空就回到照比例分。",
     cats: ["住宿", "交通", "餐飲", "門票", "購物", "其他"],
-    newTitle: "記一筆", editTitle: "修改帳目", fromShop: "記帳：", shopHint: "已經勾成已買了。要記帳就填金額；有幫別家一起買，勾那一家、填幾份，存檔時也會幫他們勾已買。",
-    forWho: "幫哪幾家買（後面填幾份）", save: "存檔", del: "刪除", cancel: "取消", skip: "不用記帳",
-    delAsk: "確定刪除這筆？（會移到 Notion 的垃圾桶，30 天內可以救回）", delPhotoAsk: "不要這張照片？", delLineAsk: "刪掉這一行明細？", fail: "沒有存成功，請稍後再試。",
-    errors: { "bad-photo": "照片格式不對，換一張再試。", "photo-too-big": "照片太大，換一張再試。", "bad-amount": "金額要大於 0。", "no-title": "項目要填。", "no-among": "至少勾一家來分。", "no-ratio": "自訂比例至少要有一家大於 0。", "bad-payer": "付錢的家庭不在名單裡。" }
+    newTitle: "記一筆", editTitle: "修改帳目", fromShop: "記帳：", shopHint: "填金額再按存檔。有幫別家一起買，勾那一家、填幾份，存檔時也會幫他們勾已買。", wantTag: "要買",
+    forWho: "幫哪幾家買（比例｜金額）", save: "存檔", del: "刪除", cancel: "取消",
+    delAsk: "確定刪除這筆？（會移到 Notion 的垃圾桶，30 天內可以救回）", delPhotoAsk: "刪掉這張照片？（存檔後才會真的刪）", delLineAsk: "刪掉這一行明細？", fail: "沒有存成功，請稍後再試。",
+    errors: { "bad-photo": "照片格式不對，換一張再試。", "photo-too-big": "照片太大，換一張再試。", "bad-amount": "金額要大於 0。", "no-title": "項目要填。", "no-among": "至少勾一家來分。", "no-ratio": "自訂比例至少要有一家大於 0。", "bad-payer": "付錢的家庭不在名單裡。", "amount-mismatch": "每家的金額加起來要等於總金額。", "fixed-over": "固定的金額加起來超過總金額。" }
   },
 
   /* 地圖頁「＋ 新增地點」的「在地圖上點位置」（地點的其他文字在私人資料裡） */
@@ -261,7 +265,7 @@ window.TRIP = {
         q: { "唐吉軻德": "ドン・キホーテ", "松本清": "マツモトキヨシ", "大國": "ダイコクドラッグ", "無印良品": "無印良品",
           "bic camera": "ビックカメラ", "UNIQLO": "ユニクロ", "GU": "ジーユー", "西松屋": "西松屋", "玩具反斗城": "トイザらス",
           "Outlet 長島": "ジャズドリーム長島", "3COINS": "スリーコインズ", "大須商店街": "大須商店街" }
-      }, price: "參考價", addPhoto: "照片上傳中…", photoPick: "📷 拍照或選照片", photoAgain: "📷 換一張", photoDrop: "不要照片", photoMore: "📷 再加照片", photoDel: "刪掉這張照片", delItem: "刪除這樣商品", delItemAsk: "確定刪除這樣商品？（會移到 Notion 的垃圾桶，30 天內可以救回）", delPhotoAsk: "確定刪掉這張照片？（存檔後才會真的刪）", delNewAsk: "不要這張照片？", editBtn: "✏️ 編輯", editTitle: "修改商品", editSave: "存檔", editCancel: "取消", aiTip: "先拍照：會自動看包裝，幫你填好品名、日文名和分類，填錯可以再改。", aiBusy: "🔍 正在看照片，自動填品名…", aiDone: "已自動填好，請確認一下再送出。", aiNone: "看不出是什麼商品，請自己填。", photoFail: "照片讀不出來，換一張再試。",
+      }, price: "參考價", addPhoto: "照片上傳中…", photoPick: "📷 拍照或選照片", photoAgain: "📷 換一張", photoDrop: "不要照片", photoMore: "📷 再加照片", photoDel: "刪掉這張照片", delItem: "刪除這樣商品", delItemAsk: "確定刪除這樣商品？（會移到 Notion 的垃圾桶，30 天內可以救回）", delPhotoAsk: "確定刪掉這張照片？（存檔後才會真的刪）", delNewAsk: "不要這張照片？", editBtn: "✏️ 編輯", recBtn: "💴 記帳", editTitle: "修改商品", editSave: "存檔", editCancel: "取消", aiTip: "先拍照：會自動看包裝，幫你填好品名、日文名和分類，填錯可以再改。", aiBusy: "🔍 正在看照片，自動填品名…", aiDone: "已自動填好，請確認一下再送出。", aiNone: "看不出是什麼商品，請自己填。", photoFail: "照片讀不出來，換一張再試。",
       wantBtn: "我要買", wantOf: "要買：", wantNone: "還沒有人要買", fams: "家",
       staff: "給店員看", staffPre: "こちらの商品を探しています。", bought: "已買", by: "推薦",
       pickFam: "要按「我要買」或推薦商品，先在右上角選你們家。",

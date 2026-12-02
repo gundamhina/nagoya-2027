@@ -52,6 +52,27 @@
       })
       .catch(function (e) { saved.then(function () { onFail(e, had); }); });
   }
+  /* 網站自己的確認視窗（取代瀏覽器內建、很醜的 confirm／alert）。回傳 Promise：按確定是 true，取消、按外面、按 Esc 是 false。
+     沒給 cancel 就只有一顆按鈕，當提示用。在別的視窗（記帳、編輯商品）上面打開也會疊在最上層 */
+  function askBox(text, ok, cancel, danger) {
+    return new Promise(function (done) {
+      var d = document.createElement("dialog");
+      d.className = "teampick askdlg";
+      d.innerHTML = '<form method="dialog"><p class="ask-t"></p><div class="dbg-b ask-b">' +
+        (cancel ? '<button value="no" class="ask-no">' + cancel + "</button>" : "") +
+        '<button value="yes" class="ask-yes' + (danger ? " is-danger" : "") + '">' + ok + "</button></div></form>";
+      d.querySelector(".ask-t").textContent = text;
+      d.addEventListener("close", function () { var yes = d.returnValue === "yes"; d.remove(); done(yes); });
+      d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+      if (!d.showModal) { d.remove(); done(cancel ? window.confirm(text) : (window.alert(text), true)); return; }
+      d.showModal();
+      /* 刪除時游標先停在「取消」，手滑按 Enter 也不會刪 */
+      d.querySelector(cancel ? ".ask-no" : ".ask-yes").focus();
+    });
+  }
+  function askDel(text) { return askBox(text, T.ask.del, T.ask.cancel, true); }
+  function tell(text) { return askBox(text, T.ask.ok); }
   function savedTime(at) { var d = new Date(at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
   /* 上傳前把照片縮到長邊 max 像素、轉成 JPEG，回傳 { name, type, data: base64 }；沒選照片回傳 null。待購和記帳都用 */
   function shrinkPhoto(file, max) {
@@ -1738,10 +1759,12 @@
       .catch(function (x) { console.error("packing_sync_failed", x.message); });
   });
   document.getElementById("pk-reset").addEventListener("click", function () {
-    if (!window.confirm(T.prep.resetAsk)) return;
-    packed = {}; paint();
-    if (!packLive) { save(); return; }
-    syncPost("api/progress", { kind: "packing", reset: true }).catch(function (x) { console.error("packing_sync_failed", x.message); });
+    askBox(T.prep.resetAsk, T.ask.reset, T.ask.cancel, true).then(function (yes) {
+      if (!yes) return;
+      packed = {}; paint();
+      if (!packLive) { save(); return; }
+      syncPost("api/progress", { kind: "packing", reset: true }).catch(function (x) { console.error("packing_sync_failed", x.message); });
+    });
   });
 
   paint();
@@ -1918,6 +1941,8 @@
         '<button type="button" class="sp-staff"' + big(x.ja || plain(x.name), S.staffPre, plain(x.name)) + (x.img ? ' data-big-img="' + attr(x.img) + '"' : "") + ">" + S.staff + " ⤢</button>" +
         (x.url ? '<a class="sp-link" href="' + attr(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="商品頁">↗</a>' : "") +
         (live && me ? '<button type="button" class="sp-editb" data-id="' + attr(x.id) + '">' + S.editBtn + "</button>" : "") +
+        /* 已買的才有「記帳」：按了打開記帳視窗（金額先帶參考價格，可以記幫別家代購的份數） */
+        (live && me && done && T.ledgerOpen ? '<button type="button" class="sp-rec" data-id="' + attr(x.id) + '">' + S.recBtn + "</button>" : "") +
         '<button type="button" class="sp-bought" data-id="' + attr(x.id) + '" aria-pressed="' + done + '">' + (done ? "✓ " : "") + S.bought + "</button></div></div></div>";
     }
     /* 表單欄位：新增時 v 是空的，修改時 v 是那一樣商品（帶入原本的內容，有圖就先顯示） */
@@ -1979,21 +2004,23 @@
     /* 照片上的 ✕：新選的就拿掉；原本的就標成「要刪」（變淡，再按一次救回來） */
     function photoX(btn) {
       var th = btn.closest(".sp-th"), f = btn.closest("form");
-      if (th.classList.contains("is-new")) { if (!window.confirm(S.delNewAsk)) return; f._photos.splice(+th.getAttribute("data-n"), 1); drawNew(f); return; }
+      if (th.classList.contains("is-new")) { askDel(S.delNewAsk).then(function (yes) { if (yes) { f._photos.splice(+th.getAttribute("data-n"), 1); drawNew(f); } }); return; }
       /* 已經標成要刪的再按一次是救回來，不用問 */
-      if (!th.classList.contains("is-del") && !window.confirm(S.delPhotoAsk)) return;
-      th.classList.toggle("is-del");
+      if (th.classList.contains("is-del")) { th.classList.remove("is-del"); return; }
+      askDel(S.delPhotoAsk).then(function (yes) { if (yes) th.classList.add("is-del"); });
     }
     /* 把表單上選好的新照片都縮好，回傳陣列 */
     function shrinkAll(f) { return Promise.all((f._photos || []).map(function (file) { return shrink(file); })); }
     /* 刪除一樣商品：先跳確認視窗；刪了移到 Notion 的垃圾桶，30 天內可以救回 */
     function delItem(id) {
       if (!fresh()) return;
-      if (!window.confirm(S.delItemAsk)) return;
-      fetch("api/shopping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: id, pass: pass(), family: me }) })
-        .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
-        .then(function () { items = items.filter(function (x) { return x.id !== id; }); if (editDlg) editDlg.close(); draw(); })
-        .catch(function (x) { console.error("shopping_delete_failed", x.message); msg = S.fail; if (editDlg) editDlg.close(); draw(); });
+      askDel(S.delItemAsk).then(function (yes) {
+        if (!yes) return;
+        fetch("api/shopping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: id, pass: pass(), family: me }) })
+          .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+          .then(function () { items = items.filter(function (x) { return x.id !== id; }); if (editDlg) editDlg.close(); draw(); })
+          .catch(function (x) { console.error("shopping_delete_failed", x.message); msg = S.fail; if (editDlg) editDlg.close(); draw(); });
+      });
     }
     /* 修改一樣商品：跳出視窗，欄位帶入原本的內容；換照片會換掉原本的圖。要買的家庭、已買、推薦人不會動 */
     var editDlg = null;
@@ -2097,7 +2124,7 @@
     }
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
     /* 畫面還是手機存的舊資料（最新的還沒抓到、或沒網路）時先不准改，免得蓋掉別人剛改的 */
-    function fresh() { if (!savedAt) return true; window.alert(S.waitFresh); draw(); return false; }
+    function fresh() { if (!savedAt) return true; tell(S.waitFresh); draw(); return false; }
     function send(body, done) {
       if (!fresh()) return;
       if (!me) { msg = S.pickFam; draw(); return; }
@@ -2137,6 +2164,7 @@
         if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
         draw(); return;
       }
+      if ((b = t.closest(".sp-rec"))) { var rx = items.filter(function (x) { return x.id === b.getAttribute("data-id"); })[0]; if (rx && T.ledgerOpen) T.ledgerOpen({ shopItem: rx }); return; }
       if ((b = t.closest(".sp-editb"))) { var ex = items.filter(function (x) { return x.id === b.getAttribute("data-id"); })[0]; if (ex) editItem(ex); return; }
       if ((b = t.closest(".sp-thx"))) { photoX(b); return; }
       if ((b = t.closest("[data-s]"))) {
@@ -2153,12 +2181,11 @@
       if ((b = t.closest(".sp-bought"))) {
         var k = b.getAttribute("data-id");
         if (live && me) {
-          var turnOn = b.getAttribute("aria-pressed") !== "true", it0 = items.filter(function (x) { return x.id === k; })[0];
+          var turnOn = b.getAttribute("aria-pressed") !== "true";
           b.disabled = true;
           if (!fresh()) return;
+          /* 按「已買」直接勾（再按一次取消）；要記帳按已買卡片上的「記帳」 */
           send({ action: "got", id: k, on: turnOn }, put);
-          /* 剛按成「已買」：問要不要記帳（金額先帶參考價格，可以順便記幫別家代購的份數） */
-          if (turnOn && it0 && T.ledgerOpen) T.ledgerOpen({ shopItem: it0 });
           return;
         }
         if (bought[k]) delete bought[k]; else bought[k] = 1;
@@ -2226,7 +2253,7 @@
     var items = [], loaded = false, dlg = null, savedAt = 0, stale = false;
     function famOf(n) { return T.people.families.filter(function (f) { return f.adults === n; })[0]; }
     function weight(it, n) {
-      if (it.method === "自訂") return +(it.ratio && it.ratio[n]) || 0;
+      if (it.method === "自訂") return +(it.ratio && it.ratio[n]) || 0;   /* 舊的帳目：照自訂比例 */
       var f = famOf(n), a = f ? f.na || 0 : 0, k = f ? f.nk || 0 : 0;
       return it.method === "不算小孩" ? a : it.method === "小孩算0.5" ? a + k / 2 : a + k;
     }
@@ -2238,7 +2265,18 @@
       it.among.forEach(function (n) { w[n] = weight(it, n); tot += w[n]; });
       it.among.forEach(function (n) { if (tot) out[n] = (out[n] || 0) + amt * w[n] / tot; });
     }
+    /* 固定金額：手動改過金額的家庭就是那個數；剩下的錢照原本算出來的比例分給其他家 */
     function shares(it) {
+      var base = baseShares(it), fx = it.fixed || {}, keys = Object.keys(fx).filter(function (n) { return it.among.indexOf(n) >= 0; });
+      if (!keys.length) return base;
+      var out = {}, left = it.amount, rest = 0;
+      keys.forEach(function (n) { out[n] = fx[n]; left -= fx[n]; });
+      Object.keys(base).forEach(function (n) { if (!(n in out)) rest += base[n]; });
+      left = Math.max(0, left);   /* 固定的超過金額時其他家算 0（存檔會擋下來） */
+      Object.keys(base).forEach(function (n) { if (!(n in out)) out[n] = rest ? base[n] * left / rest : 0; });
+      return out;
+    }
+    function baseShares(it) {
       var out = {}, lines = it.lines || [], shared = 0, sum = 0;
       if (!lines.length) { spread(it, it.amount, out); return out; }
       lines.forEach(function (l) { if (l.who === SHARED) shared += l.amount; else out[l.who] = (out[l.who] || 0) + l.amount; });
@@ -2301,7 +2339,7 @@
       html += sec(L.listTitle, items.length ? items.length + " 筆" : "") + (items.length ? '<div class="lg-list">' + each(items, function (it, i) {
         var s = shares(it);
         return '<button type="button" class="lg-row" data-i="' + i + '"><span class="lg-d">' + (it.date ? it.date.slice(5).replace("-", "/") : "") + '</span><span class="lg-t">' + it.title +
-          '<span class="lg-c">' + it.cat + "</span>" + (isSelf(it) ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + ((it.lines || []).length ? '<span class="lg-c">' + L.linesTag + " " + it.lines.length + "</span>" : "") + (it.receipt ? '<span class="lg-r" role="button" aria-label="' + attr(L.hasPhoto) + '" data-zoom="' + attr(it.receipt) + '">🧾</span>' : "") + "</span><span class=\"lg-a\">" + money(it.amount, it.cur) + '</span><span class="lg-w">' + it.payer + " " + L.paidBy + " · " + L.methods[it.method] + "：" +
+          '<span class="lg-c">' + it.cat + "</span>" + (isSelf(it) ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + ((it.lines || []).length ? '<span class="lg-c">' + L.linesTag + " " + it.lines.length + "</span>" : "") + zoomIcon(it.receipts, "🧾", L.hasPhoto) + zoomIcon(it.photos, "📷", L.hasItemPhoto) + "</span><span class=\"lg-a\">" + money(it.amount, it.cur) + '</span><span class="lg-w">' + it.payer + " " + L.paidBy + " · " + L.methods[it.method] + "：" +
           it.among.map(function (n) { return n + " " + money(s[n], it.cur); }).join("、") + "</span></button>";
       }) + "</div>" : '<p class="fine">' + L.empty + "</p>");
       box.innerHTML = html;
@@ -2312,36 +2350,72 @@
         if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
       });
     }
+    function zoomIcon(list, icon, label) {
+      list = list || [];
+      return list.length ? '<span class="lg-r" role="button" aria-label="' + attr(label) + '" data-zoom="' + attr(list[0]) + '" data-zoom-list="' + attr(JSON.stringify(list)) + '">' + icon + (list.length > 1 ? list.length : "") + "</span>" : "";
+    }
     function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
 
     /* 記一筆／修改：o.item 是要改的那筆；o.shopItem 是從待購清單按「已買」叫出來的那樣商品 */
     function open(o) {
       /* 帳目還是手機存的舊資料時先不准記、不准改 */
-      if (savedAt) { window.alert(L.waitFresh); return; }
+      if (savedAt) { tell(L.waitFresh); return; }
       o = o || {};
       var it = o.item, sh = o.shopItem;
       var v = it ? JSON.parse(JSON.stringify(it)) : {
         title: sh ? plain(sh.name) : "", amount: sh && sh.price ? sh.price : "", cur: "日圓", date: today(), cat: sh ? "購物" : "其他",
-        payer: me, method: sh ? "自訂" : "分人頭", among: sh ? [me] : fams.slice(), ratio: sh ? (function () { var r = {}; r[me] = 1; return r; })() : {}, note: "", shop: sh ? sh.id : ""
+        payer: me, method: "分人頭", among: sh ? [me] : fams.slice(), ratio: {}, fixed: {}, note: "", shop: sh ? sh.id : ""
       };
-      if (it) { v.title = plain(it.title); v.note = plain(it.note); }
+      if (it) { v.title = plain(it.title); v.note = plain(it.note); v.fixed = v.fixed || {}; v.ratio = v.ratio || {}; }
       if (!dlg) {
         dlg = document.createElement("dialog");
         dlg.className = "teampick lg-dlg";
         document.body.appendChild(dlg);
-        dlg.addEventListener("input", preview);
+        dlg.addEventListener("input", function (e) {
+          /* 直接改某家的金額：那家固定；清空就不固定，回到照方式分 */
+          var a = e.target.closest(".lg-amtin");
+          if (a) a.closest(".lg-fam").classList.toggle("is-fixed", a.value.trim() !== "");
+          /* 改比例：方式變成「自訂比例」，按鈕都不亮，金額照新的比例重算 */
+          var w = e.target.closest(".lg-wtin");
+          if (w) { w.classList.add("is-manual"); setMethod(w.form, "自訂"); }
+          preview(a || w);
+        });
         dlg.addEventListener("change", function (e) {
-          if (e.target.name === "photo") { photoPicked(e.target); return; }
-          if (e.target.name === "method") ratioShow();
+          if (/^pick:/.test(e.target.name || "")) { addPh(e.target); return; }
           preview();
         });
         dlg.addEventListener("click", function (e) {
           var f = dlg.querySelector("form");
-          if (e.target.closest(".sp-unpick")) { if (!window.confirm(L.delPhotoAsk)) return; var inp = dlg.querySelector("input[name=photo]"); inp.value = ""; photoPicked(inp); return; }
+          var thx = e.target.closest(".lg-thx");
+          if (thx) { e.preventDefault(); dropPh(f, thx); return; }
+          var aib = e.target.closest(".lg-aib");
+          if (aib) { e.preventDefault(); readReceipt(f, f._new.receipts[+aib.getAttribute("data-n")], aib); return; }
           if (e.target.closest(".lg-addline")) { f.querySelector(".lg-lrows").insertAdjacentHTML("beforeend", lineRow({ who: f.elements.namedItem("payer").value })); preview(); return; }
           var rm = e.target.closest(".lg-rmline");
-          if (rm) { if (!window.confirm(L.delLineAsk)) return; rm.closest(".lg-line").remove(); preview(); return; }
+          if (rm) { askDel(L.delLineAsk).then(function (yes) { if (yes) { rm.closest(".lg-line").remove(); preview(); } }); return; }
+          /* 怎麼分：按了就照這個方式，把金額重新填進打勾的家庭（手動改過的也一起重算） */
+          var mb = e.target.closest(".lg-mbtn");
+          if (mb) {
+            setMethod(f, mb.getAttribute("data-m")); unfixAll(f);
+            [].forEach.call(f.querySelectorAll(".lg-wtin.is-manual"), function (x) { x.classList.remove("is-manual"); });
+            preview(); return;
+          }
+          var tb = e.target.closest(".lg-tipb");
+          if (tb) {
+            var tip = tb.closest(".lg-method, fieldset, .lg-ph").querySelector(".lg-tip");
+            tip.hidden = !tip.hidden; tb.setAttribute("aria-expanded", !tip.hidden); return;
+          }
+          /* ✕：清掉手動填的。金額格回到照比例分；比例格回到按鈕方式的人數，手動比例都清光就亮回那顆按鈕 */
+          var clr = e.target.closest(".lg-clr");
+          if (clr) {
+            e.preventDefault();
+            var inp = clr.parentNode.querySelector("input");
+            inp.value = "";
+            if (inp.classList.contains("lg-amtin")) inp.closest(".lg-fam").classList.remove("is-fixed");
+            else { inp.classList.remove("is-manual"); if (!f.querySelector(".lg-wtin.is-manual")) setMethod(f, f._base || "分人頭"); }
+            preview(); return;
+          }
           /* 快捷：全部，或某一組（春、鄉、祈）的那幾家 */
           var q = e.target.closest(".lg-quick [data-g]");
           if (q) {
@@ -2354,48 +2428,71 @@
             var payer = f.elements.namedItem("payer").value;
             [].forEach.call(f.querySelectorAll("input[name=among]"), function (c) { c.checked = c.value === payer; });
             [].forEach.call(f.querySelectorAll(".lg-line .lw"), function (s) { s.value = payer; });
+            unfixAll(f);
             preview();
           }
         });
       }
-      var wantFams = sh ? fams.filter(function (n) { return n === me || sh.want.indexOf(n) >= 0; }) : fams;
+      /* 代購：全部家庭都可以勾（沒按「我要買」的也能幫他買），自己家排第一、有按「我要買」的排前面 */
+      /* 說明文字收起來，標題旁的 ? 點了才展開 */
+      var tipBtn = '<button type="button" class="lg-tipb" aria-label="' + attr(L.tipBtn) + '" aria-expanded="false">?</button>';
+      /* 照片區：收據、商品照片各一區，縮圖一排（每張有 ✕），後面一顆加照片；收據的新照片多一顆 🔍 辨識 */
+      function phBox(col) {
+        var P = L.ph[col];
+        return '<div class="sp-photo lg-ph" data-col="' + col + '"><span class="sp-plab">' + P.label + tipBtn + '</span><p class="fine lg-tip" hidden>' + P.tip + "</p>" +
+          '<div class="sp-thumbs"></div><label class="sp-pick"><input name="pick:' + col + '" type="file" accept="image/*" multiple><span class="sp-pbtn">' + P.add + "</span></label>" +
+          '<p class="fine sp-ai" hidden></p></div>';
+      }
+      var clrBtn = '<button type="button" class="lg-clr" aria-label="' + attr(L.clr) + '">✕</button>';
+      var wantFams = sh ? [me].concat(fams.filter(function (n) { return n !== me && sh.want.indexOf(n) >= 0; }), fams.filter(function (n) { return n !== me && sh.want.indexOf(n) < 0; })) : fams;
       dlg.innerHTML = '<form class="tp-in sp-form lg-form"><h2>' + (it ? L.editTitle : sh ? L.fromShop + v.title : L.newTitle) + "</h2>" +
         (sh ? '<p class="fine">' + L.shopHint + "</p>" : "") +
-        '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><span class="sp-ptip">' + L.photoTip + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
-          '<span class="sp-pbtn">' + L.photoPick + '</span></label><img class="sp-prev" alt="" data-zoom=""' + (v.receipt ? ' src="' + attr(v.receipt) + '"' : " hidden") + '><button type="button" class="sp-unpick" hidden>' + L.photoDrop + '</button></div><p class="fine sp-ai" hidden></p></div>' +
+        phBox("receipts") +
         "<label>" + F.title + '<input name="title" maxlength="80" required value="' + attr(v.title) + '"></label>' +
         '<div class="lg-amt"><label>' + F.amount + '<input name="amount" type="number" inputmode="decimal" min="0" step="any" required value="' + attr(v.amount) + '"></label>' +
         "<label>" + F.cur + '<select name="cur">' + each(["日圓", "台幣"], function (c) { return "<option" + (c === v.cur ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label></div>" +
         '<div class="lg-amt"><label>' + F.date + '<input name="date" type="date" value="' + attr(v.date || "") + '"></label>' +
         "<label>" + F.cat + '<select name="cat">' + each(L.cats, function (c) { return "<option" + (c === v.cat ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label></div>" +
         "<label>" + F.payer + '<select name="payer">' + each(fams, function (n) { return '<option value="' + attr(n) + '"' + (n === v.payer ? " selected" : "") + ">" + n + "</option>"; }) + "</select></label>" +
-        "<label>" + F.method + '<select name="method">' + each(Object.keys(L.methods), function (m) { return '<option value="' + m + '"' + (m === v.method ? " selected" : "") + ">" + L.methods[m] + "</option>"; }) + "</select></label>" +
+        '<div class="lg-method"><span class="sp-plab">' + F.method + tipBtn + '</span><input type="hidden" name="method" value="' + attr(v.method) + '"><div class="lg-quick">' +
+          each(L.mbtns, function (m) { return '<button type="button" class="lg-mbtn" data-m="' + m + '" aria-pressed="' + (m === v.method) + '">' + m + "</button>"; }) +
+          '</div><p class="fine lg-tip" hidden>' + L.methodTip + "</p></div>" +
         '<fieldset class="lg-among"><legend>' + (sh ? L.forWho : F.among) + "</legend>" +
         (sh ? "" : '<div class="lg-quick"><button type="button" class="lg-selfbtn">' + L.selfBtn + '</button><button type="button" data-g="all">' + L.allFams + "</button>" + each(T.groups, function (g) {
           return '<button type="button" data-g="' + g.id + '"><span class="kanji g-' + g.id + '">' + g.tag + "</span>" + g.name + "</button>";
         }) + "</div>") + each(wantFams, function (n) {
-          return '<label class="lg-fam"><input type="checkbox" name="among" value="' + attr(n) + '"' + (v.among.indexOf(n) >= 0 ? " checked" : "") + "><span>" + n + "</span>" +
-            '<input class="lg-ratio" name="r:' + attr(n) + '" type="number" inputmode="decimal" min="0" step="any" value="' + attr(v.ratio[n] || 1) + '" aria-label="' + attr(n) + " " + F.ratio + '">' +
-            '<span class="lg-share" data-n="' + attr(n) + '"></span></label>';
-        }) + "</fieldset>" +
-        '<fieldset class="lg-lines"><legend>' + L.linesTitle + '</legend><p class="fine">' + L.linesTip + '</p><div class="lg-lrows">' + each(v.lines || [], lineRow) + "</div>" +
+          var fx = n in v.fixed && v.among.indexOf(n) >= 0;
+          return '<div class="lg-fam' + (fx ? " is-fixed" : "") + '"><label class="lg-fname"><input type="checkbox" name="among" value="' + attr(n) + '"' + (v.among.indexOf(n) >= 0 ? " checked" : "") + "><span>" + n + "</span>" +
+            (sh && n !== me && sh.want.indexOf(n) >= 0 ? '<span class="lg-c">' + L.wantTag + "</span>" : "") + "</label>" +
+            '<span class="lg-cell"><input class="lg-wtin' + (v.method === "自訂" && v.ratio[n] ? " is-manual" : "") + '" name="w:' + attr(n) + '" type="number" inputmode="decimal" min="0" step="any" value="' + attr(v.method === "自訂" && v.ratio[n] ? v.ratio[n] : "") + '" aria-label="' + attr(n) + " " + F.ratio + '">' + clrBtn + "</span>" +
+            '<span class="lg-cell"><input class="lg-amtin" name="a:' + attr(n) + '" type="number" inputmode="decimal" min="0" step="any" value="' + (fx ? attr(v.fixed[n]) : "") + '" aria-label="' + attr(n) + " " + F.amount + '">' + clrBtn + "</span></div>";
+        }) + '<p class="fine lg-amtsum"></p></fieldset>' +
+        '<fieldset class="lg-lines"><legend>' + L.linesTitle + tipBtn + '</legend><p class="fine lg-tip" hidden>' + L.linesTip + '</p><div class="lg-lrows">' + each(v.lines || [], lineRow) + "</div>" +
         '<button type="button" class="lg-addline">' + L.addLine + '</button><p class="fine lg-lsum"></p></fieldset>' +
+        phBox("photos") +
         "<label>" + F.note + '<input name="note" maxlength="200" value="' + attr(v.note || "") + '"></label>' +
         '<p class="sp-msg lg-err" hidden></p><div class="dbg-b lg-b"><button type="submit">' + L.save + "</button>" +
-        (it ? '<button type="button" class="lg-del">' + L.del + "</button>" : "") + '<button type="button" class="lg-x">' + (sh ? L.skip : L.cancel) + "</button></div></form>";
+        (it ? '<button type="button" class="lg-del">' + L.del + "</button>" : "") + '<button type="button" class="lg-x">' + L.cancel + "</button></div></form>";
       var f = dlg.querySelector("form");
+      f._base = v.method === "自訂" ? "分人頭" : v.method;
+      f._old = { receipts: v.receipts || [], photos: v.photos || [] };
+      f._keep = { receipts: f._old.receipts.map(function (u, i) { return i; }), photos: f._old.photos.map(function (u, i) { return i; }) };
+      f._new = { receipts: [], photos: [] };
+      drawPh(f, "receipts"); drawPh(f, "photos");
       f.addEventListener("submit", function (e) { e.preventDefault(); save(f, it, v); });
       dlg.querySelector(".lg-x").addEventListener("click", function () { dlg.close(); });
       if (it) dlg.querySelector(".lg-del").addEventListener("click", function () { del(it); });
-      ratioShow(); preview();
+      preview();
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     }
     function read(f) {
-      var el = function (n) { return f.elements.namedItem(n); }, among = [], ratio = {};
+      var el = function (n) { return f.elements.namedItem(n); }, among = [], fixed = {}, ratio = {};
       [].forEach.call(f.querySelectorAll("input[name=among]"), function (c) {
         if (!c.checked) return;
         among.push(c.value);
-        ratio[c.value] = +f.querySelector('input[name="r:' + c.value + '"]').value || 0;
+        var row = c.closest(".lg-fam");
+        ratio[c.value] = Math.max(0, +row.querySelector(".lg-wtin").value || 0);
+        if (row.classList.contains("is-fixed")) fixed[c.value] = Math.max(0, +row.querySelector(".lg-amtin").value || 0);
       });
       var lines = [].map.call(f.querySelectorAll(".lg-line"), function (r) {
         return { name: r.querySelector(".ln").value.trim(), amount: +r.querySelector(".la").value || 0, who: r.querySelector(".lw").value };
@@ -2403,7 +2500,7 @@
       var amount = +el("amount").value;
       if (!(amount > 0) && lines.length) amount = lines.reduce(function (s, l) { return s + l.amount; }, 0);
       return { title: el("title").value.trim(), amount: amount, cur: el("cur").value, date: el("date").value, cat: el("cat").value,
-        payer: el("payer").value, method: el("method").value, among: among, ratio: ratio, note: el("note").value, lines: lines };
+        payer: el("payer").value, method: el("method").value, among: among, ratio: ratio, fixed: fixed, note: el("note").value, lines: lines };
     }
     /* 明細的一行：品名、金額、誰的（某一家或大家分） */
     function lineRow(l) {
@@ -2414,25 +2511,51 @@
         each(fams, function (n) { return '<option value="' + attr(n) + '"' + (l.who === n ? " selected" : "") + ">" + n + "</option>"; }) + "</select>" +
         '<button type="button" class="lg-rmline" aria-label="' + attr(L.rmLine) + '">✕</button></div>';
     }
-    /* 選了照片：顯示縮圖；送去 /api/identify（kind: receipt）讀收據的店名、總金額、日期，只填還空著的欄位 */
-    function photoPicked(inp) {
-      var f = inp.form, w = inp.closest(".sp-photo"), file = inp.files && inp.files[0], img = w.querySelector(".sp-prev"), st = w.querySelector(".sp-ai");
-      if (img.src && img.src.indexOf("blob:") === 0) URL.revokeObjectURL(img.src);
-      if (file) { img.src = URL.createObjectURL(file); img.hidden = false; }
-      w.querySelector(".sp-unpick").hidden = !file;
-      w.querySelector(".sp-pbtn").textContent = file ? L.photoAgain : L.photoPick;
-      st.hidden = !file; st.textContent = file ? L.aiBusy : "";
+    /* 一區的縮圖：原本存的（留著的）＋新選的；每張有 ✕，收據的新照片多一顆 🔍（按了才送 AI，不是收據就不會浪費額度） */
+    function drawPh(f, col) {
+      var box = f.querySelector('.lg-ph[data-col="' + col + '"] .sp-thumbs'), old = f._old[col];
+      (box._urls || []).forEach(function (u) { URL.revokeObjectURL(u); });
+      box._urls = f._new[col].map(function (file) { return URL.createObjectURL(file); });
+      box.innerHTML = each(f._keep[col], function (i) {
+        return '<span class="sp-th"><img src="' + attr(old[i]) + '" alt="" referrerpolicy="no-referrer" data-zoom=""><button type="button" class="lg-thx" data-col="' + col + '" data-k="' + i + '" aria-label="' + attr(L.photoDel) + '">✕</button></span>';
+      }) + each(box._urls, function (u, n) {
+        return '<span class="sp-th is-new"><img src="' + u + '" alt="" data-zoom=""><button type="button" class="lg-thx" data-col="' + col + '" data-n="' + n + '" aria-label="' + attr(L.photoDel) + '">✕</button>' +
+          (col === "receipts" ? '<button type="button" class="lg-aib" data-n="' + n + '">' + L.aiBtn + "</button>" : "") + "</span>";
+      });
+      box.hidden = !box.children.length;
+    }
+    function addPh(inp) {
+      var f = inp.form, col = inp.name.slice(5), files = [].slice.call(inp.files || []);
+      inp.value = "";   /* 清空才能再選同一張 */
+      f._new[col] = f._new[col].concat(files).slice(0, 6);
+      drawPh(f, col);
+    }
+    /* ✕：先問；原本存的從「留下來的」拿掉（存檔才真的刪），新選的直接拿掉 */
+    function dropPh(f, btn) {
+      var col = btn.getAttribute("data-col"), k = btn.getAttribute("data-k"), n = btn.getAttribute("data-n");
+      askDel(k !== null ? L.delPhotoAsk : L.delNewAsk).then(function (yes) {
+        if (!yes) return;
+        if (k !== null) f._keep[col] = f._keep[col].filter(function (i) { return i !== +k; });
+        else f._new[col].splice(+n, 1);
+        drawPh(f, col);
+      });
+    }
+    /* 按 🔍：把那張收據送去 /api/identify（kind: receipt）讀店名、總金額、日期和每一行，只填還空著的欄位 */
+    function readReceipt(f, file, btn) {
+      var w = f.querySelector('.lg-ph[data-col="receipts"]'), st = w.querySelector(".sp-ai");
       if (!file) return;
       var el = function (n) { return f.elements.namedItem(n); };
+      btn.disabled = true; st.hidden = false; st.textContent = L.aiBusy;
       shrinkPhoto(file, 1600).then(function (photo) {
         var pass = "";
         try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
         return fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "receipt", pass: pass, family: me, photo: photo, cats: L.cats }) });
       }).then(function (r) {
-        if (r.status === 503) { st.hidden = true; return null; }
+        if (r.status === 503) { st.textContent = L.aiOff; return null; }
         if (!r.ok) throw new Error("status " + r.status);
         return r.json();
       }).then(function (j) {
+        btn.disabled = false;
         if (!j) return;
         var got = 0;
         if (j.title && !el("title").value.trim()) { el("title").value = j.title; got++; }
@@ -2448,15 +2571,59 @@
         }
         st.textContent = got ? L.aiDone : L.aiNone;
         preview();
-      }).catch(function (x) { console.warn("receipt_read_failed", x.message); st.textContent = L.aiNone; });
+      }).catch(function (x) { console.warn("receipt_read_failed", x.message); btn.disabled = false; st.textContent = L.aiFail; });
     }
-    function ratioShow() { var f = dlg.querySelector("form"); f.classList.toggle("is-ratio", f.elements.namedItem("method").value === "自訂"); }
-    function preview() {
-      var f = dlg.querySelector("form"), v = read(f), s = v.amount > 0 ? shares(v) : {};
-      [].forEach.call(f.querySelectorAll(".lg-share"), function (el) { var n = el.getAttribute("data-n"); el.textContent = n in s ? money(s[n], v.cur) : ""; });
+    function setMethod(f, m) {
+      f.elements.namedItem("method").value = m;
+      if (m !== "自訂") f._base = m;
+      [].forEach.call(f.querySelectorAll(".lg-mbtn"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-m") === m); });
+    }
+    function unfixAll(f) { [].forEach.call(f.querySelectorAll(".lg-fam"), function (r) { r.classList.remove("is-fixed"); delete r._mem; }); }
+    /* 每家加起來跟金額差多少：正的是還差、負的是多了。固定的加起來超過金額，或全部都固定卻對不上時才會不是 0 */
+    function gapOf(v) {
+      if (!(v.amount > 0)) return 0;
+      var fx = Object.keys(v.fixed).reduce(function (t, n) { return t + v.fixed[n]; }, 0);
+      if (fx > v.amount + 0.005) return Math.round((v.amount - fx) * 100) / 100;
+      var s = shares(v), tot = Object.keys(s).reduce(function (t, n) { return t + s[n]; }, 0);
+      return Math.round((v.amount - tot) * 100) / 100;
+    }
+    function preview(typing) {
+      var f = dlg.querySelector("form");
+      /* 取消勾選時記住手動改過的比例、金額，勾回來就還原（按方式按鈕、自己家才會清掉） */
+      [].forEach.call(f.querySelectorAll(".lg-fam"), function (row) {
+        var c = row.querySelector("input[name=among]"), a = row.querySelector(".lg-amtin"), w = row.querySelector(".lg-wtin");
+        if (c.checked && row._mem) {
+          w.value = row._mem.w; w.classList.toggle("is-manual", row._mem.wm);
+          a.value = row._mem.a; row.classList.toggle("is-fixed", row._mem.fx);
+          delete row._mem;
+        } else if (!c.checked && !row._mem && (w.classList.contains("is-manual") || row.classList.contains("is-fixed"))) {
+          row._mem = { w: w.value, wm: w.classList.contains("is-manual"), a: a.value, fx: row.classList.contains("is-fixed") };
+        }
+      });
+      var v = read(f);
+      [].forEach.call(f.querySelectorAll(".lg-fam"), function (row) {
+        var c = row.querySelector("input[name=among]"), a = row.querySelector(".lg-amtin"), w = row.querySelector(".lg-wtin");
+        a.disabled = w.disabled = !c.checked;
+        if (!c.checked) { row.classList.remove("is-fixed"); w.classList.remove("is-manual"); a.value = ""; w.value = ""; return; }
+        /* 比例格：照按鈕的方式填人數；自訂比例時保留自己填的，空的（剛勾的家庭）先填人頭數 */
+        if (w !== typing && (v.method !== "自訂" || w.value === "")) {
+          w.value = Math.round(weight({ method: v.method === "自訂" ? f._base || "分人頭" : v.method }, c.value) * 100) / 100;
+          if (v.method === "自訂") v.ratio[c.value] = +w.value;
+        }
+      });
+      /* 比例填好了再算每家金額；正在打的那格、固定的不動 */
+      var s = v.amount > 0 ? shares(v) : {};
+      [].forEach.call(f.querySelectorAll(".lg-fam"), function (row) {
+        var c = row.querySelector("input[name=among]"), a = row.querySelector(".lg-amtin");
+        if (!c.checked || a === typing || row.classList.contains("is-fixed")) return;
+        a.value = c.value in s ? Math.round(s[c.value] * 100) / 100 : "";
+      });
+      var gap = gapOf(v), as = f.querySelector(".lg-amtsum");
+      as.textContent = !gap ? "" : (gap > 0 ? L.amtLeft : L.amtOver).replace("{a}", money(Math.abs(gap), v.cur));
+      as.classList.toggle("lg-neg", !!gap);
       /* 明細合計和發票金額不一樣時說一聲；明細裡有、但上面沒勾的家庭也列出來 */
       var ls = f.querySelector(".lg-lsum"), sum = v.lines.reduce(function (t, l) { return t + l.amount; }, 0);
-      var extra = Object.keys(s).filter(function (n) { return !f.querySelector('.lg-share[data-n="' + n + '"]') && s[n] > 0; });
+      var extra = Object.keys(s).filter(function (n) { return !f.querySelector('input[name="a:' + n + '"]') && s[n] > 0; });
       ls.textContent = !v.lines.length ? "" : L.linesSum + " " + money(sum, v.cur) + (Math.abs(sum - v.amount) >= 1 ? "，" + L.linesDiff.replace("{a}", money(v.amount, v.cur)) : "") +
         (extra.length ? "　" + extra.map(function (n) { return n + " " + money(s[n], v.cur); }).join("、") : "");
     }
@@ -2469,11 +2636,14 @@
     }
     function fail(x) { console.error("ledger_save_failed", x.message); var e = dlg.querySelector(".lg-err"); e.textContent = L.errors[x.message] || L.fail; e.hidden = false; }
     function save(f, it, v0) {
-      var v = read(f), file = f.elements.namedItem("photo").files[0];
+      var v = read(f);
+      if (gapOf(v)) { fail(new Error("amount-mismatch")); return; }
       v.shop = v0.shop || "";
       f.querySelector("button[type=submit]").disabled = true;
-      shrinkPhoto(file, 1600).then(function (photo) {
-        if (photo) v.photo = photo;
+      var all = function (col, max) { return Promise.all(f._new[col].map(function (file) { return shrinkPhoto(file, max); })); };
+      Promise.all([all("receipts", 1600), all("photos", 1280)]).then(function (got) {
+        v.receipts = got[0]; v.photos = got[1];
+        if (it) v.keep = { receipts: f._keep.receipts, photos: f._keep.photos };
         return post(it ? { action: "edit", id: it.id, item: v } : { action: "add", item: v });
       }).then(function (j) {
         if (it) items = items.map(function (x) { return x.id === it.id ? j.item : x; }); else items.unshift(j.item);
@@ -2483,8 +2653,10 @@
       }).catch(function (x) { f.querySelector("button[type=submit]").disabled = false; fail(x); });
     }
     function del(it) {
-      if (!window.confirm(L.delAsk)) return;
-      post({ action: "delete", id: it.id }).then(function () { items = items.filter(function (x) { return x.id !== it.id; }); dlg.close(); draw(); }).catch(fail);
+      askDel(L.delAsk).then(function (yes) {
+        if (!yes) return;
+        post({ action: "delete", id: it.id }).then(function () { items = items.filter(function (x) { return x.id !== it.id; }); dlg.close(); draw(); }).catch(fail);
+      });
     }
     box.addEventListener("click", function (e) {
       if (e.target.closest(".lg-add")) { open({}); return; }

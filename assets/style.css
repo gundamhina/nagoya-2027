@@ -448,6 +448,8 @@ body.is-cond .tabs a .n{display:none;}
 @media(max-width:700px){
   .pages{
     display:flex;overflow-x:auto;overflow-y:hidden;
+    /* 每頁維持自己的高度：預設 stretch 會把目前那頁撐到跟隔壁的限高一樣，量到的 --page-h 只增不減，短的頁下面一大片空白 */
+    align-items:flex-start;
     scroll-snap-type:x mandatory;scrollbar-width:none;
     margin:0 calc(-1 * clamp(20px,5vw,52px));         /* 撐到螢幕邊，抵掉 .wrap 的內距 */
   }
@@ -1498,11 +1500,17 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-amt{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .lg-among{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px;}
 .lg-among legend{font-size:12px;color:var(--muted);margin-bottom:4px;}
-.lg-form .lg-fam{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);}
-.lg-fam span:first-of-type{flex:1;}
-.lg-ratio{display:none;width:64px;}
-.lg-form.is-ratio .lg-ratio{display:block;}
-.lg-share{min-width:80px;text-align:right;font-size:13px;color:var(--body);}
+/* 每家一行：勾選＋名字、金額（隨時可改，改過的標「固定 ✕」） */
+.lg-form .lg-fam{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);}
+/* 只有方框和名字會打勾：名字那塊不撐滿，後面的空白點了沒反應（margin-right:auto 把兩格推到右邊） */
+.lg-form .lg-fname{flex:0 1 auto;display:flex;flex-direction:row;align-items:center;gap:8px;margin:0 auto 0 0;font-size:14px;color:var(--ink);}
+.lg-form .lg-amtin{width:96px;text-align:right;}
+.lg-form .lg-amtin:disabled{opacity:.35;}
+.lg-form .lg-fname{min-width:0;}
+/* 手動打過的格子變黃（比例、金額都是） */
+.lg-form .lg-fam.is-fixed .lg-amtin,.lg-form .lg-wtin.is-manual{border-color:var(--mustard);background:var(--mustard-2);}
+.lg-method .lg-quick{margin-top:6px;}
+.lg-mbtn[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
 .lg-b button{font:inherit;font-size:14px;padding:6px 16px;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;}
 .lg-b button[type=submit]{background:var(--mustard);color:var(--pastel-ink);}
 .lg-b .lg-del{color:var(--salmon-ink);}
@@ -1566,3 +1574,39 @@ body.is-cond .tabs-more{display:none;}
 .sp-edit .sp-del{color:var(--salmon-ink);}
 .lg-quick .lg-selfbtn{margin:0;padding:3px 12px;border-style:dashed;}
 .sp-card.is-new{box-shadow:0 0 0 4px var(--salmon-2,#f6d3c8);transition:box-shadow .4s;}
+/* 網站自己的確認視窗（render.js 的 askBox） */
+.askdlg{width:min(86vw,340px);}
+.askdlg form{padding:22px 20px 18px;}
+.ask-t{margin:0 0 18px;font-size:15px;line-height:1.7;}
+.ask-b button{padding:8px 0;font-size:14px;}
+.ask-b .ask-yes{background:var(--mustard);color:var(--pastel-ink);}
+.ask-b .ask-yes.is-danger{background:var(--salmon);color:var(--pastel-ink);}
+/* 快捷鍵一樣高：「自己家」沿用的 .lg-selfbtn 有 align-self:flex-start，不跟著整排撐高，會比別顆矮一截 */
+.lg-quick button{box-sizing:border-box;height:30px;align-self:center;}
+/* 圓角視窗裡的捲軸：全站的 scrollbar-color 會讓 Windows 的 Chrome 改用有上下箭頭的捲軸，箭頭凸出圓角。
+   視窗內改回 webkit 細捲軸（沒有箭頭），上下各留 20px 不碰到圓角 */
+.teampick{scrollbar-color:auto;scrollbar-width:auto;}
+.teampick::-webkit-scrollbar{width:8px;}
+.teampick::-webkit-scrollbar-track{margin:20px 0;}
+.lg-quick .lg-mbtn{padding-left:12px;}
+.lg-form .lg-wtin{width:58px;text-align:right;}
+.lg-form .lg-wtin:disabled{opacity:.35;}
+/* 手動填過的格子左邊有 ✕，按了清掉（疊在格子裡，不另外佔一欄） */
+.lg-cell{position:relative;display:inline-block;flex:none;}
+.lg-form .lg-cell .lg-clr{display:none;position:absolute;left:3px;top:50%;transform:translateY(-50%);width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:99px;background:transparent;font:inherit;font-size:12px;line-height:20px;color:var(--muted);cursor:pointer;}
+.lg-form .lg-wtin.is-manual + .lg-clr,.lg-form .lg-fam.is-fixed .lg-amtin + .lg-clr{display:block;}
+.lg-form .lg-wtin.is-manual,.lg-form .lg-fam.is-fixed .lg-amtin{padding-left:22px;}
+.lg-form .lg-wtin{width:66px;}
+/* 格子寬度固定：手動格左邊留給 ✕ 的空間從格子裡面扣，每行才會對齊 */
+.lg-form .lg-wtin,.lg-form .lg-amtin{box-sizing:border-box;}
+/* 標題旁的 ?：點了展開說明 */
+.lg-form .lg-tipb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;min-height:0;margin:0 0 0 6px;padding:0;vertical-align:1px;border:1.5px solid var(--muted);border-radius:99px;background:transparent;font:inherit;font-size:11px;line-height:1;color:var(--muted);cursor:pointer;}
+.lg-form .lg-tipb[aria-expanded="true"]{background:var(--mustard);border-color:var(--edge);color:var(--pastel-ink);}
+.lg-form .lg-tip[hidden]{display:none;}
+/* 記帳的收據、商品照片：縮圖一排（跟待購清單一樣），右上角 ✕ 刪，收據的新照片下面一顆 🔍 辨識 */
+.lg-ph .sp-thumbs{margin:6px 0 10px;}
+.lg-ph .sp-thumbs[hidden]{display:none;}
+.sp-form .lg-thx{position:absolute;top:-6px;right:-6px;width:22px;height:22px;min-height:0;margin:0;padding:0;font:inherit;font-size:11px;line-height:18px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;cursor:pointer;}
+.sp-form .sp-th .lg-aib{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);height:auto;min-height:0;margin:0;font:inherit;font-size:11px;line-height:16px;padding:0 7px;white-space:nowrap;border:1.5px solid var(--edge);border-radius:99px;background:var(--mustard);color:var(--pastel-ink);cursor:pointer;}
+.sp-form .sp-th .lg-aib:disabled{opacity:.5;}
+.lg-ph .sp-th{margin-bottom:6px;}
