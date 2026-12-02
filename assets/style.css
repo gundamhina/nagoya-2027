@@ -1531,7 +1531,17 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-minesum{margin:0 2px 8px;font-size:14px;color:var(--body);}
 .lg-minesum b{font-size:17px;color:var(--ink);}
 .lg-approx{display:block;font-size:12.5px;color:var(--muted);}
+.lg-approx .lg-rate{display:inline-flex;align-items:center;gap:4px;margin:0 0 0 8px;font-size:12.5px;}
+.lg-approx .lg-ratein{width:4.8em;font-size:14px;padding:2px 6px;}
+.lg-rtwd{display:block;font-size:11px;font-weight:400;color:var(--muted);}
+.lg-repay .lg-rtwdbox{display:flex;flex-direction:column;gap:10px;}
+.lg-repay .lg-rtwdbox[hidden]{display:none;}
 .lg-form .lg-twd[hidden]{display:none;}
+.lg-form .lg-twd{display:flex;flex-direction:column;gap:4px;}
+.lg-form .lg-twd label{display:flex;flex-direction:column;gap:4px;}
+.lg-form .lg-twd .lg-chk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--body);}
+.lg-form .lg-twd.is-need input[name=twd]{border-color:var(--mustard);background:var(--mustard-2);}
+.lg-est{color:var(--salmon-ink);}
 .lg-rate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:-4px 0 10px;font-size:14px;}
 .lg-rate label{display:flex;align-items:center;gap:6px;}
 .lg-ratein{width:5.5em;font:inherit;font-size:16px;padding:4px 8px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);text-align:right;}
@@ -1573,6 +1583,23 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-repay .lg-err{margin:0;font-size:13px;color:var(--salmon-ink);}
 .lg-repay .lg-err[hidden]{display:none;}
 .lg-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:calc(100vw - 32px);padding:8px 16px;border-radius:99px;background:var(--ink);color:var(--paper);font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);}
+/* 我家的帳戶：一個帳戶一張小卡 */
+.lg-accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px;}
+.lg-acct{padding:10px 12px;border:2px solid var(--edge);border-radius:14px;background:var(--card);}
+.lg-acct.is-off{opacity:.55;}
+.lg-acct p{margin:0;}
+.lg-acct-h{display:flex;align-items:baseline;gap:6px;font-size:15px;}
+.lg-acct-h b{flex:1;min-width:0;}
+.lg-last4{font-weight:400;font-size:12px;color:var(--muted);}
+.lg-acct-n{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px !important;font-size:13px;color:var(--body);}
+.lg-acct-n b{font-size:18px;color:var(--ink);}
+.lg-acct-owe{margin-top:6px !important;font-size:12.5px;}
+.lg-acct-b{display:flex;gap:6px;margin-top:8px !important;}
+.lg-acct-b button,.lg-acct-add button{font:inherit;font-size:12.5px;padding:3px 12px;border:1.5px solid var(--edge);border-radius:99px;background:var(--paper);color:var(--ink);cursor:pointer;}
+.lg-acct-add{margin:10px 0 0;}
+.lg-repay select{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);}
+.lg-repay .lg-initf[hidden]{display:none;}
+.lg-repay .lg-chk{flex-direction:row;align-items:center;gap:6px;}
 /* 清單最下面的匯出 CSV */
 .lg-export{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;}
 .lg-export button{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:5px 14px;cursor:pointer;}
@@ -1641,6 +1668,17 @@ body.is-cond .tabs-more{display:none;}
 .lg-self{background:var(--mustard-2);}
 .lg-selfsum{margin-top:4px;}
 @media(max-width:480px){.lg-line{grid-template-columns:1fr 72px;}.lg-line select{grid-column:1;}.lg-line .lg-rmline{justify-self:end;}}
+/* 退稅稅率：平常藏起來，打開才每一行多一個選單 */
+.lg-lrows:not(.show-tax) .lt{display:none;}
+.lg-lrows.show-tax .lg-line{grid-template-columns:1fr 84px 110px 84px auto;}
+@media(max-width:480px){.lg-lrows.show-tax .lg-line{grid-template-columns:1fr 72px;}.lg-lrows.show-tax .lg-line select.lt{grid-column:2;}}
+.lg-lbtns{display:flex;flex-wrap:wrap;gap:8px;}
+.lg-form .lg-taxtog{font-size:13px;color:var(--body);background:none;border:2px solid var(--rule);border-radius:99px;padding:4px 12px;cursor:pointer;}
+.lg-form .lg-taxtog::after{content:" ▸";}
+.lg-form .lg-taxtog[aria-expanded="true"]{color:var(--ink);border-color:var(--edge);background:var(--mustard-2);}
+.lg-form .lg-taxtog[aria-expanded="true"]::after{content:" ▾";}
+.lg-taxtip[hidden]{display:none;}
+.lg-vtax{font-size:11px;color:var(--muted);}
 .lg-quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;}
 .lg-quick button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 12px 3px 6px;cursor:pointer;}
 .lg-quick button[data-g="all"]{padding-left:12px;}

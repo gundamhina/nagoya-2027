@@ -5,24 +5,29 @@
  *   POST /api/ledger  { action: "add",  pass, family, item }        新增一筆
  *   POST /api/ledger  { action: "edit", pass, family, id, item }    修改一筆（整筆換成 item 的內容）
  *   POST /api/ledger  { action: "delete", pass, family, id }        刪除一筆（移到 Notion 的垃圾桶，30 天內可以救回）
- *   POST /api/ledger  { action: "repay", pass, family, repay: { from, to, amount, cur, date, note } }   記一筆還款（寫進「還款」表，不改帳目）
+ *   POST /api/ledger  { action: "repay", pass, family, repay: { from, to, amount, cur, date, note, twd } }   記一筆還款（寫進「還款」表，不改帳目）；
+ *     欠日圓用台幣還時 twd 是實際付的台幣，匯率＝twd ÷ amount 一起存（結算還是照日圓金額扣）
  *   POST /api/ledger  { action: "repay-delete", pass, family, id }  刪掉一筆還款（結算回到還錢之前）
- *   POST /api/ledger  { action: "rate", pass, family, rate }         改日圓匯率（「記帳設定」表，大家共用）；GET 回傳的 rate 沒設過就是 0.2
+ *   POST /api/ledger  { action: "account-save", pass, family, account: { id?, name, type, cur, init, off, last4 } }   新增／修改自己家的付款帳戶
+ *   POST /api/ledger  { action: "account-topup", pass, family, id, topup: { amount, from, date } }   IC 卡、電子支付加值（from 是自己家的另一個帳戶，例如現金）
+ *   POST /api/ledger  { action: "account-untopup", pass, family, id, n }   刪掉第 n 筆加值
+ *   付款帳戶只能改自己家的；item.acct 是這筆用哪個帳戶付（付款帳戶表的 id，選填）。GET 多回傳 accounts（全部家庭的帳戶）。
+ *   POST /api/ledger  { action: "rate", pass, family, rate }         改參考匯率（「記帳設定」表，大家共用；只用來估「我家花的」換成台幣、還款時的預設匯率）；沒設過就是 0.2
  *
  * item：title、amount（大於 0）、cur（日圓／台幣）、date（YYYY-MM-DD）、cat、payer、method、among（家庭名字陣列）、
  *       ratio（{ 家庭名字: 比例 }，舊的自訂分攤用）、fixed（{ 家庭名字: 金額 }，手動改過金額的家庭）、note、shop（待購清單那一列的 id，選填）、
  *       receipts、photos（新加的收據、商品照片，網頁縮好的 [{ type, data: base64 }]，各存進「收據」「商品照片」，每欄最多 6 張）、
  *       keep（修改時：{ receipts: [第幾張…], photos: [第幾張…] } 原本的照片留哪幾張；沒給 keep 就全部留著）、
- *       lines（明細 [{ name, amount, who, jan }]，who 是家庭名字或「大家分」，jan 是收據上的商品條碼（選填，存在明細裡查商品用）；有明細時 among 是「大家分」那幾行由哪幾家分，可以空著）。
+ *       lines（明細 [{ name, amount, who, jan }]，who 是家庭名字或「大家分」，jan 是收據上的商品條碼（選填，存在明細裡查商品用），tax 是退稅稅率 "8"／"10"／"0"（不退稅），選填；有明細時 among 是「大家分」那幾行由哪幾家分，可以空著）。
  *       split（{ 家庭: 應分金額 }，網頁照上面的規則算好的，加起來要等於金額）、
- *       twd（日圓的帳刷卡實付的台幣，選填，存進「實付台幣」；台幣的帳不存）。
+ *       twd（日圓的帳刷卡實付的台幣，選填，存進「實付台幣」；台幣的帳不存）、twdEst（true＝還是刷卡當下的預估金額，存進「實付預估」）。
  * 存檔後把 split 寫進「分攤」表（一家一列：付了、應分，記帳當下的數字），Notion 上可以照家庭加總；刪除時一起刪。
  * 日圓的帳有填實付台幣時，分攤表記換算後的台幣（照實付 ÷ 日圓金額的比例），讀回來時再換回日圓。
  * 分攤表沒寫成功時帳目還是存了，回傳 warn: "split"（網頁請他再存一次）。GET 的每一筆帶 split（分攤表裡的應分），沒有就沒有這個欄位。
  * 家庭名字只接受 Notion「旅伴」表裡有的。修改、刪除之前先確認那一頁真的在「帳目」表裡。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { isJan, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
+import { ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
 import { chunks } from "../../lib/private.mjs";
 import { json, notion, queryAll, bare, text, rich, readWrite, families, uploadFile } from "../../lib/server.mjs";
 
@@ -64,18 +69,19 @@ const ID = /^[0-9a-f-]{32,36}$/i;
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, splits, repays, rate] = await Promise.all([
+    const [rows, splits, repays, rate, accounts] = await Promise.all([
       queryAll(env, LEDGER_DB, rowOf),
       queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; }),
       queryAll(env, REPAY_DB, rowOf).then(repayItems, (e) => { console.warn("ledger_repay_read_failed", e.message); return []; }),
-      rateRow(env).then((r) => (r && r["數值"] > 0 ? r["數值"] : DEFAULT_RATE), (e) => { console.warn("ledger_rate_read_failed", e.message); return DEFAULT_RATE; })
+      rateRow(env).then((r) => (r && r["數值"] > 0 ? r["數值"] : DEFAULT_RATE), (e) => { console.warn("ledger_rate_read_failed", e.message); return DEFAULT_RATE; }),
+      queryAll(env, ACCOUNT_DB, rowOf).then((rs) => rs.map(accountItem).filter((a) => a.name && a.fam), (e) => { console.warn("ledger_account_read_failed", e.message); return []; })
     ]);
     /* split 一律給日圓帳的日圓金額：刷卡實付的帳在分攤表記的是台幣，換回日圓 */
     return json({ items: ledgerItems(rows).map((it) => {
       const s = splits[it.id.replace(/-/g, "")];
       if (s) it.split = it.cur === "日圓" && s.cur === "台幣" && it.twd > 0 ? scaleTo(s.owe, it.twd, it.amount) : s.owe;
       return it;
-    }), repays, rate });
+    }), repays, rate, accounts });
   }
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
@@ -107,6 +113,40 @@ async function syncSplit(env, id, title, cur, want) {
     else await notion(env, "pages", "POST", { parent: { database_id: SPLIT_DB }, properties: props });
   }
 }
+/* 付款帳戶：只能新增、修改自己家的（b.family）。加值寫在那個帳戶的「加值」欄，一行一筆 */
+async function ownAccount(env, id, family) {
+  if (!ID.test(String(id || ""))) return null;
+  const page = await notion(env, "pages/" + id, "GET");
+  if (!page.parent || bare(page.parent.database_id) !== ACCOUNT_DB || page.archived) return null;
+  const a = accountItem(rowOf(page));
+  return a.fam === family ? a : null;
+}
+async function accountAction(env, b) {
+  if (b.action === "account-save") {
+    const x = b.account || {}, name = text(x.name, 40), init = Math.round(Number(x.init || 0) * 100) / 100;
+    if (!name) return json({ error: "no-title" }, 400);
+    if (!(init >= 0 && init < 1e9)) return json({ error: "bad-amount" }, 400);
+    const props = { "名稱": { title: rich(name) }, "家庭": { select: { name: b.family } }, "類型": { select: { name: ACCOUNT_TYPES.indexOf(x.type) >= 0 ? x.type : "其他" } },
+      "幣別": { select: { name: CURS.indexOf(x.cur) >= 0 ? x.cur : "日圓" } }, "初始金額": { number: init }, "停用": { checkbox: !!x.off },
+      "尾數": { rich_text: rich(/^\d{4}$/.test(String(x.last4 || "")) ? String(x.last4) : "") } };   /* 只收剛好 4 碼數字，不存完整卡號 */
+    if (x.id) {
+      if (!(await ownAccount(env, x.id, b.family))) return json({ error: "not-found" }, 404);
+      return json({ account: accountItem(rowOf(await notion(env, "pages/" + x.id, "PATCH", { properties: props }))) });
+    }
+    return json({ account: accountItem(rowOf(await notion(env, "pages", "POST", { parent: { database_id: ACCOUNT_DB }, properties: props }))) });
+  }
+  const a = await ownAccount(env, b.id, b.family);
+  if (!a) return json({ error: "not-found" }, 404);
+  let list = a.topups.slice();
+  if (b.action === "account-topup") {
+    const t = b.topup || {}, amount = Math.round(Number(t.amount) * 100) / 100;
+    if (!(amount > 0 && amount < 1e9)) return json({ error: "bad-amount" }, 400);
+    if (t.from && !(await ownAccount(env, t.from, b.family))) return json({ error: "not-found" }, 404);
+    list.push({ date: /^\d{4}-\d{2}-\d{2}$/.test(String(t.date || "")) ? t.date : "", amount, from: ID.test(String(t.from || "")) ? t.from : "" });
+  } else list = list.filter((t, i) => i !== Number(b.n));
+  const page = await notion(env, "pages/" + b.id, "PATCH", { properties: { "加值": { rich_text: rich(formatTopups(list)) } } });
+  return json({ account: accountItem(rowOf(page)) });
+}
 /* 存好帳目之後寫分攤表；失敗不影響帳目，回傳 false */
 async function trySync(env, id, title, cur, want) {
   try { await syncSplit(env, id, title, cur, want); return true; }
@@ -122,7 +162,7 @@ function props(it, names, by) {
   if (names.indexOf(it.payer) < 0) return { error: "bad-payer" };
   const among = (Array.isArray(it.among) ? it.among : []).filter((f) => names.indexOf(f) >= 0);
   const lines = (Array.isArray(it.lines) ? it.lines : []).slice(0, 60).map((l) => ({
-    name: text(String(l && l.name || "").replace(/[｜|]/g, " "), 60) || "—", amount: Math.round(Number(l && l.amount) * 100) / 100, who: String(l && l.who || ""), jan: isJan(l && l.jan) ? String(l.jan) : ""
+    name: text(String(l && l.name || "").replace(/[｜|]/g, " "), 60) || "—", amount: Math.round(Number(l && l.amount) * 100) / 100, who: String(l && l.who || ""), jan: isJan(l && l.jan) ? String(l.jan) : "", tax: cleanTax(l && l.tax)
   })).filter((l) => l.amount > 0 && (l.who === SHARED || names.indexOf(l.who) >= 0));
   if (lines.some((l) => l.who === SHARED) && !among.length) return { error: "no-among" };
   if (!lines.length && !among.length) return { error: "no-among" };
@@ -149,10 +189,12 @@ function props(it, names, by) {
     "明細": { rich_text: chunks(formatLines(lines)).filter(Boolean).map((c) => ({ type: "text", text: { content: c } })) },
     "備註": { rich_text: rich(text(it.note, 200)) },
     "實付台幣": { number: (() => { const t = Math.round(Number(it.twd) * 100) / 100; return it.cur === "日圓" && t > 0 && t < 1e9 ? t : null; })() },
+    "實付預估": { checkbox: it.cur === "日圓" && Number(it.twd) > 0 && !!it.twdEst },
     "記帳人": { rich_text: rich(by) },
     "日期": /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || "")) ? { date: { start: it.date } } : { date: null }
   };
   if (ID.test(String(it.shop || ""))) p["待購商品"] = { relation: [{ id: it.shop }] };
+  p["付款帳戶"] = { relation: ID.test(String(it.acct || "")) ? [{ id: it.acct }] : [] };
   return { props: p };
 }
 
@@ -175,13 +217,15 @@ export async function onRequestPost({ request, env }) {
     if (b.action === "repay") {
       const x = b.repay || {}, names = await families(env), amount = Math.round(Number(x.amount) * 100) / 100;
       if (names.indexOf(x.from) < 0 || names.indexOf(x.to) < 0 || x.from === x.to || !(amount > 0) || amount > 1e9) return json({ error: "bad-repay" }, 400);
-      const cur = CURS.indexOf(x.cur) >= 0 ? x.cur : "日圓", date = /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? x.date : null;
+      const cur = CURS.indexOf(x.cur) >= 0 ? x.cur : "日圓", twd = cur === "日圓" && Number(x.twd) > 0 && Number(x.twd) < 1e9 ? Math.round(Number(x.twd) * 100) / 100 : 0, date = /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? x.date : null;
       const page = await notion(env, "pages", "POST", { parent: { database_id: REPAY_DB }, properties: {
         "項目": { title: rich(x.from + " → " + x.to) }, "從": { select: { name: x.from } }, "給": { select: { name: x.to } }, "金額": { number: amount },
-        "幣別": { select: { name: cur } }, "日期": { date: date ? { start: date } : null }, "記帳人": { rich_text: rich(b.family) }, "備註": { rich_text: rich(text(x.note, 100)) }
+        "幣別": { select: { name: cur } }, "日期": { date: date ? { start: date } : null }, "記帳人": { rich_text: rich(b.family) }, "備註": { rich_text: rich(text(x.note, 100)) },
+        "實付台幣": { number: twd || null }, "匯率": { number: twd ? Math.round(twd / amount * 10000) / 10000 : null }
       } });
       return json({ repay: repayItem(rowOf(page)) });
     }
+    if (b.action === "account-save" || b.action === "account-topup" || b.action === "account-untopup") return await accountAction(env, b);
     if (b.action === "rate") {
       const rate = Math.round(Number(b.rate) * 10000) / 10000;
       if (!(rate > 0 && rate < 10)) return json({ error: "bad-rate" }, 400);
