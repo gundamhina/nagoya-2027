@@ -76,7 +76,7 @@ python tools/serve.py
 | `assets/hero-art.svg` | 首頁封面插畫（合掌村、名古屋城、樂高積木、新幹線）；標題、標籤、倒數在 HTML，內容在 `trip-data.js` 的 `overview.hero` |
 | `assets/cover-2027-wide.webp`、`assets/route-2027.png` | v2 的膠彩封面與動線圖，v3 起頁面不再使用。交通頁的動線圖改由 `render.js` 的 `route-art` 畫 |
 | `assets/favicon.svg` | 瀏覽器分頁圖示 |
-| `manifest.webmanifest`、`assets/icons/` | 加到主畫面用的名稱與圖示（192、512、iPhone 180）；圖示是山吹黃底墨灰「旅」，跟 favicon 同色 |
+| `manifest.webmanifest`、`assets/icons/` | 加到主畫面用的名稱與圖示（192、512、iPhone 180）；主題色、背景色是深色 #1e1c19（Android 加到主畫面後，最下面手勢列照這個顏色畫；狀態列另外跟著網頁的 theme-color）；圖示是山吹黃底墨灰「旅」，跟 favicon 同色 |
 | `sw.js` | 離線快取：網頁先上網、assets 先用快取；安裝時讀 index.html 引用的檔案，版本號不用在這裡改。`assets/notion-data.js`、`assets/trip-private.js` 例外，跟網頁一樣先上網；登出時網頁會清掉整個快取 |
 | `functions/_middleware.js` | 登入檢查：訪客拿不到 `trip-private.js`、`notion-data.js` 和 `/api/`；`/api/login`、`/api/logout` 也在這裡 |
 | `functions/assets/trip-private.js.js`、`functions/assets/notion-data.js.js` | 登入後即時讀 Notion 產生這兩個網址（記 60 秒）；規則在 `lib/` |

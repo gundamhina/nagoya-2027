@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v3.41">
+<link rel="stylesheet" href="assets/style.css?v3.42">
 </head>
 <body id="top" x-data="app" x-init="init()" :class="{ 'is-cond': cond }">
 <div class="wrap">
@@ -37,7 +37,7 @@
     </a>
     <div class="mast-meta">
       <div class="meta-full full">
-        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.41</a>
+        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.42</a>
       </div>
       <div class="meta-mini mini">
         <span class="cd"><span class="k">倒數</span><span class="n" x-text="$refs.cdn ? ($refs.cdn.dataset.final || $refs.cdn.textContent) : '—'">—</span><span class="u">天</span></span>
@@ -101,7 +101,7 @@
   <div data-v2="shopnear"></div>
   <!-- 封面卡：上面是插畫（assets/hero-art.svg），下面是標籤、標題、日期和倒數，內容在 trip-data.js 的 overview.hero -->
   <div class="hero-card">
-    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.41" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
+    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.42" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
     <div class="hero-body">
       <div data-v2="hero-tags"></div>
       <h1 data-v2="hero-title">北陸・名古屋</h1>
@@ -257,17 +257,17 @@
 
 <footer class="foot">
   <span>名古屋・北陸 2027 我們的春日旅帖</span>
-  <span class="v">v3.41</span>
+  <span class="v">v3.42</span>
   <span>待確認安排請以訂房確認信與出發前官方資訊為準。即時天氣與一週預報來自 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>。</span>
 </footer>
 
 </div>
-<script src="assets/trip-data.js?v3.41"></script>
+<script src="assets/trip-data.js?v3.42"></script>
 <!-- 家人登入後才拿得到的資料（Cloudflare 即時讀 Notion 產生；沒登入時回 401，網站就照訪客顯示）。沒有版本號：sw.js 對它們固定先上網抓 -->
 <script src="assets/trip-private.js"></script>
 <script src="assets/notion-data.js"></script>
-<script src="assets/render.js?v3.41"></script>
-<script src="assets/app.js?v3.41"></script>
-<script src="assets/alpine.min.js?v3.41" defer></script>
+<script src="assets/render.js?v3.42"></script>
+<script src="assets/app.js?v3.42"></script>
+<script src="assets/alpine.min.js?v3.42" defer></script>
 </body>
 </html>
