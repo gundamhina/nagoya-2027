@@ -1546,6 +1546,8 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-vlines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
 .lg-vlines li{display:flex;align-items:baseline;gap:8px;font-size:14px;}
 .lg-vlines .lg-t{font-size:14px;font-weight:400;}
+.lg-vadj{display:block;margin-top:2px;font-size:11.5px;letter-spacing:0;}
+.lg-varrow{font-weight:400;font-size:12.5px;color:var(--body);white-space:nowrap;}
 .lg-vwho{font-size:12px;color:var(--body);white-space:nowrap;}
 .lg-vnote{margin:0;font-size:14px;white-space:pre-wrap;}
 .lg-view .sp-thumbs{margin:0;}

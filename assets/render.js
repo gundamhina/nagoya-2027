@@ -2634,7 +2634,7 @@
         if (row.classList.contains("is-fixed")) fixed[c.value] = Math.max(0, +row.querySelector(".lg-amtin").value || 0);
       });
       var lines = [].map.call(f.querySelectorAll(".lg-line"), function (r) {
-        return { name: r.querySelector(".ln").value.trim(), amount: +r.querySelector(".la").value || 0, who: r.querySelector(".lw").value };
+        return { name: r.querySelector(".ln").value.trim(), amount: +r.querySelector(".la").value || 0, who: r.querySelector(".lw").value, jan: r.getAttribute("data-jan") || "" };
       }).filter(function (l) { return l.amount > 0; });
       var amount = +el("amount").value;
       if (!(amount > 0) && lines.length) amount = lines.reduce(function (s, l) { return s + l.amount; }, 0);
@@ -2644,7 +2644,8 @@
     /* 明細的一行：品名、金額、誰的（某一家或大家分；畫面上叫「照上面比例分」，存進 Notion 還是「大家分」，舊資料才讀得懂） */
     function lineRow(l) {
       l = l || {};
-      return '<div class="lg-line"><input class="ln" maxlength="60" placeholder="' + attr(L.lineName) + '" value="' + attr(plain(l.name || "")) + '">' +
+      /* JAN 條碼不顯示，跟著這一行存起來（Notion 明細裡查得到） */
+      return '<div class="lg-line"' + (l.jan ? ' data-jan="' + attr(l.jan) + '"' : "") + '><input class="ln" maxlength="60" placeholder="' + attr(L.lineName) + '" value="' + attr(plain(l.name || "")) + '">' +
         '<input class="la" type="number" inputmode="decimal" min="0" step="any" placeholder="' + attr(F.amount) + '" value="' + attr(l.amount || "") + '">' +
         '<select class="lw"><option value="' + SHARED + '"' + (l.who === SHARED ? " selected" : "") + ">" + L.sharedLabel + "</option>" +
         each(fams, function (n) { return '<option value="' + attr(n) + '"' + (l.who === n ? " selected" : "") + ">" + n + "</option>"; }) + "</select>" +
@@ -2709,7 +2710,7 @@
         (j.items || []).forEach(function (x) {
           var key = String(x.name).trim() + "|" + (+x.price);
           if (had.length && had.indexOf(key) >= 0) { dup++; return; }
-          rows.insertAdjacentHTML("beforeend", lineRow({ name: x.name, amount: x.price, who: el("payer").value }));
+          rows.insertAdjacentHTML("beforeend", lineRow({ name: x.name, amount: x.price, who: el("payer").value, jan: x.jan }));
           added++;
         });
         if (added) got++;
@@ -2958,14 +2959,19 @@
       var s = shares(it), self = isSelf(it), who = fams.filter(function (n) { return s[n] > 0.005; });
       Object.keys(s).forEach(function (n) { if (s[n] > 0.005 && who.indexOf(n) < 0) who.push(n); });
       var how = it.method === "自訂" ? L.methods["自訂"] : it.method;
+      var lsum = (it.lines || []).reduce(function (t, l) { return t + l.amount; }, 0), lk = lsum > 0 && it.amount > 0 && Math.abs(lsum - it.amount) >= 0.5 ? it.amount / lsum : 1;
       var thumbs = function (list) { return (list || []).length ? '<div class="sp-thumbs">' + each(list, function (u) { return '<span class="sp-th"><img src="' + attr(u) + '" alt="" referrerpolicy="no-referrer" data-zoom="" data-zoom-list="' + attr(JSON.stringify(list)) + '"></span>'; }) + "</div>" : ""; };
       vdlg.innerHTML = '<div class="lg-view">' +
         '<p class="lg-vtop"><b class="lg-vtitle">' + it.title + '</b><b class="lg-va">' + money(it.amount, it.cur) + "</b></p>" +
         '<p class="lg-meta"><span>' + dayLabel(it.date || "") + "</span><span>" + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" +
           (it.twd ? "<span>" + L.twdTag.replace("{a}", money(it.twd, "台幣")) + "（" + L.twdRate.replace("{r}", (Math.round(it.twd / it.amount * 10000) / 10000)) + "）</span>" : "") + (self ? "<span>" + L.selfTag + "</span>" : "<span>" + how + "</span>") + "</p>" +
         (self ? "" : '<p class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + money(s[n], it.cur) + "</span>"; }) + "</p>") +
-        ((it.lines || []).length ? '<p class="lg-vh">' + L.linesTag + '</p><ul class="lg-vlines">' + each(it.lines, function (l) {
-          return '<li><span class="lg-t">' + l.name + '</span><span class="lg-vwho">' + (l.who === SHARED ? L.sharedLabel : l.who) + '</span><span class="lg-a">' + money(l.amount, it.cur) + "</span></li>";
+        ((it.lines || []).length ? '<p class="lg-vh">' + L.linesTag + (lk !== 1 ? '<span class="lg-vadj">' + L.linesAdj.replace("{a}", money(lsum, it.cur)).replace("{b}", money(it.amount, it.cur)) + "</span>" : "") + '</p><ul class="lg-vlines">' + each(it.lines, function (l) {
+          /* 明細照收據的原價；跟實付金額不一樣（退稅、折扣）時，後面多顯示實際算的金額 */
+          var adj = l.amount * lk;
+          if (Math.round(it.amount) === it.amount) adj = Math.round(adj);
+          return '<li><span class="lg-t">' + l.name + '</span><span class="lg-vwho">' + (l.who === SHARED ? L.sharedLabel : l.who) + '</span><span class="lg-a">' + money(l.amount, it.cur) +
+            (lk !== 1 ? '<span class="lg-varrow"> → ' + money(adj, it.cur) + "</span>" : "") + "</span></li>";
         }) + "</ul>" : "") +
         (it.note ? '<p class="lg-vh">' + F.note + '</p><p class="lg-vnote">' + it.note + "</p>" : "") +
         ((it.receipts || []).length ? '<p class="lg-vh">' + L.ph.receipts.label + "</p>" + thumbs(it.receipts) : "") +
