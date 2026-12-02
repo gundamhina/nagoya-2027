@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.37",
+  ver: "v3.38",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -53,7 +53,8 @@ window.TRIP = {
     netLeft: "還差", settled: "大家都結清了。", settleBtn: "結清", stOpen: "未付清", stDone: "已付清", repayAsk: "{a} 還給 {b}", repayAmt: "這次還了多少（{c}）", repaySave: "記下來",
     repayList: "已付清（記錯可以按 ✕ 刪掉）", repayDel: "刪掉這筆還款", repayDelAsk: "刪掉這筆還款？結算會回到還這筆之前。",
     showQr: "看收款碼", payeeBtn: "我家的收款方式", payeeTitle: "我家的收款方式", payeeCode: "銀行代碼（例如 812）", payeeAcct: "收款帳號",
-    payeeQr: "收款 QR 碼（銀行收款碼、LINE Pay、街口…，最多 3 張）", payeeQrAdd: "📷 加 QR 碼截圖", payeeTip: "要付錢給你家的人，結清時看得到帳號（只顯示後四碼）、可以複製，也可以點開 QR 碼掃。有家庭密碼的人都看得到。",
+    payeeQr: "收款 QR 碼（銀行收款碼、LINE Pay、街口…，最多 3 張）", payeeQrAdd: "📷 加 QR 碼截圖", qrReading: "讀取 QR 碼中…", qrRead: "從 QR 碼讀到銀行代碼 {c}、帳號 …{a}，已經填好，請確認。",
+    qrOther: "讀到 QR 碼，但裡面沒有銀行帳號（可能是 LINE Pay、街口），圖會照樣存起來，帳號要自己填。", qrNone: "這張圖讀不到 QR 碼，換一張清楚一點的截圖，或自己填帳號。", payeeTip: "要付錢給你家的人，結清時看得到帳號（只顯示後四碼）、可以複製，也可以點開 QR 碼掃。有家庭密碼的人都看得到。",
     payeeNow: "收款方式：帳號 {a}，QR 碼 {q} 張", payeeNoAcct: "沒填", payeeNone: "還沒填收款方式，別家還你錢時只能複製金額。",
     copyAcct: "複製帳號", copyAmt: "複製金額", copiedAcct: "已複製帳號，到銀行 APP 貼上", copiedAmt: "已複製金額", bankOf: "{f} 的帳號",
     expItems: "⬇ 匯出帳目", expSettle: "⬇ 匯出結算", splitWarn: "帳目存好了，但 Notion「分攤」表沒更新成功。請打開這筆再存一次。",

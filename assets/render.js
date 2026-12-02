@@ -3018,14 +3018,63 @@
       /* 信用卡、其他沒有餘額，不用填初始金額 */
       if (af) af.elements.namedItem("type").addEventListener("change", function (e) { af.querySelector(".lg-initf").hidden = !spendable({ type: e.target.value }); });
     }
+    /* QR 碼解讀用 jsQR（assets/jsqr.js），第一次用到才載入 */
+    var jsqrP = null;
+    function loadJsQR() {
+      if (window.jsQR) return Promise.resolve(window.jsQR);
+      if (!jsqrP) jsqrP = new Promise(function (ok, no) {
+        var s = document.createElement("script");
+        s.src = "assets/jsqr.js?" + T.ver;
+        s.onload = function () { ok(window.jsQR); };
+        s.onerror = function () { jsqrP = null; no(new Error("jsqr-load")); };
+        document.head.appendChild(s);
+      });
+      return jsqrP;
+    }
+    /* 一張圖 → QR 碼裡的文字（讀不到是 ""）。先試原尺寸（長邊最多 2000），讀不到再縮小試一次 */
+    function readQr(file) {
+      return loadJsQR().then(function (jsQR) {
+        return new Promise(function (ok) {
+          var img = new Image(), u = URL.createObjectURL(file);
+          img.onload = function () {
+            var out = "";
+            [2000, 900].some(function (max) {
+              var k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+              c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+              var x = c.getContext("2d");
+              x.drawImage(img, 0, 0, c.width, c.height);
+              var r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+              out = r ? r.data : "";
+              return !!out;
+            });
+            URL.revokeObjectURL(u); ok(out);
+          };
+          img.onerror = function () { URL.revokeObjectURL(u); ok(""); };
+          img.src = u;
+        });
+      });
+    }
+    /* 台灣銀行轉帳 QR 碼（TWQR，TWQRP:// 開頭）：D5 是轉入銀行代碼、D6 是轉入帳號。不是這種就回傳 null */
+    function parseTwqr(t) {
+      var m = /^TWQRP:\/\/[^?]*\?(.*)$/i.exec(String(t).trim());
+      if (!m) return null;
+      var q = {};
+      m[1].split("&").forEach(function (kv) {
+        var i = kv.indexOf("=");
+        if (i > 0) { try { q[kv.slice(0, i).toUpperCase()] = decodeURIComponent(kv.slice(i + 1)); } catch (x) { q[kv.slice(0, i).toUpperCase()] = kv.slice(i + 1); } }
+      });
+      var code = String(q.D5 || "").replace(/\D/g, ""), acct = String(q.D6 || "").replace(/\D/g, "");
+      return code.length >= 3 && acct.length >= 6 ? { code: code.slice(0, 7), acct: acct.slice(0, 24) } : null;
+    }
     function payeeOf(n) { return payees.filter(function (p) { return p.fam === n; })[0] || null; }
     /* 我家的收款方式：銀行代碼、帳號、收款 QR（最多 3 張，每張有 ✕；新選的先顯示縮圖，存檔時才上傳） */
     function askPayee() {
       var py = payeeOf(me) || { code: "", acct: "", qr: [] }, keep = py.qr.map(function (u, i) { return i; }), news = [];
-      var fields = "<label>" + L.payeeCode + '<input name="code" inputmode="numeric" maxlength="7" placeholder="812" value="' + attr(py.code) + '"></label>' +
-        "<label>" + L.payeeAcct + '<input name="acct" inputmode="numeric" maxlength="24" value="' + attr(py.acct) + '"></label>' +
-        '<p class="lg-vh">' + L.payeeQr + '</p><div class="sp-thumbs lg-qrs"></div>' +
+      var fields = '<p class="lg-vh">' + L.payeeQr + '</p><div class="sp-thumbs lg-qrs"></div>' +
         '<label class="sp-pick"><input name="qrpick" type="file" accept="image/*" multiple><span class="sp-pbtn">' + L.payeeQrAdd + "</span></label>" +
+        '<p class="fine lg-qrmsg" hidden></p>' +
+        "<label>" + L.payeeCode + '<input name="code" inputmode="numeric" maxlength="7" placeholder="812" value="' + attr(py.code) + '"></label>' +
+        "<label>" + L.payeeAcct + '<input name="acct" inputmode="numeric" maxlength="24" value="' + attr(py.acct) + '"></label>' +
         '<p class="fine">' + L.payeeTip + "</p>";
       var f = formDlg(L.payeeTitle, fields, L.repaySave, function (f) {
         return Promise.all(news.map(function (file) { return shrinkPhoto(file, 1600); })).then(function (got) {
@@ -3048,9 +3097,22 @@
         f.querySelector(".sp-pick").hidden = keep.length + news.length >= 3;
       }
       f.elements.namedItem("qrpick").addEventListener("change", function (e) {
-        news = news.concat([].slice.call(e.target.files || [])).slice(0, 3 - keep.length);
+        var picked = [].slice.call(e.target.files || []);
+        news = news.concat(picked).slice(0, 3 - keep.length);
         e.target.value = "";
         drawQr();
+        /* 讀 QR 碼：銀行轉帳碼（TWQR）裡有銀行代碼和帳號就自動填進去 */
+        var msg = f.querySelector(".lg-qrmsg");
+        msg.hidden = false; msg.textContent = L.qrReading;
+        Promise.all(picked.map(readQr)).then(function (texts) {
+          var hit = null, any = false;
+          texts.forEach(function (t) { if (t) any = true; if (!hit && t) hit = parseTwqr(t); });
+          if (hit) {
+            f.elements.namedItem("code").value = hit.code;
+            f.elements.namedItem("acct").value = hit.acct;
+            msg.textContent = L.qrRead.replace("{c}", hit.code).replace("{a}", hit.acct.slice(-4));
+          } else msg.textContent = any ? L.qrOther : L.qrNone;
+        }).catch(function (x) { console.warn("qr_read_failed", x && x.message); msg.textContent = L.qrNone; });
       });
       drawQr();
     }
