@@ -5,19 +5,23 @@
  *   POST /api/ledger  { action: "add",  pass, family, item }        新增一筆
  *   POST /api/ledger  { action: "edit", pass, family, id, item }    修改一筆（整筆換成 item 的內容）
  *   POST /api/ledger  { action: "delete", pass, family, id }        刪除一筆（移到 Notion 的垃圾桶，30 天內可以救回）
+ *   POST /api/ledger  { action: "repay", pass, family, repay: { from, to, amount, cur, date, note } }   記一筆還款（寫進「還款」表，不改帳目）
+ *   POST /api/ledger  { action: "repay-delete", pass, family, id }  刪掉一筆還款（結算回到還錢之前）
+ *   POST /api/ledger  { action: "rate", pass, family, rate }         改日圓匯率（「記帳設定」表，大家共用）；GET 回傳的 rate 沒設過就是 0.2
  *
  * item：title、amount（大於 0）、cur（日圓／台幣）、date（YYYY-MM-DD）、cat、payer、method、among（家庭名字陣列）、
  *       ratio（{ 家庭名字: 比例 }，舊的自訂分攤用）、fixed（{ 家庭名字: 金額 }，手動改過金額的家庭）、note、shop（待購清單那一列的 id，選填）、
  *       receipts、photos（新加的收據、商品照片，網頁縮好的 [{ type, data: base64 }]，各存進「收據」「商品照片」，每欄最多 6 張）、
  *       keep（修改時：{ receipts: [第幾張…], photos: [第幾張…] } 原本的照片留哪幾張；沒給 keep 就全部留著）、
  *       lines（明細 [{ name, amount, who }]，who 是家庭名字或「大家分」；有明細時 among 是「大家分」那幾行由哪幾家分，可以空著）。
- *       split（{ 家庭: 應分金額 }，網頁照上面的規則算好的，加起來要等於金額）。
+ *       split（{ 家庭: 應分金額 }，網頁照上面的規則算好的，加起來要等於金額）、
+ *       twd（日圓的帳刷卡實付的台幣，選填，存進「實付台幣」；台幣的帳不存）。
  * 存檔後把 split 寫進「分攤」表（一家一列：付了、應分，記帳當下的數字），Notion 上可以照家庭加總；刪除時一起刪。
  * 分攤表沒寫成功時帳目還是存了，回傳 warn: "split"（網頁請他再存一次）。GET 的每一筆帶 split（分攤表裡的應分），沒有就沒有這個欄位。
  * 家庭名字只接受 Notion「旅伴」表裡有的。修改、刪除之前先確認那一頁真的在「帳目」表裡。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { LEDGER_DB, SPLIT_DB, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
+import { LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
 import { chunks } from "../../lib/private.mjs";
 import { json, notion, queryAll, bare, text, rich, readWrite, families, uploadFile } from "../../lib/server.mjs";
 
@@ -59,15 +63,22 @@ const ID = /^[0-9a-f-]{32,36}$/i;
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, splits] = await Promise.all([
+    const [rows, splits, repays, rate] = await Promise.all([
       queryAll(env, LEDGER_DB, rowOf),
-      queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; })
+      queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; }),
+      queryAll(env, REPAY_DB, rowOf).then(repayItems, (e) => { console.warn("ledger_repay_read_failed", e.message); return []; }),
+      rateRow(env).then((r) => (r && r["數值"] > 0 ? r["數值"] : DEFAULT_RATE), (e) => { console.warn("ledger_rate_read_failed", e.message); return DEFAULT_RATE; })
     ]);
-    return json({ items: ledgerItems(rows).map((it) => { const s = splits[it.id.replace(/-/g, "")]; if (s) it.split = s; return it; }) });
+    return json({ items: ledgerItems(rows).map((it) => { const s = splits[it.id.replace(/-/g, "")]; if (s) it.split = s; return it; }), repays, rate });
   }
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
 
+/* 記帳設定表裡「日圓匯率」那一列（沒有就是 null） */
+async function rateRow(env) {
+  const j = await notion(env, "databases/" + SETTINGS_DB + "/query", "POST", { page_size: 1, filter: { property: "名稱", title: { equals: RATE_KEY } } });
+  return j.results[0] ? rowOf(j.results[0]) : null;
+}
 /* 分攤表裡某一筆帳目的列 */
 async function splitRows(env, id) {
   const j = await notion(env, "databases/" + SPLIT_DB + "/query", "POST", { page_size: 100, filter: { property: "帳目", relation: { contains: id } } });
@@ -131,6 +142,7 @@ function props(it, names, by) {
     "固定金額": { rich_text: rich(formatAmounts(fixed)) },
     "明細": { rich_text: chunks(formatLines(lines)).filter(Boolean).map((c) => ({ type: "text", text: { content: c } })) },
     "備註": { rich_text: rich(text(it.note, 200)) },
+    "實付台幣": { number: (() => { const t = Math.round(Number(it.twd) * 100) / 100; return it.cur === "日圓" && t > 0 && t < 1e9 ? t : null; })() },
     "記帳人": { rich_text: rich(by) },
     "日期": /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || "")) ? { date: { start: it.date } } : { date: null }
   };
@@ -153,6 +165,31 @@ export async function onRequestPost({ request, env }) {
       await notion(env, "pages/" + b.id, "PATCH", { archived: true });
       const ok = await trySync(env, b.id, "", "", null);
       return json(ok ? { ok: true, id: b.id } : { ok: true, id: b.id, warn: "split" });
+    }
+    if (b.action === "repay") {
+      const x = b.repay || {}, names = await families(env), amount = Math.round(Number(x.amount) * 100) / 100;
+      if (names.indexOf(x.from) < 0 || names.indexOf(x.to) < 0 || x.from === x.to || !(amount > 0) || amount > 1e9) return json({ error: "bad-repay" }, 400);
+      const cur = CURS.indexOf(x.cur) >= 0 ? x.cur : "日圓", date = /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? x.date : null;
+      const page = await notion(env, "pages", "POST", { parent: { database_id: REPAY_DB }, properties: {
+        "項目": { title: rich(x.from + " → " + x.to) }, "從": { select: { name: x.from } }, "給": { select: { name: x.to } }, "金額": { number: amount },
+        "幣別": { select: { name: cur } }, "日期": { date: date ? { start: date } : null }, "記帳人": { rich_text: rich(b.family) }, "備註": { rich_text: rich(text(x.note, 100)) }
+      } });
+      return json({ repay: repayItem(rowOf(page)) });
+    }
+    if (b.action === "rate") {
+      const rate = Math.round(Number(b.rate) * 10000) / 10000;
+      if (!(rate > 0 && rate < 10)) return json({ error: "bad-rate" }, 400);
+      const row = await rateRow(env), props = { "名稱": { title: rich(RATE_KEY) }, "數值": { number: rate }, "記帳人": { rich_text: rich(b.family) } };
+      if (row) await notion(env, "pages/" + row._id, "PATCH", { properties: props });
+      else await notion(env, "pages", "POST", { parent: { database_id: SETTINGS_DB }, properties: props });
+      return json({ rate });
+    }
+    if (b.action === "repay-delete") {
+      if (!ID.test(String(b.id || ""))) return json({ error: "not-found" }, 404);
+      const page = await notion(env, "pages/" + b.id, "GET");
+      if (!page.parent || bare(page.parent.database_id) !== REPAY_DB || page.archived) return json({ error: "not-found" }, 404);
+      await notion(env, "pages/" + b.id, "PATCH", { archived: true });
+      return json({ ok: true, id: b.id });
     }
     if (b.action !== "add" && b.action !== "edit") return json({ error: "bad-action" }, 400);
     const it = b.item || {};

@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.32",
+  ver: "v3.33",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -40,23 +40,28 @@ window.TRIP = {
     viewAll: "全部帳目", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分",
     minePaid: "我家付的", paidFor: "先墊", expMine: "⬇ 匯出我家花的",
     mineEmpty: "這個分類我家還沒有花錢。", catEmpty: "這個分類還沒有帳。",
+    mergedTitle: "日圓換成台幣合併", rateLabel: "匯率　1 日圓 =", rateUnit: "台幣", rateTip: "大家共用，改了就重算", rateText: "日圓照 1 日圓 = {r} 台幣換算", rateSaved: "匯率改成 {r} 了", approxTwd: "（全部換成台幣約 {a}）",
+    twdTag: "實付 {a}", twdRate: "匯率 {r}",
+    netLeft: "還差", settled: "大家都結清了。", settleBtn: "結清", stOpen: "未付清", stDone: "已付清", repayAsk: "{a} 還給 {b}", repayAmt: "這次還了多少（{c}）", repaySave: "記下來",
+    repayList: "已付清（記錯可以按 ✕ 刪掉）", repayDel: "刪掉這筆還款", repayDelAsk: "刪掉這筆還款？結算會回到還這筆之前。",
+    copyAcct: "複製帳號", copyAmt: "複製金額", copiedAcct: "已複製帳號，到銀行 APP 貼上", copiedAmt: "已複製金額", bankOf: "{f} 的帳號",
     expItems: "⬇ 匯出帳目", expSettle: "⬇ 匯出結算", splitWarn: "帳目存好了，但 Notion「分攤」表沒更新成功。請打開這筆再存一次。",
-    csv: { date: "日期", title: "項目", cat: "分類", cur: "幣別", amount: "金額", payer: "付款家庭", method: "怎麼分", self: "自己的", note: "備註", from: "誰", to: "給誰", itemsFile: "帳目", settleFile: "結算", mineFile: "{f}花的", mine: "我家花的", from2: "哪一筆" }, paidBy: "付", give: "給", even: "大家都打平了。",
-    f: { photo: "收據或照片", title: "項目", amount: "金額", cur: "幣別", date: "日期", cat: "分類", payer: "誰付的", method: "怎麼分", among: "哪幾家分", ratio: "比例", note: "備註" },
+    csv: { date: "日期", title: "項目", cat: "分類", cur: "幣別", amount: "金額", payer: "付款家庭", method: "怎麼分", self: "自己的", note: "備註", from: "誰", to: "給誰", twd: "刷卡實付台幣", itemsFile: "帳目", settleFile: "結算", mineFile: "{f}花的", mine: "我家花的", from2: "哪一筆" }, paidBy: "付", give: "給", even: "大家都打平了。",
+    f: { photo: "收據或照片", title: "項目", amount: "金額", cur: "幣別", twd: "刷卡實付（台幣，選填）", twdPh: "例如刷卡通知的金額", date: "日期", cat: "分類", payer: "誰付的", method: "怎麼分", among: "哪幾家分", ratio: "比例", note: "備註" },
     ph: { receipts: { label: "收據", tip: "拍收據或發票，在那張縮圖上按「🔍 辨識」，會讀出店名、總金額、日期和每一行，填錯可以再改。可以放好幾張。", add: "🧾 加收據" },
       photos: { label: "商品照片", tip: "買的東西拍一張留著，之後好認是哪一筆。可以放好幾張，不會送去辨識。", add: "📷 加商品照片" } },
     photoDel: "刪掉這張照片", delNewAsk: "不要這張照片？", hasItemPhoto: "有商品照片", noDate: "沒有日期", hasPhoto: "有收據",
     selfBtn: "自己家（不分帳）", allFams: "全部", selfTag: "自己的", selfSum: "各家自己花的（不分帳）",
-    linesTitle: "明細（選填）", sharedLabel: "照上面比例分", linesTip: "一張發票好幾樣東西時，一行一樣、選是誰的。「照上面比例分」的那幾行照上面的方式分給勾的那幾家；明細合計跟金額不一樣（折扣、稅）會照比例分。",
-    addLine: "＋ 加一行", amtLeft: "每家加起來還差 {a}。", amtOver: "每家加起來多了 {a}。", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣，差額照比例分",
-    aiBusy: "🔍 正在讀收據…", aiDone: "已自動填好，請確認金額再存檔。", aiNone: "讀不出收據內容，請自己填。", aiBtn: "🔍 辨識", aiOff: "網站還沒開 AI 辨識，請自己填。", aiFail: "辨識失敗，等一下再按一次。",
+    linesTitle: "明細（選填）", sharedLabel: "照上面比例分", linesTip: "一張發票好幾樣東西時，一行一樣、選是誰的。「照上面比例分」的那幾行照上面的方式分給勾的那幾家；明細照收據填含稅價就好，上面的金額填實際付的（例如退稅後）；差額會照比例攤到每一行。",
+    addLine: "＋ 加一行", amtLeft: "每家加起來還差 {a}。", amtOver: "每家加起來多了 {a}。", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣（退稅、折扣），每一行照比例調整",
+    aiBusy: "🔍 正在讀收據…", aiDone: "已自動填好，請確認金額再存檔。", aiLines: "讀好了，明細加了 {n} 行，請對一下金額。", aiDup: "（{n} 行跟前一張照片重複，沒有再加）", aiAllDup: "這張讀到的 {n} 行都跟前面的照片重複，明細沒有變。", aiNone: "讀不出收據內容，請自己填。", aiBtn: "🔍 辨識", aiOff: "網站還沒開 AI 辨識，請自己填。", aiFail: "辨識失敗，等一下再按一次。",
     methods: { "分人頭": "分人頭（小孩也算 1 人）", "不算小孩": "不算小孩（只算大人）", "小孩算0.5": "小孩算 0.5 人", "一家一份": "一家一份（不管幾個人）", "自訂": "自訂比例" }, mbtns: ["分人頭", "不算小孩", "小孩算0.5", "一家一份"], clr: "清掉手動填的", tipBtn: "說明",
     methodTip: "按一下就照這個方式，把人數填進每家的比例格、算好金額。比例和金額都可以直接改，改過的格子會變黃：改金額的那家固定，剩下的錢照比例分給其他家；把金額清空就回到照比例分。",
     cats: ["住宿", "交通", "餐飲", "門票", "購物", "其他"],
     newTitle: "記一筆", editTitle: "修改帳目", fromShop: "記帳：", shopHint: "填金額再按存檔。有幫別家一起買，勾那一家、填幾份，存檔時也會幫他們勾已買。", wantTag: "要買",
     forWho: "幫哪幾家買（比例｜金額）", save: "存檔", del: "刪除", cancel: "取消",
     delAsk: "確定刪除這筆？（會移到 Notion 的垃圾桶，30 天內可以救回）", delPhotoAsk: "刪掉這張照片？（存檔後才會真的刪）", delLineAsk: "刪掉這一行明細？", fail: "沒有存成功，請稍後再試。",
-    errors: { "bad-photo": "照片格式不對，換一張再試。", "photo-too-big": "照片太大，換一張再試。", "bad-amount": "金額要大於 0。", "no-title": "項目要填。", "no-among": "至少勾一家來分。", "no-ratio": "自訂比例至少要有一家大於 0。", "bad-payer": "付錢的家庭不在名單裡。", "amount-mismatch": "每家的金額加起來要等於總金額。", "fixed-over": "固定的金額加起來超過總金額。" }
+    errors: { "bad-rate": "匯率要填大於 0 的數字，例如 0.2。", "bad-repay": "金額要大於 0，請重新填一次。", "bad-photo": "照片格式不對，換一張再試。", "photo-too-big": "照片太大，換一張再試。", "bad-amount": "金額要大於 0。", "no-title": "項目要填。", "no-among": "至少勾一家來分。", "no-ratio": "自訂比例至少要有一家大於 0。", "bad-payer": "付錢的家庭不在名單裡。", "amount-mismatch": "每家的金額加起來要等於總金額。", "fixed-over": "固定的金額加起來超過總金額。" }
   },
 
   /* 地圖頁「＋ 新增地點」的「在地圖上點位置」（地點的其他文字在私人資料裡） */

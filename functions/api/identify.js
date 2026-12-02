@@ -24,7 +24,9 @@ function prompt(cats) {
 function receiptPrompt(cats) {
   return "這是一張收據或發票的照片（多半在日本，也可能在台灣）。請只回答一段 JSON，不要其他文字：" +
     '{"title":"店名，用台灣常用的繁體中文或照抄店名","amount":總金額的數字（含稅的合計，沒有逗號）,"cur":"日圓或台幣","date":"YYYY-MM-DD","cat":"分類",' +
-    '"items":[{"ja":"商品名稱，照收據上印的原文抄；前面的商品編號、後面的「軽」「※」這類稅率記號不要抄","zh":"中文名稱（規則見下面）","price":那一行的金額數字}]}。items 照收據上的順序，最多 30 行，不要放小計、合計、稅、找零。' +
+    '"items":[{"ja":"商品名稱，照收據上印的原文抄；前面的商品編號、後面的「軽」「※」這類稅率記號不要抄","zh":"中文名稱（規則見下面）","price":這樣商品最後實際的金額}]}。items 照收據上的順序，最多 60 行，不要放小計、合計、稅、找零、點數。' +
+    "price 要用那樣商品最右邊的小計（單價×數量、扣掉折扣或免稅之後），不要用「本体」「単価」「@」後面的單價，也不要用「値引」「免税額」那幾行的數字；一樣商品只算一行。" +
+    "照片可能只拍到收據的一段（沒有店名或合計），那就只讀拍到的商品，其他欄位填空字串、金額 0。" +
     "zh 不要逐字翻譯、不要音譯：先判斷那是什麼東西（看店名和品名猜是甜點、麵包、飲料、藥妝、衣服…），寫台灣人一看就懂的常見叫法，6 個字以內。" +
     "例如：スイートポテト→地瓜燒、ティグレ→巧克力費南雪、どら焼き→銅鑼燒、カフェラテ→拿鐵、ロキソニン→止痛藥。" +
     "只認得出種類就寫種類（例如「甜點」「麵包」「零食」），完全猜不出來就空字串，不要硬翻。" +
@@ -38,14 +40,14 @@ function lineName(x) {
 }
 function reply(r) { return r && typeof r.response === "string" ? r.response : JSON.stringify((r && r.response) || ""); }
 
-async function ask(env, p, b64, bytes) {
+async function ask(env, p, b64, bytes, tokens) {
   try {
     return reply(await env.AI.run(SCOUT, {
       messages: [{ role: "user", content: [{ type: "text", text: p }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + b64 } }] }],
-      max_tokens: 900
+      max_tokens: tokens
     }));
   } catch (e) { console.warn("identify_scout_failed", e.message); }
-  const run = () => env.AI.run(VISION, { prompt: p, image: [...bytes], max_tokens: 900 });
+  const run = () => env.AI.run(VISION, { prompt: p, image: [...bytes], max_tokens: tokens });
   try { return reply(await run()); } catch (e) {
     if (!/agree/i.test(e.message)) throw e;
     await env.AI.run(VISION, { prompt: "agree" });
@@ -64,13 +66,13 @@ export async function onRequestPost({ request, env }) {
   const cats = (Array.isArray(b.cats) ? b.cats : []).map((c) => text(c, 20)).filter(Boolean).slice(0, 30);
   try {
     const receipt = b.kind === "receipt";
-    const out = await ask(env, (receipt ? receiptPrompt : prompt)(cats.length ? cats : ["其他"]), String(ph.data), bytes);
+    const out = await ask(env, (receipt ? receiptPrompt : prompt)(cats.length ? cats : ["其他"]), String(ph.data), bytes, receipt ? 3000 : 900);   /* 長收據幾十行，回答比較長 */
     const m = out.match(/\{[\s\S]*\}/);
     const j = m ? JSON.parse(m[0]) : {};
     if (receipt) {
       const amount = Number(String(j.amount || "").replace(/[^\d.]/g, ""));
       const cat = text(j.cat, 20), date = String(j.date || "");
-      const items = (Array.isArray(j.items) ? j.items : []).slice(0, 30).map((x) => ({ name: lineName(x || {}), price: Number(String(x && x.price || "").replace(/[^\d.]/g, "")) }))
+      const items = (Array.isArray(j.items) ? j.items : []).slice(0, 60).map((x) => ({ name: lineName(x || {}), price: Number(String(x && x.price || "").replace(/[^\d.]/g, "")) }))
         .filter((x) => x.name && x.price > 0);
       return json({ title: text(j.title, 60), amount: amount > 0 ? amount : 0, cur: j.cur === "台幣" ? "台幣" : j.cur === "日圓" ? "日圓" : "",
         date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", cat: cats.indexOf(cat) >= 0 ? cat : "", items });
