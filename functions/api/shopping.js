@@ -6,6 +6,10 @@
  *   POST /api/shopping  { action: "want", pass, family, id, on }    勾或取消「我要買」（改那一列的「要買的家庭」）
  *   POST /api/shopping  { action: "got",  pass, family, id, on }    勾或取消「已買」（改那一列的「已買的家庭」）
  *   POST /api/shopping  { action: "add",  pass, family, item }      新增一樣推薦商品（item.photo 是縮好的照片 { name, type, data: base64 }，存進「圖片檔」）
+ *   POST /api/shopping  { action: "edit", pass, family, id, item }  修改一樣商品（品名、日文名、分類、店家、日期、參考價格、備註、連結）；
+ *        照片：item.keep = { link: 留不留「圖片」網址, files: [要留下的「圖片檔」是第幾張] }，item.photos 是新加的照片（最多 6 張）；
+ *                                                                   要買的家庭、已買的家庭、推薦人不動
+ *   POST /api/shopping  { action: "delete", pass, family, id }      刪除一樣商品（移到 Notion 的垃圾桶，30 天內可以救回）
  *
  * 環境變數（Cloudflare Pages 專案 → Settings → Variables and Secrets，類型選 Secret）：
  *   NOTION_TOKEN  Notion 連線金鑰（讀取＋插入＋更新內容），只連到「網站資料」那一頁
@@ -15,7 +19,7 @@
  * 家庭只接受 Notion「旅伴」表的家庭、日期只接受 lib/shopping.mjs 列的那些；分類、店家可以新增。
  */
 import { SHOP_DB, DATES, rowOf, shopItem, shopItems } from "../../lib/shopping.mjs";
-import { json, notion, queryAll, bare, text, link, rich, readWrite, uploadFile } from "../../lib/server.mjs";
+import { json, notion, queryAll, bare, text, link, rich, readWrite, uploadFile, families } from "../../lib/server.mjs";
 
 const COL = { want: "要買的家庭", got: "已買的家庭" };
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -39,16 +43,33 @@ export async function onRequestPost({ request, env }) {
     /* 勾或取消「我要買」「已買」：先讀那一列目前的家庭，加上或拿掉自己家再寫回去 */
     if (COL[b.action]) {
       const col = COL[b.action];
+      /* 代購：記帳時幫別家勾「已買」，who 是那一家（要在旅伴名單裡）；沒給就是自己家 */
+      const who = b.who || b.family;
+      if ((await families(env)).indexOf(who) < 0) return json({ error: "bad-family" }, 400);
       if (!/^[0-9a-f-]{32,36}$/i.test(String(b.id || ""))) return json({ error: "bad-id" }, 400);
       const page = await notion(env, "pages/" + b.id, "GET");
       if (!page.parent || bare(page.parent.database_id) !== SHOP_DB || page.archived) return json({ error: "not-found" }, 404);
       const now = rowOf(page)[col] || [];
-      const next = b.on ? (now.indexOf(b.family) >= 0 ? now : now.concat(b.family)) : now.filter((f) => f !== b.family);
+      const next = b.on ? (now.indexOf(who) >= 0 ? now : now.concat(who)) : now.filter((f) => f !== who);
       const done = await notion(env, "pages/" + b.id, "PATCH", { properties: { [col]: { multi_select: next.map((n) => ({ name: n })) } } });
       return json({ item: shopItem(rowOf(done)) });
     }
-    /* 新增推薦：品名必填；推薦人＝自己家；勾了「我們家也要買」就順便加進要買的家庭 */
-    if (b.action === "add") {
+    if (b.action === "delete") {
+      if (!/^[0-9a-f-]{32,36}$/i.test(String(b.id || ""))) return json({ error: "bad-id" }, 400);
+      const p0 = await notion(env, "pages/" + b.id, "GET");
+      if (!p0.parent || bare(p0.parent.database_id) !== SHOP_DB || p0.archived) return json({ error: "not-found" }, 404);
+      await notion(env, "pages/" + b.id, "PATCH", { archived: true });
+      return json({ ok: true, id: b.id });
+    }
+    /* 新增推薦：品名必填；推薦人＝自己家；勾了「我們家也要買」就順便加進要買的家庭。修改：先確認那一頁在待購清單裡 */
+    if (b.action === "add" || b.action === "edit") {
+      const edit = b.action === "edit";
+      let page0 = null;
+      if (edit) {
+        if (!/^[0-9a-f-]{32,36}$/i.test(String(b.id || ""))) return json({ error: "bad-id" }, 400);
+        page0 = await notion(env, "pages/" + b.id, "GET");
+        if (!page0.parent || bare(page0.parent.database_id) !== SHOP_DB || page0.archived) return json({ error: "not-found" }, 404);
+      }
       const it = b.item || {}, name = text(it.name, 60);
       if (!name) return json({ error: "no-name" }, 400);
       const props = {
@@ -62,20 +83,50 @@ export async function onRequestPost({ request, env }) {
         "分類": { select: { name: text(String(it.cat || "").replace(/[,，]/g, " "), 20) || "其他" } },
         "要買的家庭": { multi_select: it.want ? [{ name: b.family }] : [] }
       };
-      if (DATES.indexOf(it.date) >= 0) props["日期"] = { select: { name: it.date } };
+      if (edit) { delete props["推薦人"]; delete props["要買的家庭"]; }
+      if (DATES.indexOf(it.date) >= 0) props["日期"] = { select: { name: it.date } }; else if (edit) props["日期"] = { select: null };
       if (link(it.img)) props["圖片"] = { url: link(it.img) };
-      if (link(it.url)) props["連結"] = { url: link(it.url) };
+      if (link(it.url)) props["連結"] = { url: link(it.url) }; else if (edit) props["連結"] = { url: null };
       const price = Math.round(Number(it.price));
-      if (price > 0 && price < 10000000) props["參考價格"] = { number: price };
-      /* 照片：網頁已經縮成 JPEG；這裡再檢查一次類型和大小（5MB 以內），上傳到 Notion 後放進「圖片檔」 */
-      if (it.photo && it.photo.data) {
-        if (PHOTO_TYPES.indexOf(it.photo.type) < 0) return json({ error: "bad-photo" }, 400);
-        const bytes = Uint8Array.from(atob(String(it.photo.data)), (c) => c.charCodeAt(0));
+      if (price > 0 && price < 10000000) props["參考價格"] = { number: price }; else if (edit) props["參考價格"] = { number: null };
+      /* 照片：網頁已經縮成 JPEG；這裡再檢查一次類型和大小（每張 5MB 以內），上傳到 Notion 後放進「圖片檔」 */
+      const photos = (Array.isArray(it.photos) ? it.photos : it.photo ? [it.photo] : []).filter((x) => x && x.data).slice(0, 6);
+      const uploaded = [];
+      for (const ph of photos) {
+        if (PHOTO_TYPES.indexOf(ph.type) < 0) return json({ error: "bad-photo" }, 400);
+        const bytes = Uint8Array.from(atob(String(ph.data)), (c) => c.charCodeAt(0));
         if (bytes.length > 5 * 1024 * 1024) return json({ error: "photo-too-big" }, 400);
-        const id = await uploadFile(env, "photo.jpg", it.photo.type, bytes);
-        props["圖片檔"] = { files: [{ type: "file_upload", file_upload: { id }, name: "photo.jpg" }] };
+        uploaded.push({ type: "file_upload", file_upload: { id: await uploadFile(env, "photo.jpg", ph.type, bytes) }, name: "photo.jpg" });
       }
-      const page = await notion(env, "pages", "POST", { parent: { database_id: SHOP_DB }, properties: props });
+      let kept = [];
+      if (edit && it.keep && typeof it.keep === "object") {
+        /* 修改：原本的圖片檔留下勾選的那幾張（照 Notion 回傳的樣子送回去），再接上新加的；「圖片」網址沒留就清掉 */
+        const idx = Array.isArray(it.keep.files) ? it.keep.files.map(Number) : [];
+        kept = ((page0.properties["圖片檔"] || {}).files || []).filter((f, i) => idx.indexOf(i) >= 0);
+        props["圖片檔"] = { files: kept.concat(uploaded) };
+        if (!it.keep.link) props["圖片"] = { url: null };
+      } else if (uploaded.length) props["圖片檔"] = { files: uploaded };
+      let page;
+      if (!edit) page = await notion(env, "pages", "POST", { parent: { database_id: SHOP_DB }, properties: props });
+      else {
+        try { page = await notion(env, "pages/" + b.id, "PATCH", { properties: props }); }
+        catch (e) {
+          /* Notion 不收原樣送回的舊檔案時：把要留的舊圖重新下載、再上傳一次 */
+          if (!kept.length) throw e;
+          console.warn("shopping_keep_files_retry", e.message);
+          const again = [];
+          for (const f of kept) {
+            const url = f.file ? f.file.url : f.external ? f.external.url : "";
+            if (f.external) { again.push(f); continue; }
+            const r = await fetch(url);
+            if (!r.ok) continue;
+            const bytes = new Uint8Array(await r.arrayBuffer());
+            again.push({ type: "file_upload", file_upload: { id: await uploadFile(env, f.name || "photo.jpg", r.headers.get("content-type") || "image/jpeg", bytes) }, name: f.name || "photo.jpg" });
+          }
+          props["圖片檔"] = { files: again.concat(uploaded) };
+          page = await notion(env, "pages/" + b.id, "PATCH", { properties: props });
+        }
+      }
       return json({ item: shopItem(rowOf(page)) });
     }
     return json({ error: "bad-action" }, 400);

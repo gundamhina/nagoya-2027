@@ -45,6 +45,7 @@ python tools/serve.py
   - 每日行程、時間軸、門票、出發前確認、地點、待購清單六張表 → `assets/notion-data.js`，由 `functions/assets/notion-data.js.js` 即時讀（規則在 `lib/notion-data.mjs`、`lib/places.mjs`、`lib/shopping.mjs`）。「時間軸」的「連結」欄會變成行程項的 `url`，只收 http(s)。
   - 「旅伴」「住處地址」兩張表和「網站私人資料」頁的程式碼區塊 → `assets/trip-private.js`，由 `functions/assets/trip-private.js.js` 即時讀（規則在 `lib/private.mjs`）。程式碼區塊第一行是「// 位置」（例如 `// stay`、`// stay.kanazawa.map`），下面是 JSON，`render.js` 把它蓋到 `trip-data.js` 的同一個位置。交通、住宿、租車、總覽人數、地圖都在那一頁改。
   - 兩個網址的結果在 Cloudflare 記 60 秒，Notion 改完重新整理就看得到。沒有定時同步，也不把 Notion 內容存進 repo；`assets/notion-data.js` 在 repo 裡只是空的備用檔。
+  - 「帳目」表是分帳（`functions/api/ledger.js`、規則在 `lib/ledger.mjs`）：一筆＝誰付的、要哪幾家分、怎麼分（分人頭／不算小孩／小孩算0.5／自訂比例），日圓和台幣分開結算，結算在 `render.js` 算。每家幾個大人、小孩照「旅伴」表的「大人數」「小孩數」。「明細」一行一樣「品名｜金額｜誰的」，有明細時寫了家庭的行直接算那一家、「大家分」的照分攤方式分給「分攤家庭」，再照金額放大縮小；算下來只有付錢那一家的是「自己的」，結算不算。
   - 「地點」表的「店家」和「待購清單」的「店家」是同一份牌子名稱，網站照名字對：地點是那個牌子的分店，「我在店裡」用分店座標算距離，地圖泡泡顯示要在那個牌子買的東西。兩邊名稱要一模一樣。
   - 不放護照號碼、訂位代號、信用卡；名字、地址、金額可以放（家人共用一組密碼）。
 - 登入在 `functions/_middleware.js`：訪客拿得到網頁、樣式、程式和 `trip-data.js`；`trip-private.js`、`notion-data.js` 和 `/api/` 要登入。`/api/login` 用家庭密碼 `FAMILY_PASS` 換一個 30 天的 HttpOnly cookie，`/api/logout` 清掉。`render.js` 沒拿到私人資料就是訪客（`T.guest`）：旅伴、時間軸、交通、地圖、住宿、行程、緊急和待購清單換成登入卡片，總覽只留封面、倒數和天氣。新增家人才看得到的頁面，要把它的 view 加進 `render.js` 訪客那一段。
@@ -54,7 +55,7 @@ python tools/serve.py
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
-- 全站是單頁：`index.html` 一個外框，十二個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。新增分頁要同時加 `<section>`、導覽列項目、總覽目次，以及 `assets/app.js` 的 `PAGES` 與 `NAMES`，`render.js` 的 `ICONS` 也要加圖示；後面分頁的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
+- 全站是單頁：`index.html` 一個外框，十三個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。順序（也是手機左右滑、各頁編號、首頁目次的順序）＝ `assets/app.js` 的 `PAGES`：常用的總覽、行程、地圖、待購、記帳（#split），再來是少用的旅伴、時間軸、交通、住宿、美食、行前、購物、緊急。導覽列常用的五頁一直都在；少用的八頁在寬螢幕（1000px 以上）和頁首縮成一條時攤開（`.tab-extra`），其他時候收進「更多」（`.tabs-more`，名單在 `app.js` 的 `more`）。新增分頁要同時加 `<section>`、導覽列（常用或 `.tab-extra`＋「更多」兩處）、總覽目次，以及 `app.js` 的 `PAGES`、`NAMES`（少用的還要加進 `more`），`render.js` 的 `ICONS` 也要加圖示；後面的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
 - 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；國土地理院（地理院タイル：淡色、標準、空照，免費不用金鑰）與 OpenStreetMap 提供地圖頁的底圖，右上角選單切換、預設淡色（都要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）在後端新增地點時用來補座標，首頁「我在店裡」按下時也會用手機位置查附近有沒有清單上的店（只查一次，不追蹤）；Cloudflare Pages 放網站與後端；Cloudflare Workers AI（Pages 專案的 AI 綁定）在推薦商品選了照片時看圖猜品名（`functions/api/identify.js`，沒有綁定就不辨識）；待購清單的商品圖片直接載入 Notion 裡填的圖片網址（不帶 Referer）。其他地方不引入外部服務。
 - 前端是純靜態檔案，不引入 npm、建置工具。網站放在 Cloudflare Pages（連 GitHub repo，推 `main` 自動部署，不需建置指令，輸出目錄是根目錄）。
 - 繁體中文，金額以新台幣為單位並加千分位。
@@ -64,7 +65,7 @@ python tools/serve.py
 
 | 檔案 | 內容 |
 | --- | --- |
-| `index.html` | 單頁外框：十二個分頁的 `<section>` 與導覽 |
+| `index.html` | 單頁外框：十三個分頁的 `<section>` 與導覽 |
 | `assets/trip-data.js` | **全站唯一內容來源** |
 | `assets/render.js` | 樣板：依 `data-v2` 佔位產生內容，加上倒數與打包清單 |
 | `assets/app.js` | 互動層：分頁切換、頁首壓縮、區塊漸入（Alpine 元件） |

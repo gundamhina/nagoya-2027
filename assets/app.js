@@ -26,8 +26,9 @@ function applyTheme(t) {
 applyTheme(readTheme());
 
 document.addEventListener("alpine:init", function () {
-  var PAGES = ["overview", "people", "timeline", "journey", "map", "stay", "itinerary", "food", "prep", "coupon", "shop", "emergency"];
-  var NAMES = { overview: "總覽", people: "旅伴", timeline: "時間軸", journey: "交通", map: "地圖", stay: "住宿資訊", itinerary: "行程", food: "美食", prep: "行前", coupon: "購物", shop: "待購", emergency: "緊急" };
+  /* 順序＝導覽列的順序（常用的五頁，再來是「更多」裡的），手機左右滑也照這個順序 */
+  var PAGES = ["overview", "itinerary", "map", "shop", "split", "people", "timeline", "journey", "stay", "food", "prep", "coupon", "emergency"];
+  var NAMES = { overview: "總覽", people: "旅伴", timeline: "時間軸", journey: "交通", map: "地圖", stay: "住宿資訊", itinerary: "行程", food: "美食", prep: "行前", coupon: "購物", shop: "待購", split: "記帳", emergency: "緊急" };
   var ALIAS = { route: "journey" };            /* v2.31 動線併進交通，舊書籤的 #route 轉過去 */
   var COND_ON = 120, COND_OFF = 96;           /* 壓縮門檻，兩段避免臨界點抖動 */
   var PHONE = "(max-width:700px)";
@@ -44,6 +45,8 @@ document.addEventListener("alpine:init", function () {
       cond: false,
       theme: readTheme(),
       pages: PAGES,
+      /* 導覽列收進「更多」的頁面（index.html 的 .tabs-more） */
+      more: ["people", "timeline", "journey", "stay", "food", "prep", "coupon", "emergency"],
 
       /* 自動 → 淺色 → 深色 → 自動 */
       cycleTheme: function () {

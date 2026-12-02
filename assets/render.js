@@ -36,6 +36,22 @@
   function say(p) {
     return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
   }
+  /* 上傳前把照片縮到長邊 max 像素、轉成 JPEG，回傳 { name, type, data: base64 }；沒選照片回傳 null。待購和記帳都用 */
+  function shrinkPhoto(file, max) {
+    if (!file) return Promise.resolve(null);
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok({ name: "photo.jpg", type: "image/jpeg", data: c.toDataURL("image/jpeg", 0.82).split(",")[1] });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error("image decode")); };
+      img.src = url;
+    });
+  }
   /* 登入卡片：訪客點到家人才看得到的頁面時顯示；登入了但讀不到資料時改成提示稍後再試 */
   function lockCard() {
     var L = T.login, err = T.privateError;
@@ -768,6 +784,9 @@
 
     /* 待購頁：清單本身在下面的待購清單區塊畫 */
     "shop-lead": function () { return T.coupons.shopping.lead; },
+    /* 分帳頁：內容在下面的分帳區塊畫 */
+    "split-lead": function () { return T.ledger.lead; },
+    split: function () { return '<div class="lg" id="lg"><p class="fine">' + T.ledger.loading + "</p></div>"; },
     shop: function () {
       return sec(T.coupons.shopping.title, '<span id="sp-count"></span>', "margin-top:0") + '<div class="sp" id="sp"></div>';
     },
@@ -826,7 +845,7 @@
 
   /* 訪客：要登入的頁面換成登入卡片，總覽上跟行程有關的區塊拿掉 */
   if (T.guest) {
-    ["people", "timeline", "journey", "stay", "itinerary", "places", "shop", "emergency"].forEach(function (k) { views[k] = lockCard; });
+    ["people", "timeline", "journey", "stay", "itinerary", "places", "shop", "split", "emergency"].forEach(function (k) { views[k] = lockCard; });
     ["today", "flights", "route", "overview", "hero-line", "route-art", "citymaps", "map-lead", "map-note", "legend",
       "people-lead", "journey-lead", "timeline-lead", "stay-lead", "itinerary-lead", "emergency-lead"].forEach(function (k) { views[k] = function () { return ""; }; });
   }
@@ -848,6 +867,7 @@
     food: '<path d="M4 11h16c0 4.5-3.6 8-8 8s-8-3.5-8-8z"/><path d="M9 8c1-1.5 0-3 0-4M13 8c1-1.5 0-3 0-4"/>',
     prep: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12.5l2 2 4-4"/>',
     coupon: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',   /* 購物頁：購物袋 */
+    split: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M7 9.5v5M17 9.5v5"/>',   /* 分帳頁：鈔票 */
     shop: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',   /* 待購頁：打勾清單 */
     emergency: '<path d="M12 4 21 19H3z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".6"/>'
   };
@@ -1701,6 +1721,7 @@
       .catch(function (x) { console.error("packing_sync_failed", x.message); });
   });
   document.getElementById("pk-reset").addEventListener("click", function () {
+    if (!window.confirm(T.prep.resetAsk)) return;
     packed = {}; paint();
     if (!packLive) { save(); return; }
     syncPost("api/progress", { kind: "packing", reset: true }).catch(function (x) { console.error("packing_sync_failed", x.message); });
@@ -1860,21 +1881,7 @@
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
     /* 上傳前把照片縮到長邊 1280 像素、轉成 JPEG（約 200–400KB），回傳 { name, type, data: base64 }；沒選照片回傳 null */
-    function shrink(file) {
-      if (!file) return Promise.resolve(null);
-      return new Promise(function (ok, no) {
-        var img = new Image(), url = URL.createObjectURL(file);
-        img.onload = function () {
-          var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
-          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-          URL.revokeObjectURL(url);
-          ok({ name: "photo.jpg", type: "image/jpeg", data: c.toDataURL("image/jpeg", 0.82).split(",")[1] });
-        };
-        img.onerror = function () { URL.revokeObjectURL(url); no(new Error("image decode")); };
-        img.src = url;
-      });
-    }
+    function shrink(file) { return shrinkPhoto(file, 1280); }
     function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
     /* 已買：有後端時存在 Notion「已買的家庭」（家人都看得到）；沒有後端時退回只記在這支手機上 */
     function isBought(x) { return live && me ? (x.got || []).indexOf(me) >= 0 : !!bought[x.id]; }
@@ -1885,33 +1892,124 @@
       var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
         : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
       return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
-        (x.img ? '<img class="sp-img" src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
+        (x.img ? '<span class="sp-imgw"><img class="sp-img" src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-zoom="" data-zoom-list="' +
+          attr(JSON.stringify((x.imgs || []).map(function (m) { return m.url; }))) + '">' + ((x.imgs || []).length > 1 ? '<span class="sp-more">+' + (x.imgs.length - 1) + "</span>" : "") + "</span>" : "") +
         '<div class="sp-body"><p class="sp-name">' + x.name + '<span class="sp-cat">' + attr(x.cat) + "</span></p>" +
         (x.ja ? '<p class="sp-ja" lang="ja">' + attr(x.ja) + "</p>" : "") +
         (meta ? '<p class="sp-meta">' + meta + "</p>" : "") + (x.note ? '<p class="sp-note">' + x.note + "</p>" : "") +
         '<p class="sp-wants">' + want + '</p><div class="sp-act">' + wantBtn +
         '<button type="button" class="sp-staff"' + big(x.ja || plain(x.name), S.staffPre, plain(x.name)) + (x.img ? ' data-big-img="' + attr(x.img) + '"' : "") + ">" + S.staff + " ⤢</button>" +
         (x.url ? '<a class="sp-link" href="' + attr(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="商品頁">↗</a>' : "") +
+        (live && me ? '<button type="button" class="sp-editb" data-id="' + attr(x.id) + '">' + S.editBtn + "</button>" : "") +
         '<button type="button" class="sp-bought" data-id="' + attr(x.id) + '" aria-pressed="' + done + '">' + (done ? "✓ " : "") + S.bought + "</button></div></div></div>";
     }
-    function form() {
-      var F = S.f;
-      return '<details class="sp-add"><summary>' + S.add + '</summary><form class="sp-form">' +
-        '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><span class="sp-ptip">' + S.aiTip + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
-          '<span class="sp-pbtn">' + S.photoPick + '</span></label><img class="sp-prev" alt="" hidden><button type="button" class="sp-unpick" hidden>' + S.photoDrop + '</button></div><p class="fine sp-ai" hidden></p></div>' +
-        '<label>' + F.name + '<input name="name" maxlength="60" required></label>' +
-        '<label>' + F.ja + '<input name="ja" maxlength="80" lang="ja"></label>' +
-        '<label>' + F.cat + '<select name="cat">' + each(catChoices(), function (c) { return '<option value="' + attr(c) + '">' + c + "</option>"; }) + "</select>" +
-          '<input name="catNew" maxlength="20" placeholder="' + attr(F.catNew) + '"></label>' +
-        '<label>' + F.date + '<select name="date"><option value=""></option>' + each(T.itinerary.days, function (d) { return "<option>" + d.date + "</option>"; }) + "</select></label>" +
+    /* 表單欄位：新增時 v 是空的，修改時 v 是那一樣商品（帶入原本的內容，有圖就先顯示） */
+    function fields(v) {
+      var F = S.f, shops = v.shop || [];
+      return '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><span class="sp-ptip">' + S.aiTip + "</span>" +
+          '<div class="sp-thumbs">' + each(v.imgs || [], function (m) {
+            return '<span class="sp-th" data-from="' + m.from + '" data-i="' + (m.i == null ? "" : m.i) + '"><img src="' + attr(m.url) + '" alt="" referrerpolicy="no-referrer" data-zoom="">' +
+              (m.from === "cover" ? "" : '<button type="button" class="sp-thx" aria-label="' + attr(S.photoDel) + '">✕</button>') + "</span>";
+          }) + '<span class="sp-new"></span></div>' +
+          '<div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*" multiple><span class="sp-pbtn">' + ((v.imgs || []).length ? S.photoMore : S.photoPick) + "</span></label></div>" +
+          '<p class="fine sp-ai" hidden></p></div>' +
+        '<label>' + F.name + '<input name="name" maxlength="60" required value="' + attr(plain(v.name || "")) + '"></label>' +
+        '<label>' + F.ja + '<input name="ja" maxlength="80" lang="ja" value="' + attr(v.ja || "") + '"></label>' +
+        /* 分類和哪裡買長得一樣（一排按鈕＋打字新增）：分類只能選一個（radio），哪裡買可以複選（checkbox） */
+        '<fieldset class="sp-shops sp-cats"><legend>' + F.cat + "</legend>" + each(catChoices(), function (c) {
+          return '<label class="sp-chip"><input type="radio" name="cat" value="' + attr(c) + '"' + (c === v.cat ? " checked" : "") + "><span>" + c + "</span></label>";
+        }) + '<input name="catNew" maxlength="20" placeholder="' + attr(F.catNew) + '"></fieldset>' +
+        '<label>' + F.date + '<select name="date"><option value=""></option>' + each(T.itinerary.days, function (d) { return "<option" + (d.date === v.date ? " selected" : "") + ">" + d.date + "</option>"; }) + "</select></label>" +
         '<fieldset class="sp-shops"><legend>' + F.shop + "</legend>" + each(shopChoices(), function (s) {
-          return '<label class="sp-chip"><input type="checkbox" name="shopPick" value="' + attr(s) + '"><span>' + s + "</span></label>";
+          return '<label class="sp-chip"><input type="checkbox" name="shopPick" value="' + attr(s) + '"' + (shops.indexOf(s) >= 0 ? " checked" : "") + "><span>" + s + "</span></label>";
         }) + '<input name="shopNew" maxlength="30" placeholder="' + attr(F.shopNew) + '"></fieldset>' +
-        '<label>' + F.price + '<input name="price" type="number" inputmode="numeric" min="0" step="1"></label>' +
-        '<label>' + F.note + '<input name="note" maxlength="100"></label>' +
-        '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://"></label>' +
+        '<label>' + F.price + '<input name="price" type="number" inputmode="numeric" min="0" step="1" value="' + attr(v.price || "") + '"></label>' +
+        '<label>' + F.note + '<input name="note" maxlength="100" value="' + attr(plain(v.note || "")) + '"></label>' +
+        '<label>' + F.url + '<input name="url" type="url" inputmode="url" placeholder="https://" value="' + attr(v.url || "") + '"></label>';
+    }
+    function form() {
+      return '<details class="sp-add"><summary>' + S.add + '</summary><form class="sp-form">' + fields({}) +
         '<label class="sp-also"><input name="want" type="checkbox" checked>' + S.addAlso + "</label>" +
         '<button type="submit">' + S.addSend + "</button></form></details>";
+    }
+    /* 表單 → 送給後端的 item（新增和修改共用） */
+    function collect(f) {
+      /* 用 elements.namedItem 取欄位：form.name 會拿到表單自己的 name 屬性，不是「品名」那格 */
+      var el = function (n) { return f.elements.namedItem(n); };
+      var picks = [].filter.call(f.querySelectorAll("input[name=shopPick]"), function (c) { return c.checked; }).map(function (c) { return plain(c.value); });
+      if (el("shopNew").value.trim()) picks.push(el("shopNew").value.trim());
+      return { name: el("name").value, ja: el("ja").value, cat: el("catNew").value.trim() || el("cat").value, date: el("date").value, shop: picks.join("、"),
+        price: el("price").value, note: el("note").value, url: el("url").value, want: el("want") ? el("want").checked : false };
+    }
+    /* 選了照片（可以一次好幾張）：加進「新照片」那一排（每張可以按 ✕ 拿掉），第一張送去自動辨識。
+       選好的檔案記在表單的 _photos 上，按 ✕ 就從那裡拿掉；input 本身清空，才能再選一次 */
+    function photoChange(inp) {
+      var f = inp.form, wrap = inp.closest(".sp-photo"), box = wrap.querySelector(".sp-new"), files = [].slice.call(inp.files || []);
+      if (!files.length) return;
+      f._photos = (f._photos || []).concat(files).slice(0, 6);
+      drawNew(f);
+      inp.value = "";
+      wrap.querySelector(".sp-pbtn").textContent = S.photoMore;
+      identify(f, files[0]);
+    }
+    function drawNew(f) {
+      var box = f.querySelector(".sp-new");
+      [].forEach.call(box.querySelectorAll("img"), function (im) { URL.revokeObjectURL(im.src); });
+      box.innerHTML = each(f._photos || [], function (file, i) {
+        return '<span class="sp-th is-new" data-n="' + i + '"><img src="' + URL.createObjectURL(file) + '" alt="" data-zoom=""><button type="button" class="sp-thx" aria-label="' + attr(S.photoDel) + '">✕</button></span>';
+      });
+    }
+    /* 照片上的 ✕：新選的就拿掉；原本的就標成「要刪」（變淡，再按一次救回來） */
+    function photoX(btn) {
+      var th = btn.closest(".sp-th"), f = btn.closest("form");
+      if (th.classList.contains("is-new")) { if (!window.confirm(S.delNewAsk)) return; f._photos.splice(+th.getAttribute("data-n"), 1); drawNew(f); return; }
+      /* 已經標成要刪的再按一次是救回來，不用問 */
+      if (!th.classList.contains("is-del") && !window.confirm(S.delPhotoAsk)) return;
+      th.classList.toggle("is-del");
+    }
+    /* 把表單上選好的新照片都縮好，回傳陣列 */
+    function shrinkAll(f) { return Promise.all((f._photos || []).map(function (file) { return shrink(file); })); }
+    /* 刪除一樣商品：先跳確認視窗；刪了移到 Notion 的垃圾桶，30 天內可以救回 */
+    function delItem(id) {
+      if (!window.confirm(S.delItemAsk)) return;
+      fetch("api/shopping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: id, pass: pass(), family: me }) })
+        .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+        .then(function () { items = items.filter(function (x) { return x.id !== id; }); if (editDlg) editDlg.close(); draw(); })
+        .catch(function (x) { console.error("shopping_delete_failed", x.message); msg = S.fail; if (editDlg) editDlg.close(); draw(); });
+    }
+    /* 修改一樣商品：跳出視窗，欄位帶入原本的內容；換照片會換掉原本的圖。要買的家庭、已買、推薦人不會動 */
+    var editDlg = null;
+    function editItem(x) {
+      if (!editDlg) {
+        editDlg = document.createElement("dialog");
+        editDlg.className = "teampick sp-editdlg";
+        document.body.appendChild(editDlg);
+        editDlg.addEventListener("change", function (e) { if (e.target.name === "photo") photoChange(e.target); });
+        editDlg.addEventListener("click", function (e) {
+          if (e.target.closest(".sp-x")) { editDlg.close(); return; }
+          if (e.target.closest(".sp-del")) { delItem(editDlg._id); return; }
+          var tx = e.target.closest(".sp-thx");
+          if (tx) photoX(tx);
+        });
+      }
+      editDlg.innerHTML = '<form class="tp-in sp-form sp-edit"><h2>' + S.editTitle + "</h2>" + fields(x) +
+        '<div class="dbg-b lg-b"><button type="submit">' + S.editSave + '</button><button type="button" class="sp-del">' + S.delItem + '</button><button type="button" class="sp-x">' + S.editCancel + "</button></div></form>";
+      editDlg._id = x.id;
+      var f = editDlg.querySelector("form");
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var it = collect(f), btn = f.querySelector("button[type=submit]"), ths = [].slice.call(f.querySelectorAll(".sp-thumbs > .sp-th:not(.is-new)"));
+        it.keep = {
+          link: ths.some(function (t) { return t.getAttribute("data-from") === "link" && !t.classList.contains("is-del"); }),
+          files: ths.filter(function (t) { return t.getAttribute("data-from") === "file" && !t.classList.contains("is-del"); }).map(function (t) { return +t.getAttribute("data-i"); })
+        };
+        btn.disabled = true; btn.textContent = (f._photos || []).length ? S.addPhoto : S.editSave;
+        shrinkAll(f).then(function (photos) {
+          if (photos.length) it.photos = photos;
+          send({ action: "edit", id: x.id, item: it }, function (n) { put(n); editDlg.close(); });
+        }).catch(function (er) { console.error("photo_shrink_failed", er.message); btn.disabled = false; btn.textContent = S.editSave; });
+      });
+      if (editDlg.showModal) editDlg.showModal(); else editDlg.setAttribute("open", "");
     }
     /* 自動辨識：選了照片就送去 /api/identify（Cloudflare Workers AI 看圖），猜品名、日文名、分類，
        只填還空著的欄位，不蓋掉自己打的字。後端沒開 AI 或辨識失敗就安靜略過，照常手動填。 */
@@ -1953,17 +2051,19 @@
       items.forEach(function (x) { (x.shop || []).forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); }); });
       return out;
     }
+    /* 這一樣有沒有被目前的篩選（分類、店家、我們家要買的、藏起已買）擋掉 */
+    function passes(x) {
+      if (hideBought && isBought(x)) return false;
+      if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
+      if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
+      return !cats.length || cats.indexOf(x.cat) >= 0;
+    }
     function draw() {
       var have = [], haveShops = knownShops();
       items.forEach(function (x) { if (have.indexOf(x.cat) < 0) have.push(x.cat); });
       cats = cats.filter(function (c) { return have.indexOf(c) >= 0; });
       shops = shops.filter(function (c) { return haveShops.indexOf(c) >= 0; });
-      var shown = items.filter(function (x) {
-        if (hideBought && isBought(x)) return false;
-        if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
-        if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
-        return !cats.length || cats.indexOf(x.cat) >= 0;
-      });
+      var shown = items.filter(passes);
       document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
       box.innerHTML = (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
@@ -1993,7 +2093,20 @@
     }
     function put(it) {
       var k = items.map(function (x) { return x.id; }).indexOf(it.id);
-      if (k >= 0) items[k] = it; else items.unshift(it);
+      if (k >= 0) items[k] = it; else items.push(it);
+    }
+    /* 剛新增的那樣：被篩選擋掉就把篩選清掉，畫好後捲到那張卡（新的排在最後，就在表單上面）並閃一下 */
+    function showNew(x) {
+      put(x);
+      if (!passes(x)) { cats = []; shops = []; mineOnly = false; hideBought = false; }
+      msg = S.addDone; setTimeout(function () { msg = ""; }, 3000);
+      setTimeout(function () {
+        var b = box.querySelector('.sp-bought[data-id="' + x.id + '"]'), c = b && b.closest(".sp-card");
+        if (!c) return;
+        c.classList.add("is-new");
+        c.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(function () { c.classList.remove("is-new"); }, 2500);
+      }, 0);
     }
     box.addEventListener("click", function (e) {
       var t = e.target, b;
@@ -2002,12 +2115,8 @@
         if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
         draw(); return;
       }
-      if ((b = t.closest(".sp-unpick"))) {
-        var w = b.closest(".sp-photo"), inp = w.querySelector("input[name=photo]");
-        inp.value = "";
-        inp.dispatchEvent(new Event("change", { bubbles: true }));
-        return;
-      }
+      if ((b = t.closest(".sp-editb"))) { var ex = items.filter(function (x) { return x.id === b.getAttribute("data-id"); })[0]; if (ex) editItem(ex); return; }
+      if ((b = t.closest(".sp-thx"))) { photoX(b); return; }
       if ((b = t.closest("[data-s]"))) {
         var sh = b.getAttribute("data-s"), si = shops.indexOf(sh);
         if (!sh) shops = []; else if (si >= 0) shops.splice(si, 1); else shops.push(sh);
@@ -2022,8 +2131,11 @@
       if ((b = t.closest(".sp-bought"))) {
         var k = b.getAttribute("data-id");
         if (live && me) {
+          var turnOn = b.getAttribute("aria-pressed") !== "true", it0 = items.filter(function (x) { return x.id === k; })[0];
           b.disabled = true;
-          send({ action: "got", id: k, on: b.getAttribute("aria-pressed") !== "true" }, put);
+          send({ action: "got", id: k, on: turnOn }, put);
+          /* 剛按成「已買」：問要不要記帳（金額先帶參考價格，可以順便記幫別家代購的份數） */
+          if (turnOn && it0 && T.ledgerOpen) T.ledgerOpen({ shopItem: it0 });
           return;
         }
         if (bought[k]) delete bought[k]; else bought[k] = 1;
@@ -2032,16 +2144,7 @@
       }
     });
     box.addEventListener("change", function (e) {
-      /* 選了照片：顯示縮圖，按鈕改成「換一張」，旁邊出現「不要照片」 */
-      if (e.target.name === "photo") {
-        var wrap = e.target.closest(".sp-photo"), f = e.target.files && e.target.files[0], img = wrap.querySelector(".sp-prev");
-        if (img.src) URL.revokeObjectURL(img.src);
-        img.hidden = !f; if (f) img.src = URL.createObjectURL(f); else img.removeAttribute("src");
-        wrap.querySelector(".sp-unpick").hidden = !f;
-        wrap.querySelector(".sp-pbtn").textContent = f ? S.photoAgain : S.photoPick;
-        identify(e.target.form, f);
-        return;
-      }
+      if (e.target.name === "photo") { photoChange(e.target); return; }
       var k = e.target.getAttribute("data-t");
       if (k === "mine") mineOnly = e.target.checked; else if (k === "bought") hideBought = e.target.checked; else return;
       draw();
@@ -2058,22 +2161,25 @@
         return;
       }
       if (f.classList.contains("sp-form")) {
-        /* 用 elements.namedItem 取欄位：form.name 會拿到表單自己的 name 屬性，不是「品名」那格 */
-        var el = function (n) { return f.elements.namedItem(n); };
-        var picks = [].filter.call(f.querySelectorAll("input[name=shopPick]"), function (c) { return c.checked; }).map(function (c) { return c.value; });
-        if (el("shopNew").value.trim()) picks.push(el("shopNew").value.trim());
-        var it = { name: el("name").value, ja: el("ja").value, cat: el("catNew").value.trim() || el("cat").value, date: el("date").value, shop: picks.join("、"), price: el("price").value, note: el("note").value, url: el("url").value, want: el("want").checked };
-        var file = el("photo").files && el("photo").files[0], btn = f.querySelector("button[type=submit]");
-        btn.disabled = true; btn.textContent = file ? S.addPhoto : S.addSend;
-        shrink(file).then(function (photo) {
-          if (photo) it.photo = photo;
-          send({ action: "add", item: it }, function (x) { put(x); msg = S.addDone; setTimeout(function () { msg = ""; }, 3000); });
+        var it = collect(f), btn = f.querySelector("button[type=submit]");
+        btn.disabled = true; btn.textContent = (f._photos || []).length ? S.addPhoto : S.addSend;
+        shrinkAll(f).then(function (photos) {
+          if (photos.length) it.photos = photos;
+          send({ action: "add", item: it }, showNew);
         }).catch(function (x) { console.error("photo_shrink_failed", x.message); msg = S.photoFail; draw(); });
       }
     });
     draw();
     /* 給首頁「我在店裡」用：目前的清單、套用「某家店＋我們家要買的＋藏起已買」的篩選 */
     T.shopList = function () { return { items: items, me: me, isBought: isBought }; };
+    /* 分帳記代購時，幫別家把這一樣也勾成已買 */
+    T.shopGot = function (id, who) {
+      var pass = "";
+      try { pass = localStorage.getItem(PK) || ""; } catch (x) {}
+      return fetch("api/shopping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "got", id: id, on: true, who: who, pass: pass, family: me }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j.item) { put(j.item); draw(); } })
+        .catch(function (x) { console.warn("shop_got_failed", x.message); });
+    };
     T.shopPick = function (shop, onlyMine) {
       cats = []; shops = [shop]; mineOnly = !!onlyMine; hideBought = !!onlyMine; draw();
       setTimeout(function () { var r = box.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top - 120, behavior: "smooth" }); }, 350);
@@ -2083,6 +2189,286 @@
       .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
       .then(function (j) { if (!j.items) throw new Error("no items"); items = j.items; shopOpts = j.shops || []; catOpts = j.cats || []; live = true; draw(); })
       .catch(function (e) { console.info("shopping_live_unavailable", e.message); });
+  })();
+
+  /* ---------- 分帳 ----------
+     帳目在 Notion「帳目」（/api/ledger）。一筆＝誰付了多少、要哪幾家分、怎麼分。日圓和台幣分開結算。
+     每家分多少：分人頭＝大人＋小孩；不算小孩＝大人；小孩算0.5＝大人＋小孩÷2；自訂＝照比例（代購時是份數）。
+     結算：每家「付了」減「該分」，正的要收、負的要付，再配成最少幾筆轉帳。人數來自 Notion「旅伴」的大人數、小孩數。
+     記一筆的視窗（T.ledgerOpen）待購頁按「已買」時也會叫出來。 */
+  (function () {
+    var box = document.getElementById("lg");
+    if (!box || T.guest || !FAM) return;
+    var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
+    var items = [], loaded = false, dlg = null;
+    function famOf(n) { return T.people.families.filter(function (f) { return f.adults === n; })[0]; }
+    function weight(it, n) {
+      if (it.method === "自訂") return +(it.ratio && it.ratio[n]) || 0;
+      var f = famOf(n), a = f ? f.na || 0 : 0, k = f ? f.nk || 0 : 0;
+      return it.method === "不算小孩" ? a : it.method === "小孩算0.5" ? a + k / 2 : a + k;
+    }
+    /* 每家分多少。有明細時：寫了家庭的那幾行直接算那一家，「大家分」的加起來照分攤方式分給勾的那幾家；
+       明細加起來跟金額不一樣（折扣、稅）就照各家比例放大縮小 */
+    var SHARED = "大家分";
+    function spread(it, amt, out) {
+      var w = {}, tot = 0;
+      it.among.forEach(function (n) { w[n] = weight(it, n); tot += w[n]; });
+      it.among.forEach(function (n) { if (tot) out[n] = (out[n] || 0) + amt * w[n] / tot; });
+    }
+    function shares(it) {
+      var out = {}, lines = it.lines || [], shared = 0, sum = 0;
+      if (!lines.length) { spread(it, it.amount, out); return out; }
+      lines.forEach(function (l) { if (l.who === SHARED) shared += l.amount; else out[l.who] = (out[l.who] || 0) + l.amount; });
+      if (shared > 0) spread(it, shared, out);
+      for (var n in out) sum += out[n];
+      if (sum > 0 && it.amount > 0) for (var k in out) out[k] = out[k] * it.amount / sum;
+      return out;
+    }
+    /* 自己家的：算下來只有付錢那一家要分（不影響誰給誰，結算表不算，另外列「自己花的」） */
+    function isSelf(it) {
+      var s = shares(it), ks = Object.keys(s).filter(function (k) { return s[k] > 0.005; });
+      return ks.length === 1 && ks[0] === it.payer;
+    }
+    /* 金額顯示到小數點後兩位（整數就不顯示小數），分攤除不盡時看得到零頭 */
+    function money(v, cur) { return (cur === "台幣" ? "NT$" : "¥") + (Math.round(v * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+    function settle(cur) {
+      var paid = {}, owe = {}, mineOnly = {}, all = items.filter(function (x) { return x.cur === cur; });
+      if (!all.length) return null;
+      all.forEach(function (it) { if (isSelf(it)) mineOnly[it.payer] = (mineOnly[it.payer] || 0) + it.amount; });
+      var list = all.filter(function (it) { return !isSelf(it); });
+      list.forEach(function (it) {
+        paid[it.payer] = (paid[it.payer] || 0) + it.amount;
+        var s = shares(it);
+        for (var n in s) owe[n] = (owe[n] || 0) + s[n];
+      });
+      var names = fams.filter(function (n) { return paid[n] || owe[n]; }), bal = {};
+      names.forEach(function (n) { bal[n] = (paid[n] || 0) - (owe[n] || 0); });
+      /* 配對：欠最多的先還給收最多的 */
+      var cr = names.filter(function (n) { return bal[n] > 0.005; }).map(function (n) { return [n, bal[n]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var db = names.filter(function (n) { return bal[n] < -0.005; }).map(function (n) { return [n, -bal[n]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var moves = [], i = 0, j = 0;
+      while (i < db.length && j < cr.length) {
+        var x = Math.min(db[i][1], cr[j][1]);
+        if (x >= 0.005) moves.push([db[i][0], cr[j][0], x]);
+        db[i][1] -= x; cr[j][1] -= x;
+        if (db[i][1] < 0.005) i++;
+        if (cr[j][1] < 0.005) j++;
+      }
+      return { names: names, paid: paid, owe: owe, bal: bal, moves: moves, self: mineOnly, total: list.reduce(function (s, x) { return s + x.amount; }, 0) };
+    }
+    function draw() {
+      if (!loaded) return;
+      var html = '<div class="lg-top"><button type="button" class="lg-add">' + L.add + "</button></div>";
+      ["日圓", "台幣"].forEach(function (cur) {
+        var r = settle(cur);
+        if (!r) return;
+        if (!r.names.length) { html += sec(L.settleTitle + "（" + cur + "）") + '<p class="fine">' + L.even + '</p><p class="fine lg-selfsum">' + L.selfSum + "：" + fams.filter(function (n) { return r.self[n]; }).map(function (n) { return n + " " + money(r.self[n], cur); }).join("、") + "</p>"; return; }
+        html += sec(L.settleTitle + "（" + cur + "）", money(r.total, cur)) +
+          '<div class="ledger lg-sum"><div class="row row-head"><span class="cell-w">' + L.fam + '</span><span class="cell-w">' + L.paid + '</span><span class="cell-w">' + L.owe + '</span><span class="cell-w">' + L.net + "</span></div>" +
+          each(r.names, function (n) {
+            var b = r.bal[n];
+            return '<div class="row' + (n === me ? " is-mine" : "") + '"><span class="cell">' + n + '</span><span class="num">' + money(r.paid[n] || 0, cur) + '</span><span class="num">' + money(r.owe[n] || 0, cur) +
+              '</span><span class="num ' + (b > 0.005 ? "lg-pos" : b < -0.005 ? "lg-neg" : "") + '">' + (b > 0.005 ? "+" : b < -0.005 ? "−" : "") + money(Math.abs(b), cur) + "</span></div>";
+          }) + "</div>" +
+          '<div class="lg-moves">' + (r.moves.length ? each(r.moves, function (m) {
+            return '<p class="lg-move' + (m[0] === me || m[1] === me ? " is-mine" : "") + '"><b>' + m[0] + "</b> " + L.give + " <b>" + m[1] + "</b>　" + money(m[2], cur) + "</p>";
+          }) : '<p class="fine">' + L.even + "</p>") + "</div>" +
+          (Object.keys(r.self).length ? '<p class="fine lg-selfsum">' + L.selfSum + "：" + fams.filter(function (n) { return r.self[n]; }).map(function (n) { return n + " " + money(r.self[n], cur); }).join("、") + "</p>" : "");
+      });
+      html += sec(L.listTitle, items.length ? items.length + " 筆" : "") + (items.length ? '<div class="lg-list">' + each(items, function (it, i) {
+        var s = shares(it);
+        return '<button type="button" class="lg-row" data-i="' + i + '"><span class="lg-d">' + (it.date ? it.date.slice(5).replace("-", "/") : "") + '</span><span class="lg-t">' + it.title +
+          '<span class="lg-c">' + it.cat + "</span>" + (isSelf(it) ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + ((it.lines || []).length ? '<span class="lg-c">' + L.linesTag + " " + it.lines.length + "</span>" : "") + (it.receipt ? '<span class="lg-r" role="button" aria-label="' + attr(L.hasPhoto) + '" data-zoom="' + attr(it.receipt) + '">🧾</span>' : "") + "</span><span class=\"lg-a\">" + money(it.amount, it.cur) + '</span><span class="lg-w">' + it.payer + " " + L.paidBy + " · " + L.methods[it.method] + "：" +
+          it.among.map(function (n) { return n + " " + money(s[n], it.cur); }).join("、") + "</span></button>";
+      }) + "</div>" : '<p class="fine">' + L.empty + "</p>");
+      box.innerHTML = html;
+    }
+    function load() {
+      fetch("api/ledger", { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+        .then(function (j) { items = j.items || []; loaded = true; draw(); })
+        .catch(function (x) { console.warn("ledger_load_failed", x.message); box.innerHTML = '<p class="fine">' + L.loadFail + "</p>"; });
+    }
+    function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
+
+    /* 記一筆／修改：o.item 是要改的那筆；o.shopItem 是從待購清單按「已買」叫出來的那樣商品 */
+    function open(o) {
+      o = o || {};
+      var it = o.item, sh = o.shopItem;
+      var v = it ? JSON.parse(JSON.stringify(it)) : {
+        title: sh ? plain(sh.name) : "", amount: sh && sh.price ? sh.price : "", cur: "日圓", date: today(), cat: sh ? "購物" : "其他",
+        payer: me, method: sh ? "自訂" : "分人頭", among: sh ? [me] : fams.slice(), ratio: sh ? (function () { var r = {}; r[me] = 1; return r; })() : {}, note: "", shop: sh ? sh.id : ""
+      };
+      if (it) { v.title = plain(it.title); v.note = plain(it.note); }
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.className = "teampick lg-dlg";
+        document.body.appendChild(dlg);
+        dlg.addEventListener("input", preview);
+        dlg.addEventListener("change", function (e) {
+          if (e.target.name === "photo") { photoPicked(e.target); return; }
+          if (e.target.name === "method") ratioShow();
+          preview();
+        });
+        dlg.addEventListener("click", function (e) {
+          var f = dlg.querySelector("form");
+          if (e.target.closest(".sp-unpick")) { if (!window.confirm(L.delPhotoAsk)) return; var inp = dlg.querySelector("input[name=photo]"); inp.value = ""; photoPicked(inp); return; }
+          if (e.target.closest(".lg-addline")) { f.querySelector(".lg-lrows").insertAdjacentHTML("beforeend", lineRow({ who: f.elements.namedItem("payer").value })); preview(); return; }
+          var rm = e.target.closest(".lg-rmline");
+          if (rm) { if (!window.confirm(L.delLineAsk)) return; rm.closest(".lg-line").remove(); preview(); return; }
+          /* 快捷：全部，或某一組（春、鄉、祈）的那幾家 */
+          var q = e.target.closest(".lg-quick [data-g]");
+          if (q) {
+            var g = q.getAttribute("data-g");
+            [].forEach.call(f.querySelectorAll("input[name=among]"), function (c) { var fm = famOf(c.value); c.checked = g === "all" || (fm && fm.group === g); });
+            preview(); return;
+          }
+          /* 自己家的：只勾付錢那一家，明細也全部改成那一家 */
+          if (e.target.closest(".lg-selfbtn")) {
+            var payer = f.elements.namedItem("payer").value;
+            [].forEach.call(f.querySelectorAll("input[name=among]"), function (c) { c.checked = c.value === payer; });
+            [].forEach.call(f.querySelectorAll(".lg-line .lw"), function (s) { s.value = payer; });
+            preview();
+          }
+        });
+      }
+      var wantFams = sh ? fams.filter(function (n) { return n === me || sh.want.indexOf(n) >= 0; }) : fams;
+      dlg.innerHTML = '<form class="tp-in sp-form lg-form"><h2>' + (it ? L.editTitle : sh ? L.fromShop + v.title : L.newTitle) + "</h2>" +
+        (sh ? '<p class="fine">' + L.shopHint + "</p>" : "") +
+        '<div class="sp-photo"><span class="sp-plab">' + F.photo + '</span><span class="sp-ptip">' + L.photoTip + '</span><div class="sp-prow"><label class="sp-pick"><input name="photo" type="file" accept="image/*">' +
+          '<span class="sp-pbtn">' + L.photoPick + '</span></label><img class="sp-prev" alt="" data-zoom=""' + (v.receipt ? ' src="' + attr(v.receipt) + '"' : " hidden") + '><button type="button" class="sp-unpick" hidden>' + L.photoDrop + '</button></div><p class="fine sp-ai" hidden></p></div>' +
+        "<label>" + F.title + '<input name="title" maxlength="80" required value="' + attr(v.title) + '"></label>' +
+        '<div class="lg-amt"><label>' + F.amount + '<input name="amount" type="number" inputmode="decimal" min="0" step="any" required value="' + attr(v.amount) + '"></label>' +
+        "<label>" + F.cur + '<select name="cur">' + each(["日圓", "台幣"], function (c) { return "<option" + (c === v.cur ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label></div>" +
+        '<div class="lg-amt"><label>' + F.date + '<input name="date" type="date" value="' + attr(v.date || "") + '"></label>' +
+        "<label>" + F.cat + '<select name="cat">' + each(L.cats, function (c) { return "<option" + (c === v.cat ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label></div>" +
+        "<label>" + F.payer + '<select name="payer">' + each(fams, function (n) { return '<option value="' + attr(n) + '"' + (n === v.payer ? " selected" : "") + ">" + n + "</option>"; }) + "</select></label>" +
+        "<label>" + F.method + '<select name="method">' + each(Object.keys(L.methods), function (m) { return '<option value="' + m + '"' + (m === v.method ? " selected" : "") + ">" + L.methods[m] + "</option>"; }) + "</select></label>" +
+        '<fieldset class="lg-among"><legend>' + (sh ? L.forWho : F.among) + "</legend>" +
+        (sh ? "" : '<div class="lg-quick"><button type="button" class="lg-selfbtn">' + L.selfBtn + '</button><button type="button" data-g="all">' + L.allFams + "</button>" + each(T.groups, function (g) {
+          return '<button type="button" data-g="' + g.id + '"><span class="kanji g-' + g.id + '">' + g.tag + "</span>" + g.name + "</button>";
+        }) + "</div>") + each(wantFams, function (n) {
+          return '<label class="lg-fam"><input type="checkbox" name="among" value="' + attr(n) + '"' + (v.among.indexOf(n) >= 0 ? " checked" : "") + "><span>" + n + "</span>" +
+            '<input class="lg-ratio" name="r:' + attr(n) + '" type="number" inputmode="decimal" min="0" step="any" value="' + attr(v.ratio[n] || 1) + '" aria-label="' + attr(n) + " " + F.ratio + '">' +
+            '<span class="lg-share" data-n="' + attr(n) + '"></span></label>';
+        }) + "</fieldset>" +
+        '<fieldset class="lg-lines"><legend>' + L.linesTitle + '</legend><p class="fine">' + L.linesTip + '</p><div class="lg-lrows">' + each(v.lines || [], lineRow) + "</div>" +
+        '<button type="button" class="lg-addline">' + L.addLine + '</button><p class="fine lg-lsum"></p></fieldset>' +
+        "<label>" + F.note + '<input name="note" maxlength="200" value="' + attr(v.note || "") + '"></label>' +
+        '<p class="sp-msg lg-err" hidden></p><div class="dbg-b lg-b"><button type="submit">' + L.save + "</button>" +
+        (it ? '<button type="button" class="lg-del">' + L.del + "</button>" : "") + '<button type="button" class="lg-x">' + (sh ? L.skip : L.cancel) + "</button></div></form>";
+      var f = dlg.querySelector("form");
+      f.addEventListener("submit", function (e) { e.preventDefault(); save(f, it, v); });
+      dlg.querySelector(".lg-x").addEventListener("click", function () { dlg.close(); });
+      if (it) dlg.querySelector(".lg-del").addEventListener("click", function () { del(it); });
+      ratioShow(); preview();
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    }
+    function read(f) {
+      var el = function (n) { return f.elements.namedItem(n); }, among = [], ratio = {};
+      [].forEach.call(f.querySelectorAll("input[name=among]"), function (c) {
+        if (!c.checked) return;
+        among.push(c.value);
+        ratio[c.value] = +f.querySelector('input[name="r:' + c.value + '"]').value || 0;
+      });
+      var lines = [].map.call(f.querySelectorAll(".lg-line"), function (r) {
+        return { name: r.querySelector(".ln").value.trim(), amount: +r.querySelector(".la").value || 0, who: r.querySelector(".lw").value };
+      }).filter(function (l) { return l.amount > 0; });
+      var amount = +el("amount").value;
+      if (!(amount > 0) && lines.length) amount = lines.reduce(function (s, l) { return s + l.amount; }, 0);
+      return { title: el("title").value.trim(), amount: amount, cur: el("cur").value, date: el("date").value, cat: el("cat").value,
+        payer: el("payer").value, method: el("method").value, among: among, ratio: ratio, note: el("note").value, lines: lines };
+    }
+    /* 明細的一行：品名、金額、誰的（某一家或大家分） */
+    function lineRow(l) {
+      l = l || {};
+      return '<div class="lg-line"><input class="ln" maxlength="60" placeholder="' + attr(L.lineName) + '" value="' + attr(plain(l.name || "")) + '">' +
+        '<input class="la" type="number" inputmode="decimal" min="0" step="any" placeholder="' + attr(F.amount) + '" value="' + attr(l.amount || "") + '">' +
+        '<select class="lw"><option value="' + SHARED + '"' + (l.who === SHARED ? " selected" : "") + ">" + SHARED + "</option>" +
+        each(fams, function (n) { return '<option value="' + attr(n) + '"' + (l.who === n ? " selected" : "") + ">" + n + "</option>"; }) + "</select>" +
+        '<button type="button" class="lg-rmline" aria-label="' + attr(L.rmLine) + '">✕</button></div>';
+    }
+    /* 選了照片：顯示縮圖；送去 /api/identify（kind: receipt）讀收據的店名、總金額、日期，只填還空著的欄位 */
+    function photoPicked(inp) {
+      var f = inp.form, w = inp.closest(".sp-photo"), file = inp.files && inp.files[0], img = w.querySelector(".sp-prev"), st = w.querySelector(".sp-ai");
+      if (img.src && img.src.indexOf("blob:") === 0) URL.revokeObjectURL(img.src);
+      if (file) { img.src = URL.createObjectURL(file); img.hidden = false; }
+      w.querySelector(".sp-unpick").hidden = !file;
+      w.querySelector(".sp-pbtn").textContent = file ? L.photoAgain : L.photoPick;
+      st.hidden = !file; st.textContent = file ? L.aiBusy : "";
+      if (!file) return;
+      var el = function (n) { return f.elements.namedItem(n); };
+      shrinkPhoto(file, 1600).then(function (photo) {
+        var pass = "";
+        try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+        return fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "receipt", pass: pass, family: me, photo: photo, cats: L.cats }) });
+      }).then(function (r) {
+        if (r.status === 503) { st.hidden = true; return null; }
+        if (!r.ok) throw new Error("status " + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j) return;
+        var got = 0;
+        if (j.title && !el("title").value.trim()) { el("title").value = j.title; got++; }
+        if (j.amount > 0 && !(+el("amount").value > 0)) { el("amount").value = j.amount; got++; }
+        if (j.cur) { el("cur").value = j.cur; }
+        if (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) { el("date").value = j.date; got++; }
+        if (j.cat) { el("cat").value = j.cat; }
+        /* 讀到每一行就放進明細（還沒填明細時才放），先都算付錢那一家，再自己改誰的 */
+        var rows = f.querySelector(".lg-lrows");
+        if (j.items && j.items.length && !rows.children.length) {
+          rows.innerHTML = each(j.items, function (x) { return lineRow({ name: x.name, amount: x.price, who: el("payer").value }); });
+          got++;
+        }
+        st.textContent = got ? L.aiDone : L.aiNone;
+        preview();
+      }).catch(function (x) { console.warn("receipt_read_failed", x.message); st.textContent = L.aiNone; });
+    }
+    function ratioShow() { var f = dlg.querySelector("form"); f.classList.toggle("is-ratio", f.elements.namedItem("method").value === "自訂"); }
+    function preview() {
+      var f = dlg.querySelector("form"), v = read(f), s = v.amount > 0 ? shares(v) : {};
+      [].forEach.call(f.querySelectorAll(".lg-share"), function (el) { var n = el.getAttribute("data-n"); el.textContent = n in s ? money(s[n], v.cur) : ""; });
+      /* 明細合計和發票金額不一樣時說一聲；明細裡有、但上面沒勾的家庭也列出來 */
+      var ls = f.querySelector(".lg-lsum"), sum = v.lines.reduce(function (t, l) { return t + l.amount; }, 0);
+      var extra = Object.keys(s).filter(function (n) { return !f.querySelector('.lg-share[data-n="' + n + '"]') && s[n] > 0; });
+      ls.textContent = !v.lines.length ? "" : L.linesSum + " " + money(sum, v.cur) + (Math.abs(sum - v.amount) >= 1 ? "，" + L.linesDiff.replace("{a}", money(v.amount, v.cur)) : "") +
+        (extra.length ? "　" + extra.map(function (n) { return n + " " + money(s[n], v.cur); }).join("、") : "");
+    }
+    function post(body) {
+      var pass = "";
+      try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+      body.pass = pass; body.family = me;
+      return fetch("api/ledger", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "status " + r.status); return j; }); });
+    }
+    function fail(x) { console.error("ledger_save_failed", x.message); var e = dlg.querySelector(".lg-err"); e.textContent = L.errors[x.message] || L.fail; e.hidden = false; }
+    function save(f, it, v0) {
+      var v = read(f), file = f.elements.namedItem("photo").files[0];
+      v.shop = v0.shop || "";
+      f.querySelector("button[type=submit]").disabled = true;
+      shrinkPhoto(file, 1600).then(function (photo) {
+        if (photo) v.photo = photo;
+        return post(it ? { action: "edit", id: it.id, item: v } : { action: "add", item: v });
+      }).then(function (j) {
+        if (it) items = items.map(function (x) { return x.id === it.id ? j.item : x; }); else items.unshift(j.item);
+        /* 代購：幫別家也把這一樣勾成已買 */
+        if (v.shop && T.shopGot) v.among.forEach(function (n) { if (n !== me) T.shopGot(v.shop, n); });
+        dlg.close(); draw();
+      }).catch(function (x) { f.querySelector("button[type=submit]").disabled = false; fail(x); });
+    }
+    function del(it) {
+      if (!window.confirm(L.delAsk)) return;
+      post({ action: "delete", id: it.id }).then(function () { items = items.filter(function (x) { return x.id !== it.id; }); dlg.close(); draw(); }).catch(fail);
+    }
+    box.addEventListener("click", function (e) {
+      if (e.target.closest(".lg-add")) { open({}); return; }
+      if (e.target.closest("[data-zoom]")) return;
+      var r = e.target.closest(".lg-row");
+      if (r) open({ item: items[+r.getAttribute("data-i")] });
+    });
+    T.ledgerOpen = open;
+    load();
   })();
 
   /* ---------- 回程退稅清單打勾：購物頁和今天卡都有（今天卡換日期會重畫，所以用整頁的點擊事件） ---------- */
@@ -2179,9 +2565,25 @@
       '<a class="bc-map" target="_blank" rel="noopener noreferrer" hidden>在 Google 地圖打開 ↗</a><span class="bc-x">點一下關閉</span></div>';
     document.body.appendChild(dlg);
     var q = function (c) { return dlg.querySelector(c); };
+    function open() { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     document.addEventListener("click", function (e) {
+      /* 小圖（商品照片、收據）點一下放大：data-zoom 放大圖的網址，空的就用那張圖自己的 */
+      var z = e.target.closest("[data-zoom]");
+      if (z) {
+        var src = z.getAttribute("data-zoom") || z.getAttribute("src"), list = [];
+        if (!src) return;
+        e.preventDefault();
+        try { list = JSON.parse(z.getAttribute("data-zoom-list") || "[]"); } catch (x) { list = []; }
+        q(".bc-pre").textContent = ""; q(".bc-sub").textContent = ""; q(".bc-map").hidden = true;
+        q(".bc-ja").innerHTML = list.length > 1 ? '<span class="bc-list">' + list.map(function (u) { return '<img src="' + attr(u) + '" alt="" referrerpolicy="no-referrer" data-bc="' + attr(u) + '">'; }).join("") + "</span>" : "";
+        q(".bc-img").hidden = false; q(".bc-img").src = src;
+        dlg.classList.add("is-zoom");
+        open();
+        return;
+      }
       var b = e.target.closest("[data-big]");
       if (!b) return;
+      dlg.classList.remove("is-zoom");
       q(".bc-pre").textContent = b.getAttribute("data-big-pre") || "";
       /* 門牌號碼這種英數連在一起的不拆行 */
       q(".bc-ja").innerHTML = attr(b.getAttribute("data-big")).replace(/[0-9A-Za-z][0-9A-Za-z\-]*/g, '<span class="nw">$&</span>');
@@ -2192,8 +2594,13 @@
       q(".bc-img").hidden = !im;
       if (im) q(".bc-img").src = im; else q(".bc-img").removeAttribute("src");
       if (m) q(".bc-map").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m);
-      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      open();
     });
-    dlg.addEventListener("click", function () { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); });
+    dlg.addEventListener("click", function (e) {
+      /* 好幾張圖時，點下面的小圖換大圖，不關閉 */
+      var t = e.target.closest("[data-bc]");
+      if (t) { q(".bc-img").src = t.getAttribute("data-bc"); return; }
+      if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
+    });
   })();
 })(window.TRIP);

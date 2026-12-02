@@ -3,6 +3,8 @@
  *
  *   POST /api/identify  { pass, family, photo: { type, data: base64 }, cats: [...] }
  *   → { name, ja, cat }（猜不出來的欄位是空字串）
+ *   POST /api/identify  { kind: "receipt", pass, family, photo, cats: [...] }   讀收據、發票（分帳記一筆用）
+ *   → { title, amount, cur, date, cat }
  *
  * 要在 Cloudflare Pages 專案加 Workers AI 綁定，變數名稱 AI（Settings → Bindings → Add → Workers AI），加完重新部署；
  * 沒有綁定時回 503，網頁就不顯示辨識結果。
@@ -19,16 +21,22 @@ function prompt(cats) {
     '{"name":"台灣常用的繁體中文商品名稱，短一點","ja":"包裝上印的日文商品名稱（照抄，看不清楚就空字串）","cat":"分類"}。' +
     "分類從這些選一個最接近的：" + cats.join("、") + "。看不出是什麼商品就全部填空字串。";
 }
+function receiptPrompt(cats) {
+  return "這是一張收據或發票的照片（多半在日本，也可能在台灣）。請只回答一段 JSON，不要其他文字：" +
+    '{"title":"店名，用台灣常用的繁體中文或照抄店名","amount":總金額的數字（含稅的合計，沒有逗號）,"cur":"日圓或台幣","date":"YYYY-MM-DD","cat":"分類",' +
+    '"items":[{"name":"每一行商品的名稱，看得懂就翻成繁體中文，看不懂照抄","price":那一行的金額數字}]}。items 照收據上的順序，最多 30 行，不要放小計、合計、稅、找零。' +
+    "分類從這些選一個：" + cats.join("、") + "。看不清楚的欄位填空字串，金額看不清楚填 0。不是收據就全部填空字串、金額 0。";
+}
 function reply(r) { return r && typeof r.response === "string" ? r.response : JSON.stringify((r && r.response) || ""); }
 
 async function ask(env, p, b64, bytes) {
   try {
     return reply(await env.AI.run(SCOUT, {
       messages: [{ role: "user", content: [{ type: "text", text: p }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + b64 } }] }],
-      max_tokens: 300
+      max_tokens: 900
     }));
   } catch (e) { console.warn("identify_scout_failed", e.message); }
-  const run = () => env.AI.run(VISION, { prompt: p, image: [...bytes], max_tokens: 300 });
+  const run = () => env.AI.run(VISION, { prompt: p, image: [...bytes], max_tokens: 900 });
   try { return reply(await run()); } catch (e) {
     if (!/agree/i.test(e.message)) throw e;
     await env.AI.run(VISION, { prompt: "agree" });
@@ -46,9 +54,18 @@ export async function onRequestPost({ request, env }) {
   if (bytes.length > 5 * 1024 * 1024) return json({ error: "photo-too-big" }, 400);
   const cats = (Array.isArray(b.cats) ? b.cats : []).map((c) => text(c, 20)).filter(Boolean).slice(0, 30);
   try {
-    const out = await ask(env, prompt(cats.length ? cats : ["其他"]), String(ph.data), bytes);
+    const receipt = b.kind === "receipt";
+    const out = await ask(env, (receipt ? receiptPrompt : prompt)(cats.length ? cats : ["其他"]), String(ph.data), bytes);
     const m = out.match(/\{[\s\S]*\}/);
     const j = m ? JSON.parse(m[0]) : {};
+    if (receipt) {
+      const amount = Number(String(j.amount || "").replace(/[^\d.]/g, ""));
+      const cat = text(j.cat, 20), date = String(j.date || "");
+      const items = (Array.isArray(j.items) ? j.items : []).slice(0, 30).map((x) => ({ name: text(x && x.name, 60), price: Number(String(x && x.price || "").replace(/[^\d.]/g, "")) }))
+        .filter((x) => x.name && x.price > 0);
+      return json({ title: text(j.title, 60), amount: amount > 0 ? amount : 0, cur: j.cur === "台幣" ? "台幣" : j.cur === "日圓" ? "日圓" : "",
+        date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", cat: cats.indexOf(cat) >= 0 ? cat : "", items });
+    }
     const cat = text(j.cat, 20);
     return json({ name: text(j.name, 60), ja: text(j.ja, 80), cat: cats.indexOf(cat) >= 0 ? cat : "" });
   } catch (e) {
