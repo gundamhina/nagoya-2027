@@ -549,7 +549,7 @@
       var cell = function (ic, t, n) { return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn">' + n + "</span>"; };
       return '<div class="qrow"><button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
         '<button type="button" class="qb" data-q="shopnear">' + cell("🛒", N.btn, Q.near) + "</button>" +
-        '<label class="qb">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + '<input type="file" name="scanpick" accept="image/*" hidden></label>' +
+        '<button type="button" class="qb scan-go">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + "</button>" +
         (T.coupons.fx ? '<a class="qb" href="#coupon">' + cell("🧮", T.fab.calc, Q.calc) + "</a>" : "") + "</div>";
     },
     install: function () {
@@ -1737,7 +1737,7 @@
     box.innerHTML = '<div class="fab-menu" id="fab-menu" hidden>' +
       '<button type="button" class="fab-i" id="shoparound">📍 ' + A.btn + "</button>" +
       '<button type="button" class="fab-i" id="shopnear">🛒 ' + N.btn + "</button>" +
-      '<label class="fab-i">📷 ' + Lg.scanBtn + "<small>" + Lg.scanSub + '</small><input type="file" name="scanpick" accept="image/*" hidden></label>' +
+      '<button type="button" class="fab-i scan-go">📷 ' + Lg.scanBtn + "<small>" + Lg.scanSub + "</small></button>" +
       (T.coupons.fx ? '<a class="fab-i" href="#coupon">🧮 ' + Fb.calc + "</a>" : "") + "</div>" +
       '<button type="button" class="fab-b" aria-expanded="false" aria-controls="fab-menu" aria-label="' + attr(Fb.label) + '"><span aria-hidden="true">＋</span></button>';
     document.body.appendChild(box);
@@ -1749,6 +1749,23 @@
     menu.addEventListener("change", function () { set(false); });
     document.addEventListener("click", function (e) { if (!box.contains(e.target)) set(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+    /* 掃描：先問要拍照還是從相簿選（兩個都是 name="scanpick"，選好之後記帳那邊接手辨識） */
+    var pick = null;
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".scan-go")) return;
+      if (!pick) {
+        pick = document.createElement("dialog");
+        pick.className = "teampick";
+        pick.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + Fb.scanTitle + '</h2><div class="sn-list tp-list">' +
+          '<label class="tp-b sn-b"><span class="nm">' + Fb.camera + '</span><input type="file" name="scanpick" accept="image/*" capture="environment" hidden></label>' +
+          '<label class="tp-b sn-b"><span class="nm">' + Fb.album + '</span><input type="file" name="scanpick" accept="image/*" hidden></label></div>' +
+          '<button type="button" class="tp-all sn-x">' + Fb.cancel + "</button></div></div>";
+        document.body.appendChild(pick);
+        pick.addEventListener("click", function (ev) { if (ev.target.closest(".sn-x") || ev.target === pick) pick.close(); });
+        pick.addEventListener("change", function () { pick.close(); });
+      }
+      if (pick.showModal) pick.showModal(); else pick.setAttribute("open", "");
+    });
     /* 首頁那排小按鈕的「附近」「店裡」：按浮動按鈕裡同一顆 */
     document.addEventListener("click", function (e) { var q = e.target.closest(".qb[data-q]"); if (q) document.getElementById(q.getAttribute("data-q")).click(); });
   })();

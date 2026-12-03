@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.49",
+  ver: "v3.50",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -151,7 +151,7 @@ window.TRIP = {
   people: { families: [] },
 
   /* 右下角浮動按鈕 */
-  fab: { label: "快捷：附近有什麼、我在店裡、掃描、計算機", calc: "計算機", desc: { near: "這家店要買的", calc: "換台幣、退稅" } },
+  fab: { label: "快捷：附近有什麼、我在店裡、掃描、計算機", calc: "計算機", scanTitle: "掃描收據或退稅單", camera: "📷 拍照", album: "🖼 從相簿選", cancel: "取消", desc: { near: "這家店要買的", calc: "換台幣、退稅" } },
 
   transport: { places: { list: [],
     /* 首頁「附近有什麼」：地點表裡有座標的地點照距離排 */
