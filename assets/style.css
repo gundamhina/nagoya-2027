@@ -162,8 +162,22 @@ h1{margin:0;font-family:var(--mincho);font-size:clamp(42px,8vw,92px);font-weight
 .cell-s{font-size:12.5px;color:var(--muted);}
 .cell-w{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--muted);}
 .cell-b{font-size:13px;line-height:1.9;overflow-wrap:anywhere;}
+/* 今天卡：今晚住處的門鎖密碼，數字放大 */
+.tc-pin{display:flex;align-items:baseline;gap:14px;width:100%;margin-top:10px;padding:10px 16px;font:inherit;text-align:left;color:var(--ink);background:var(--mustard-2);border:2px solid var(--edge);border-radius:16px;}
+button.tc-pin{cursor:pointer;}
+.tc-pin .k{flex:none;font-size:12px;letter-spacing:.12em;color:var(--muted);}
+.tc-pin b{font-size:40px;line-height:1.1;letter-spacing:.2em;font-variant-numeric:tabular-nums;}
+.tc-pin .n{font-size:13.5px;line-height:1.7;}
+/* 住宿頁的「標籤／內容」兩欄表格 */
+.stay-kv{margin-top:0;}
+.row-kv{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:4px 14px;align-items:baseline;padding:11px 0;}
+.row-kv .cell-w{font-size:12px;letter-spacing:.08em;}
+.row-kv .cell-b{font-size:13.5px;line-height:1.85;color:var(--body);}
+.row-kv:last-child{border-bottom:0;}
 .cell-t{font-size:13.5px;line-height:2.05;color:var(--body);text-wrap:pretty;}
 .warnc{color:var(--mark);}
+/* 還沒定、缺的資訊（render.js 自動標） */
+.miss{color:var(--mark);font-weight:600;}
 
 /* 文字區塊 */
 .prose{display:flex;flex-direction:column;gap:clamp(24px,3vw,34px);max-width:46em;
@@ -1210,6 +1224,10 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-city button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:4px 14px;cursor:pointer;-webkit-user-select:none;user-select:none;}
 .pl-city button[aria-selected="true"]{background:var(--mustard);color:var(--pastel-ink);}
 .pl-city button.is-off{opacity:.45;}
+/* 住宿頁：金澤／名古屋切換，兩顆一樣寬，日期小字在名字下面 */
+.stay-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:clamp(24px,3vw,36px);}
+.stay-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 12px;font-size:17px;font-weight:600;border-radius:16px;}
+.stay-tabs small{font-size:12px;font-weight:400;letter-spacing:.02em;}
 /* 類型篩選：比城市頁籤小一號 */
 .pl-type{margin-top:8px;}
 .pl-type:empty{display:none;}

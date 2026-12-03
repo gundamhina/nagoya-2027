@@ -13,6 +13,18 @@
   }
   /* 給司機看的地址：只有標了 stay 的完整地址才有 */
   function taxi(key) { return T.emergency.addresses.filter(function (a) { return a.stay === key; })[0]; }
+  /* 住宿頁那間的「<b>門鎖</b>　…」那一行（kanazawa 在 blocks 的 html 裡、nagoya 在 paragraphs），沒有就是 null */
+  function doorLine(key) {
+    var s = T.stay && T.stay[key], lines = [];
+    if (!s) return null;
+    (s.blocks || []).forEach(function (b) { lines = lines.concat(b.html.match(/<p>[\s\S]*?<\/p>/g) || []); });
+    lines = lines.concat(s.paragraphs || []);
+    for (var i = 0; i < lines.length; i++) {
+      var m = /^(?:<p>)?<b>門鎖<\/b>[\s\u3000]*([\s\S]*?)(?:<\/p>)?$/.exec(lines[i].trim());
+      if (m) return m[1];
+    }
+    return null;
+  }
   /* 地點地圖清單的一列（第 i 個地點） */
   function placeRow(p, i) {
     return '<div class="pl-row" data-i="' + i + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
@@ -418,6 +430,8 @@
       (b.length ? '<details class="fold"><summary>' + T.itinerary.team.others + "（" + b.length + "）</summary>" + open + each(b, row) + close + "</details>" : "");
   }
   /* 一整段（例如金澤住宿）：不是自己這組會到的地方就整段收起來 */
+  /* 住宿頁現在看哪一間（kanazawa／nagoya），null 是還沒點過，照日期和組別決定 */
+  var stayPick = null;
   function foldSec(place, label, html) {
     return myPlace(place) ? html : '<details class="fold"><summary>' + label + "（" + T.itinerary.team.others + "）</summary>" + html + "</details>";
   }
@@ -493,6 +507,13 @@
     var stayKey = /金澤/.test(d.night) ? "kanazawa" : /名古屋/.test(d.night) ? "nagoya" : null, a = stayKey && taxi(stayKey);
     var night = d.night ? '<div class="tc-night"><span class="k">' + (rel ? c.nightOf : c.night) + '</span><span class="v">' + d.night + "</span>" +
       (a ? '<button type="button" class="tc-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">" + c.taxi + " ⤢</button>" : "") + "</div>" : "";
+    /* 當晚住處的門鎖密碼：數字放大，點了全螢幕；還沒拿到就用紅字寫那一行說明 */
+    var door = stayKey && doorLine(stayKey);
+    if (door) {
+      var dt = door.replace(/<[^>]+>/g, ""), pin = /\d{3,8}/.exec(dt);
+      night += pin ? '<button type="button" class="tc-pin"' + big(pin[0], "門鎖密碼", d.night) + '><span class="k">門鎖密碼 ⤢</span><b>' + pin[0] + "</b></button>"
+        : '<div class="tc-pin"><span class="k">門鎖密碼</span><span class="n miss">' + door + "</span></div>";
+    }
     var links = '<div class="tc-links">' + (d.map ? '<a class="tc-btn" href="#itinerary" data-jump="v2-map-' + d.map + '">' + (rel ? c.mapOf : c.map) + "</a>" : "") +
       '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#map">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
     /* 這一組的最後一天（todayCard 裡的 span 是算時段的函式，不是外面那個 span，所以用 mineDay 判斷） */
@@ -627,6 +648,14 @@
     stay: function () {
       var s = T.stay, k = s.kanazawa, n = s.nagoya, v = s.vjw;
       var ext = ' target="_blank" rel="noopener noreferrer"';
+      /* 上面兩顆切換鈕，一次只顯示一間。預設：旅途中看今晚住哪；不去金澤的那一組看名古屋；其他看金澤 */
+      var today = T.today && T.itinerary.days.filter(function (d) { return d.date === T.today.date; })[0];
+      var cur = stayPick || ((today && /名古屋/.test(today.night || "")) || !myPlace(k.place) ? "nagoya" : "kanazawa");
+      var tabs = '<div class="pl-city stay-tabs" role="tablist" aria-label="選住宿">' + each([["kanazawa", k], ["nagoya", n]], function (x) {
+        return '<button type="button" role="tab" data-stay="' + x[0] + '" aria-selected="' + (x[0] === cur) + '"' + (myPlace(x[1].place) ? "" : ' class="is-off"') + ">" +
+          x[1].place + "<small>" + dash(x[1].period) + "</small></button>";
+      }) + "</div>";
+      function pane(key) { return '<div class="stay-pane" data-stay-pane="' + key + '"' + (key === cur ? "" : " hidden") + ">"; }
       function taxiBtn(key) {
         var a = taxi(key);
         return a ? '<button type="button" class="linkline big-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">給司機看的地址 ⤢</button>" : "";
@@ -646,6 +675,19 @@
         return '<div class="stay-photo">' + row(imgs.filter(function (x) { return !x.plan; }), "") + row(imgs.filter(function (x) { return x.plan; }), " is-plan") +
           (p.href ? '<a href="' + attr(p.href) + '"' + ext + ">" + (p.text || "看更多照片 ↗") + "</a>" : "") + "</div>";
       }
+      /* 「<b>標籤</b>　內容」一行一行的，排成兩欄表格（左邊標籤、右邊內容）；不是這種格式的照原樣當段落 */
+      function kv(lines) {
+        var html = "", rows = "";
+        function flush() { if (rows) html += '<div class="ledger thin stay-kv">' + rows + "</div>"; rows = ""; }
+        lines.forEach(function (x) {
+          var m = /^<b>([^<]{1,8})<\/b>[\s\u3000]*([\s\S]*)$/.exec(x.trim());
+          if (m) rows += '<div class="row row-kv"><span class="cell-w">' + m[1] + '</span><span class="cell-b">' + m[2] + "</span></div>";
+          else { flush(); html += "<p>" + x + "</p>"; }
+        });
+        flush();
+        return html;
+      }
+      function paras(h) { return (h.match(/<p>[\s\S]*?<\/p>/g) || [h]).map(function (p) { return p.replace(/^<p>|<\/p>$/g, ""); }); }
       /* 住處附近：手繪地圖＋清單（超市、錢湯、公園等），標題連到 Google 地圖 */
       function nearby(o) {
         if (!o.nearby) return "";
@@ -653,19 +695,18 @@
           return todoRow({ kind: c.kind, when: c.when, text: c.text, title: '<a href="' + attr(c.href) + '"' + ext + ">" + c.title + " ↗</a>" });
         }) + '</div><p class="fine">' + (o.nearbyNote || "") + "</p>";
       }
-      return '<div class="hub"><div class="l"><span class="t">' + s.notion.title + '</span><span class="n">' + s.notion.text + '</span></div><a class="cta" href="' +
-        attr(s.notion.href) + '"' + ext + ">" + s.notion.cta + "</a></div>" +
+      return tabs + pane("kanazawa") +
         foldSec(k.place, k.place + "住宿", sec(k.place, dash(k.period)) + '<div class="prose">' + stayPhoto(k.photo) +
-        (k.house ? '<a class="linkline" href="' + attr(k.house.href) + '"' + ext + ">" + k.house.text + "</a>" : "") + taxiBtn("kanazawa") + each(k.blocks, function (b) { return '<div class="blk"><h3>' + b.title + "</h3>" + b.html + "</div>"; }) + "</div>" +
+        (k.house ? '<a class="linkline" href="' + attr(k.house.href) + '"' + ext + ">" + k.house.text + "</a>" : "") + taxiBtn("kanazawa") + each(k.blocks, function (b) { return '<div class="blk"><h3>' + b.title + "</h3>" + kv(paras(b.html)) + "</div>"; }) + "</div>" +
         nearby(k) +
         '<div class="ledger thin" style="margin-top:clamp(28px,3.4vw,40px)">' +
         '<div class="row row-stay row-head"><span class="cell-w">家庭／旅伴</span><span class="cell-w">人數</span><span class="cell-w">入住日期</span></div>' +
         each(T.people.families, function (f) {
           return '<div class="row row-stay' + (myFam(f) ? " is-mine" : "") + offCls(!T.team || f.group === T.team) + '"><span class="cell">' + famName(f) + '</span><span class="num">' + f.n + '</span><span class="cell-s' +
             (f.pending ? " warnc" : "") + '">' + f.kanazawa + "</span></div>";
-        }) + "</div>") +
+        }) + "</div>") + "</div>" + pane("nagoya") +
         foldSec(n.place, n.place + "住宿", sec(n.place, dash(n.period)) + '<div class="prose">' + stayPhoto(n.photo) + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + taxiBtn("nagoya") + '<div class="blk">' +
-        each(n.paragraphs, function (x) { return "<p>" + x + "</p>"; }) + "</div></div>" +
+        kv(n.paragraphs) + "</div></div>" +
         nearby(n) +
         /* 備案住宿，標題連到房源頁 */
         (n.candidates ? sec(n.candidatesTitle || "備案") + '<div class="ledger">' + each(n.candidates, function (c) {
@@ -682,8 +723,11 @@
         '<div class="ledger thin" style="margin-top:0">' + each(v.fields, function (f) {
           return '<div class="row row-vjw"><span class="cell-w">' + f[0] + '</span><span class="cell-b">' + f[1] + "</span></div>";
         }) + '</div><p class="fine" style="margin-top:0">' + v.note + '</p><div class="links">' +
-        each(v.links, function (l) { return '<a href="' + attr(l.href) + '"' + ext + ">" + l.text + "</a>"; }) + "</div></div>") +
-        '<div class="note" style="margin-top:clamp(36px,4.6vw,58px)"><h3>' + s.checklist.title + "</h3>" + s.checklist.text + "</div>";
+        each(v.links, function (l) { return '<a href="' + attr(l.href) + '"' + ext + ">" + l.text + "</a>"; }) + "</div></div>") + "</div>" +
+        '<div class="note" style="margin-top:clamp(36px,4.6vw,58px)"><h3>' + s.checklist.title + "</h3>" + s.checklist.text + "</div>" +
+        /* 最下面：連到 Notion 房源原始資料 */
+        '<div class="hub" style="margin-top:clamp(28px,3.4vw,42px)"><div class="l"><span class="t">' + s.notion.title + '</span><span class="n">' + s.notion.text + '</span></div><a class="cta" href="' +
+        attr(s.notion.href) + '"' + ext + ">" + s.notion.cta + "</a></div>";
     },
 
     itinerary: function () {
@@ -907,6 +951,33 @@
     var html = views[el.getAttribute("data-v2")]();
     if (el.tagName === "DIV") el.outerHTML = html; else { el.innerHTML = html; el.removeAttribute("data-v2"); }
   });
+
+  /* ---------- 還沒定、缺的資訊標紅字：含「待確認、未定、待補…」的那一小句（前後到標點或括號為止）包成 .miss。
+     按鈕、連結、輸入框裡的字不動（出發前確認的清單本來就全是待辦） ---------- */
+  (function () {
+    var KEY = /待確認|待補|未定|待安排|待討論|待定|尚待|還沒定|還沒排|待詢價/;
+    var CLAUSE = /[^，。；！？\n（）()]*(?:待確認|待補|未定|待安排|待討論|待定|尚待|還沒定|還沒排|待詢價)[^，。；！？\n（）()]*/g;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      return KEY.test(n.nodeValue) && !n.parentNode.closest("script,style,title,button,a,input,textarea,select,.miss,.todo,[contenteditable]") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } });
+    var list = [];
+    while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(function (n) {
+      var s = n.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      CLAUSE.lastIndex = 0;
+      while ((m = CLAUSE.exec(s))) {
+        if (/標示|表示/.test(m[0])) continue;   /* 「灰色表示未定」這種說明文字不標 */
+        var a = m.index + (m[0].length - m[0].replace(/^\s+/, "").length), b = m.index + m[0].replace(/\s+$/, "").length;
+        if (a > last) frag.appendChild(document.createTextNode(s.slice(last, a)));
+        var sp = document.createElement("span");
+        sp.className = "miss"; sp.textContent = s.slice(a, b);
+        frag.appendChild(sp);
+        last = b;
+      }
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      n.parentNode.replaceChild(frag, n);
+    });
+  })();
 
   /* ---------- 分頁籤與目次前面的小圖示，依連結到的頁面對應 ---------- */
   var ICONS = {
@@ -1902,6 +1973,15 @@
       })
       .catch(function (x) { console.info("pass_check_unavailable", x.message); });
   })();
+
+  /* ---------- 住宿頁：點「金澤／名古屋」切換顯示哪一間（重畫頁面時記得剛剛選的） ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-stay]");
+    if (!b) return;
+    stayPick = b.getAttribute("data-stay");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-stay]"), function (x) { x.setAttribute("aria-selected", x.getAttribute("data-stay") === stayPick); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-stay-pane]"), function (p) { p.hidden = p.getAttribute("data-stay-pane") !== stayPick; });
+  });
 
   /* ---------- 行程頁：點日期切到那一天。換 class，彈一下的動態在 CSS ---------- */
   (function () {
