@@ -631,6 +631,21 @@
         var a = taxi(key);
         return a ? '<button type="button" class="linkline big-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">給司機看的地址 ⤢</button>" : "";
       }
+      /* 住處照片：照片一排、平面圖一排（直接載入房源網站上的圖，不存進網站），點圖放大可以左右切換；下面一行連到房源相簿看更多。
+         p = { imgs: [{ src, alt, plan }], href, text }，plan: true 的是平面圖（整張縮進框裡，不裁切）；舊格式 { src, alt } 也收 */
+      function stayPhoto(p) {
+        var imgs = p ? (p.imgs || (p.src ? [{ src: p.src, alt: p.alt }] : [])) : [];
+        if (!imgs.length) return "";
+        var list = JSON.stringify(imgs.map(function (x) { return x.src; }));
+        var row = function (xs, cls) {
+          return xs.length ? '<div class="stay-imgs' + cls + '">' + each(xs, function (x) {
+            return '<figure><img src="' + attr(x.src) + '" alt="' + attr(x.alt || "") + '" loading="lazy" referrerpolicy="no-referrer" data-zoom="' + attr(x.src) + '" data-zoom-list="' + attr(list) + '">' +
+              (x.plan && x.alt ? "<figcaption>" + x.alt + "</figcaption>" : "") + "</figure>";
+          }) + "</div>" : "";
+        };
+        return '<div class="stay-photo">' + row(imgs.filter(function (x) { return !x.plan; }), "") + row(imgs.filter(function (x) { return x.plan; }), " is-plan") +
+          (p.href ? '<a href="' + attr(p.href) + '"' + ext + ">" + (p.text || "看更多照片 ↗") + "</a>" : "") + "</div>";
+      }
       /* 住處附近：手繪地圖＋清單（超市、錢湯、公園等），標題連到 Google 地圖 */
       function nearby(o) {
         if (!o.nearby) return "";
@@ -640,7 +655,7 @@
       }
       return '<div class="hub"><div class="l"><span class="t">' + s.notion.title + '</span><span class="n">' + s.notion.text + '</span></div><a class="cta" href="' +
         attr(s.notion.href) + '"' + ext + ">" + s.notion.cta + "</a></div>" +
-        foldSec(k.place, k.place + "住宿", sec(k.place, dash(k.period)) + '<div class="prose">' +
+        foldSec(k.place, k.place + "住宿", sec(k.place, dash(k.period)) + '<div class="prose">' + stayPhoto(k.photo) +
         (k.house ? '<a class="linkline" href="' + attr(k.house.href) + '"' + ext + ">" + k.house.text + "</a>" : "") + taxiBtn("kanazawa") + each(k.blocks, function (b) { return '<div class="blk"><h3>' + b.title + "</h3>" + b.html + "</div>"; }) + "</div>" +
         nearby(k) +
         '<div class="ledger thin" style="margin-top:clamp(28px,3.4vw,40px)">' +
@@ -649,7 +664,7 @@
           return '<div class="row row-stay' + (myFam(f) ? " is-mine" : "") + offCls(!T.team || f.group === T.team) + '"><span class="cell">' + famName(f) + '</span><span class="num">' + f.n + '</span><span class="cell-s' +
             (f.pending ? " warnc" : "") + '">' + f.kanazawa + "</span></div>";
         }) + "</div>") +
-        foldSec(n.place, n.place + "住宿", sec(n.place, dash(n.period)) + '<div class="prose">' + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + taxiBtn("nagoya") + '<div class="blk">' +
+        foldSec(n.place, n.place + "住宿", sec(n.place, dash(n.period)) + '<div class="prose">' + stayPhoto(n.photo) + (n.house ? '<a class="linkline" href="' + attr(n.house.href) + '"' + ext + ">" + n.house.text + "</a>" : "") + taxiBtn("nagoya") + '<div class="blk">' +
         each(n.paragraphs, function (x) { return "<p>" + x + "</p>"; }) + "</div></div>" +
         nearby(n) +
         /* 備案住宿，標題連到房源頁 */
