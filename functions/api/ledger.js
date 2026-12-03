@@ -14,6 +14,8 @@
  *   付款帳戶只能改自己家的；item.acct 是這筆用哪個帳戶付（付款帳戶表的 id，選填）。GET 多回傳 accounts（全部家庭的帳戶）。
  *   POST /api/ledger  { action: "payee-save", pass, family, payee: { code, acct, qr: [{ type, data }], keep: [第幾張…] } }   自己家的收款方式（旅伴表）；GET 多回傳 payees
  *   POST /api/ledger  { action: "rate", pass, family, rate }         改參考匯率（「記帳設定」表，大家共用；只用來估「我家花的」換成台幣、還款時的預設匯率）；沒設過就是 0.2
+ *   POST /api/ledger  { action: "slip", pass, family, slip: { lines: [{ date, shop, amount }], total, paid, items: [帳目 id…] }, photo }
+ *                                                                    存一張退稅單（「退稅單」表一列，照片只存一份，連到填了實際退回的帳目）；GET 多回傳 slips
  *   POST /api/ledger  { action: "fee", pass, family, fee }           改退稅的預設手續費 %（「記帳設定」表「退稅手續費」那一列，大家共用）；沒設過就是 2。GET 多回傳 fee
  *
  * item：title、amount（大於 0）、cur（日圓／台幣）、date（YYYY-MM-DD）、cat、payer、method、among（家庭名字陣列）、
@@ -31,7 +33,7 @@
  * 家庭名字只接受 Notion「旅伴」表裡有的。修改、刪除之前先確認那一頁真的在「帳目」表裡。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { payeeItem, cleanAcct, cleanBankCode, ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, FEE_KEY, DEFAULT_FEE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
+import { payeeItem, cleanAcct, cleanBankCode, ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, SLIP_DB, slipItem, RATE_KEY, DEFAULT_RATE, FEE_KEY, DEFAULT_FEE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
 import { chunks, FAMILY_DB } from "../../lib/private.mjs";
 import { json, notion, queryAll, bare, text, rich, readWrite, families, uploadFile } from "../../lib/server.mjs";
 
@@ -73,14 +75,15 @@ const ID = /^[0-9a-f-]{32,36}$/i;
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, splits, repays, rate, accounts, payees, fee] = await Promise.all([
+    const [rows, splits, repays, rate, accounts, payees, fee, slips] = await Promise.all([
       queryAll(env, LEDGER_DB, rowOf),
       queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; }),
       queryAll(env, REPAY_DB, rowOf).then(repayItems, (e) => { console.warn("ledger_repay_read_failed", e.message); return []; }),
       rateRow(env).then((r) => (r && r["數值"] > 0 ? r["數值"] : DEFAULT_RATE), (e) => { console.warn("ledger_rate_read_failed", e.message); return DEFAULT_RATE; }),
       queryAll(env, ACCOUNT_DB, rowOf).then((rs) => rs.map(accountItem).filter((a) => a.name && a.fam), (e) => { console.warn("ledger_account_read_failed", e.message); return []; }),
       queryAll(env, FAMILY_DB, rowOf).then((rs) => rs.filter((r) => r["家庭"] && r["代號"]).map(payeeItem).filter((p) => p.acct || p.qr.length), (e) => { console.warn("ledger_payee_read_failed", e.message); return []; }),
-      rateRow(env, FEE_KEY).then((r) => (r && r["數值"] >= 0 && r["數值"] < 100 ? r["數值"] : DEFAULT_FEE), (e) => { console.warn("ledger_fee_read_failed", e.message); return DEFAULT_FEE; })
+      rateRow(env, FEE_KEY).then((r) => (r && r["數值"] >= 0 && r["數值"] < 100 ? r["數值"] : DEFAULT_FEE), (e) => { console.warn("ledger_fee_read_failed", e.message); return DEFAULT_FEE; }),
+      queryAll(env, SLIP_DB, rowOf).then((rs) => rs.map(slipItem), (e) => { console.warn("ledger_slip_read_failed", e.message); return []; })
     ]);
     /* split 一律給日圓帳的日圓金額：刷卡實付的帳在分攤表記的是台幣，換回日圓（會退稅的帳加起來是退稅後的金額，照比例換回） */
     return json({ items: ledgerItems(rows).map((it) => {
@@ -90,11 +93,36 @@ export async function onRequestGet({ env }) {
         it.split = it.cur === "日圓" && s.cur === "台幣" && it.twd > 0 ? scaleTo(s.owe, it.twd, it.refund ? Math.round(sum * it.amount / it.twd * 100) / 100 : it.amount) : s.owe;
       }
       return it;
-    }), repays, rate, accounts, payees, fee });
+    }), repays, rate, accounts, payees, fee, slips });
   }
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
 
+/* 存一張退稅單：明細一行「購買日｜店名｜金額」，照片上傳一次，連到配對過的帳目 */
+async function slipSave(env, b) {
+  const s = b.slip || {}, num = (v) => { const n = Math.round(Number(v) * 100) / 100; return n > 0 ? n : null; };
+  const lines = (Array.isArray(s.lines) ? s.lines : []).slice(0, 40).map((l) => ({
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(l && l.date || "")) ? String(l.date) : "", shop: text(String(l && l.shop || "").replace(/[｜|]/g, " "), 40), amount: num(l && l.amount)
+  })).filter((l) => l.amount);
+  if (!lines.length) return json({ error: "bad-slip" }, 400);
+  const ids = (Array.isArray(s.items) ? s.items : []).filter((x) => ID.test(String(x))).slice(0, 40);
+  const date = lines.map((l) => l.date).filter(Boolean).sort().pop() || new Date().toISOString().slice(0, 10);
+  const props = {
+    "名稱": { title: rich(date.slice(5).replace("-", "/") + " 退稅單") }, "家庭": { rich_text: rich(b.family) }, "記帳人": { rich_text: rich(b.family) },
+    "日期": { date: { start: date } }, "合計": { number: num(s.total) || lines.reduce((t, l) => t + l.amount, 0) }, "實拿": { number: num(s.paid) },
+    "明細": { rich_text: rich(lines.map((l) => (l.date || "—") + "｜" + (l.shop || "—") + "｜" + l.amount).join("\n")) },
+    "帳目": { relation: ids.map((id) => ({ id })) }
+  };
+  const ph = b.photo;
+  if (ph && ph.data) {
+    if (PHOTO_TYPES.indexOf(ph.type) < 0) return json({ error: "bad-photo" }, 400);
+    const bytes = Uint8Array.from(atob(String(ph.data)), (c) => c.charCodeAt(0));
+    if (bytes.length > 5 * 1024 * 1024) return json({ error: "photo-too-big" }, 400);
+    props["照片"] = { files: [{ type: "file_upload", file_upload: { id: await uploadFile(env, "refund.jpg", ph.type, bytes) }, name: "refund.jpg" }] };
+  }
+  const page = await notion(env, "pages", "POST", { parent: { database_id: SLIP_DB }, properties: props });
+  return json({ slip: slipItem(rowOf(page)) });
+}
 function refundTwd(it) { return !!it.refundTwd && it.cur === "日圓" && Number(it.twd) > 0; }
 /* 記帳設定表裡某一列（預設「日圓匯率」；沒有就是 null） */
 async function rateRow(env, key) {
@@ -276,6 +304,7 @@ export async function onRequestPost({ request, env }) {
       else await notion(env, "pages", "POST", { parent: { database_id: SETTINGS_DB }, properties: props });
       return json({ rate });
     }
+    if (b.action === "slip") return slipSave(env, b);
     if (b.action === "fee") {
       const fee = Math.round(Number(b.fee) * 100) / 100;
       if (!(fee >= 0 && fee < 100)) return json({ error: "bad-fee" }, 400);

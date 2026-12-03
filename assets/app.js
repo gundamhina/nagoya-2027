@@ -118,7 +118,15 @@ document.addEventListener("alpine:init", function () {
             self.$nextTick(function () {
               var t = document.getElementById(j.getAttribute("data-jump"));
               /* 換頁後直接跳過去，不用平滑捲動：剛打開網頁時平滑捲動會被版面變動打斷，停在頁頂 */
-              if (t) { showDayOf(t); t.scrollIntoView({ behavior: "instant" }); }
+              if (!t) return;
+              showDayOf(t);
+              /* 跳到某一天：停在那排日期選單，看得到選的是哪一天（手機上那天的卡片沒有日期） */
+              var pk = t.classList.contains("day") && document.getElementById("daypick");
+              if (pk) t = pk.closest(".daypick-row") || pk;
+              t.scrollIntoView({ behavior: "instant" });
+              /* 手機上圖片、表格晚一點才撐開，會把目標往下推：之後再對準兩次（使用者自己捲過就不動） */
+              var y0 = window.scrollY;
+              [300, 900].forEach(function (ms) { setTimeout(function () { if (Math.abs(window.scrollY - y0) < 4) { t.scrollIntoView({ behavior: "instant" }); y0 = window.scrollY; } }, ms); });
             });
             return;
           }
@@ -301,7 +309,7 @@ document.addEventListener("alpine:init", function () {
           }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
         }
         var io = this._io;
-        var pick = ".stats .stat,.groups .group,.ledger .row,.prose .blk,.note,.fcard,.ground,.hub,.wx-c,.pack,.map-fig,.toc a,.route,.citymap";
+        var pick = ".stats .stat,.groups .group,.ledger .row,.prose .blk,.note,.fcard,.ground,.hub,.wx-c,.pack,.map-fig,.ov-brief,.citymap";
         Array.prototype.forEach.call(sec.querySelectorAll(pick), function (el, i) {
           if (el.dataset.reveal) return;
           el.dataset.reveal = "1";

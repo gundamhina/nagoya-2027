@@ -115,6 +115,16 @@
   /* 選了組別時，自己那組的卡片加底色和「你們這組」 */
   function mineCls(g) { return T.team === g.id ? " is-mine" : T.team ? " is-off" : ""; }
   function mineTag(g) { return T.team === g.id ? '<span class="minetag">' + T.itinerary.team.mine + "</span>" : ""; }
+  /* 旅伴統計卡（同行人數、金澤／名古屋同住、日期）：放在旅伴頁最上面 */
+  function statsHtml() {
+    return '<div class="stats">' + each(T.overview.stats, function (s) {
+        /* 選了家庭時，標了 mine 的統計換成自己那組的數字，全團的縮成下面一行小字 */
+        var v = s.v, n = s.n, c = ME && s.mine ? ME.count.split(" · ") : null;
+        if (c && s.mine === "people") { v = c[0]; n = c[1] + " · " + T.itinerary.team.whole + " " + s.v; }
+        if (c && s.mine === "period") { v = ME.period; n = T.itinerary.team.whole + " " + s.v; }
+        return '<div class="stat' + offCls(myPlace(s.place)) + '"><span class="k">' + s.k + '</span><span class="v' + (v.replace(/<[^>]+>/g, "").length > 6 ? " is-long" : "") + '">' + v + '</span><span class="n">' + n + "</span></div>";
+      }) + "</div>";
+  }
   function groupsHtml(style) {
     return '<div class="groups"' + (style ? ' style="' + style + '"' : "") + ">" + each(T.groups, function (g) {
       return '<div class="group' + mineCls(g) + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><div class="body"><span class="nm">' + g.name + mineTag(g) +
@@ -530,12 +540,17 @@
       return '<div class="tcard" id="tcard">' + todayCard(T.itinerary.days.map(function (x) { return x.date; }).indexOf(T.today.date)) + "</div>";
     },
     /* 加到桌面提示卡：先放一個藏起來的殼，要不要出現、顯示哪種說明由下面的互動區塊決定 */
-    /* 首頁的店裡快捷：「我在店裡」（登入、選了家庭才有）旁邊一顆「計算機」，跳到購物頁最上面的加總換算 */
+    /* 首頁的店裡快捷：沒登入只有一顆「計算機」；登入的家人是 2×2 四格（圖示、名稱、一行說明：附近、店裡、掃描、計算機），
+       右下角的浮動按鈕每一頁都有（首頁兩個都在）。附近、店裡按了等於按浮動按鈕裡同一顆 */
     shopnear: function () {
       var calc = T.coupons.fx ? '<a class="shopcalc" href="#coupon"><span class="sn-t">計算機</span><span class="sn-n">換台幣、退稅</span></a>' : "";
       if (T.guest || !FAM || !T.coupons.shopping) return calc ? '<div class="shoprow">' + calc + "</div>" : "";
-      var N = T.coupons.shopping.near;
-      return '<div class="shoprow"><button type="button" class="shopnear" id="shopnear"><span class="sn-t">' + N.btn + '</span><span class="sn-n">' + N.lead + "</span></button>" + calc + "</div>";
+      var Q = T.fab.desc, A = T.transport.places.around, N = T.coupons.shopping.near;
+      var cell = function (ic, t, n) { return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn">' + n + "</span>"; };
+      return '<div class="qrow"><button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
+        '<button type="button" class="qb" data-q="shopnear">' + cell("🛒", N.btn, Q.near) + "</button>" +
+        '<label class="qb">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + '<input type="file" name="scanpick" accept="image/*" hidden></label>' +
+        (T.coupons.fx ? '<a class="qb" href="#coupon">' + cell("🧮", T.fab.calc, Q.calc) + "</a>" : "") + "</div>";
     },
     install: function () {
       var I = T.install;
@@ -549,7 +564,12 @@
       var tags = ME ? [{ t: ME.label, c: "salmon" }, { t: ME.count, c: "green" }, { t: n + " 天 " + (n - 1) + " 夜", c: "sky" }] : T.overview.hero.tags || [];
       return '<div class="tags">' + each(tags, function (t) { return '<span class="tag tag-' + t.c + '">' + t.t + "</span>"; }) + "</div>";
     },
-    flights: function () { return sec("航班資訊") + flightCards() + '<p class="fine">' + T.transport.flightTimeNote + "</p>"; },
+    /* 首頁的航班、動線：只留一行摘要，詳細在交通頁（航班只列自己這組；沒選家庭就請他選） */
+    flights: function () {
+      var B = T.overview.brief, fs = T.team && T.transport.flights[T.team];
+      return '<p class="ov-brief"><span class="ob-h"><b>' + B.flights + '</b><a href="#journey">' + B.more + "</a></span>" +
+        (fs ? each(fs, function (f) { return "<span>" + f.dir + " " + f.date + " " + f.from[2] + " " + f.from[0] + " → " + f.to[0] + "・" + (f.v2label || f.label) + "</span>"; }) : "<span>" + B.noTeam + "</span>") + "</p>";
+    },
     "hero-countnote": function () {
       if (!ME) return (T.overview.hero.countFrom || {}).note || "";
       var f = T.transport.flights[T.team][0];
@@ -579,24 +599,21 @@
     },
 
     route: function () {
-      return each(T.overview.route, function (r, i) {
-        return '<div class="route-row' + offCls(myPlace(r.place)) + '"><span class="no">0' + (i + 1) + '</span><span class="pl">' + r.place + '</span><span class="wh">' + r.when + "</span></div>";
-      });
+      var B = T.overview.brief;
+      return '<p class="ov-brief"><span class="ob-h"><b>' + B.route + '</b><a href="#journey">' + B.more + "</a></span><span>" +
+        T.overview.route.filter(function (r) { return myPlace(r.place); }).map(function (r) { return r.place; }).join(" → ") + "</span></p>";
     },
 
+    /* 首頁只留一行旅伴摘要（自己這組幾人、全團幾人）；統計卡（同住人數、日期）和三組卡片都在旅伴頁 */
     overview: function () {
-      return '<div class="stats">' + each(T.overview.stats, function (s) {
-        /* 選了家庭時，標了 mine 的統計換成自己那組的數字，全團的縮成下面一行小字 */
-        var v = s.v, n = s.n, c = ME && s.mine ? ME.count.split(" · ") : null;
-        if (c && s.mine === "people") { v = c[0]; n = c[1] + " · " + T.itinerary.team.whole + " " + s.v; }
-        if (c && s.mine === "period") { v = ME.period; n = T.itinerary.team.whole + " " + s.v; }
-        return '<div class="stat' + offCls(myPlace(s.place)) + '"><span class="k">' + s.k + '</span><span class="v' + (v.replace(/<[^>]+>/g, "").length > 6 ? " is-long" : "") + '">' + v + '</span><span class="n">' + n + "</span></div>";
-      }) + '</div><div class="sec"><span class="sec-n">三組旅伴</span><span class="bar"></span></div>' + groupsHtml();
+      var B = T.overview.brief, s = T.overview.stats.filter(function (x) { return x.mine === "people"; })[0] || { v: "", n: "" }, c = ME ? ME.count.split(" · ") : null;
+      return '<p class="ov-brief"><span class="ob-h"><b>' + B.people + '</b><a href="#people">' + B.more + "</a></span><span>" +
+        (c ? B.mine.replace("{v}", c[0]).replace("{n}", c[1]) + "・" + T.itinerary.team.whole + " " + s.v : s.v + "（" + s.n + "）") + "</span></p>";
     },
 
     people: function () {
       var p = T.people;
-      return groupsHtml("margin-top:0") + sec("旅伴名單") + '<div class="ledger" id="v2-people-list">' +
+      return statsHtml() + groupsHtml() + sec("旅伴名單") + '<div class="ledger" id="v2-people-list">' +
         '<div class="row row-people row-head"><span class="cell-w">家庭</span><span class="cell-w">大人</span><span class="cell-w">小孩</span><span class="cell-w">人數</span><span class="cell-w g-col">同行組別</span></div>' +
         each(p.families, function (f, i) {
         return '<div class="row row-people' + (myFam(f) ? " is-mine" : "") + offCls(!T.team || f.group === T.team) + '"><span class="no-m">' + (i + 1) + '</span><span class="cell">' + f.adults +
@@ -893,6 +910,7 @@
       var c = T.coupons, f = c.fx;
       var fx = f ? sec(f.title, "", "margin-top:0") + '<div class="fx" id="fx">' +
         /* 一件商品一格（下面的互動區塊產生），可以加、刪；合計換成台幣，也拿合計算退稅 */
+        (c.tax ? '<div class="fine fx-tag">' + each(c.tax.calc.tag, function (l) { return "<p><b>" + l[0] + "</b>　" + l[1] + "</p>"; }) + "</div>" : "") +
         '<div class="fx-items" id="fx-items"></div><button type="button" class="fx-add">＋ 加一件</button>' +
         '<div class="fx-sum"><span class="fx-in"><span class="k">合計（日圓）</span><span class="v" id="fx-total">0</span></span>' +
         '<span class="fx-eq">≈</span><span class="fx-out"><span class="k">台幣</span><span class="v" id="fx-twd">—</span></span></div>' +
@@ -1001,7 +1019,7 @@
     shop: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',   /* 待購頁：打勾清單 */
     emergency: '<path d="M12 4 21 19H3z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".6"/>'
   };
-  Array.prototype.forEach.call(document.querySelectorAll(".tabs a, .toc a"), function (a) {
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs a"), function (a) {
     var d = ICONS[a.getAttribute("href").slice(1)];
     if (d) a.insertAdjacentHTML("afterbegin", '<svg class="tic" viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>");
   });
@@ -1557,8 +1575,8 @@
         }).join("") + '</select></label><label>時間<input class="t" type="time" step="900"></label>' +
         '<label>天氣<select class="w"><option value="">真實天氣</option><option value="cloud">陰天</option><option value="rain">下雨</option><option value="snow">下雪</option></select></label>' +
         '<label>加到桌面<select class="i"><option value="">照實際手機</option><option value="ios">iPhone</option><option value="android">Android</option><option value="line">LINE 裡打開</option><option value="inapp">Facebook 裡打開</option></select></label>' +
-        '<label>位置（我在店裡）<select class="loc"><option value="">真實位置</option>' + T.debugPlaces.map(function (p) {
-          return '<option value="' + p.ll + '">' + p.name + "</option>";
+        '<label>位置（我在店裡、附近有什麼）<select class="loc"><option value="">真實位置</option>' + T.debugPlaces.map(function (g) {
+          return '<optgroup label="' + g.city + '">' + g.list.map(function (p) { return '<option value="' + p.ll + '">' + p.name + "</option>"; }).join("") + "</optgroup>";
         }).join("") + '<option value="custom">自訂座標…</option></select></label><input class="loc2" placeholder="緯度,經度（例如 35.1647,136.9070）" hidden>' +
         '<button type="button" class="dbg-mappick">🗺 在地圖上選位置</button>' +
         '<div class="dbg-b"><button type="button" class="apply">套用</button><button type="button" class="reset">清除</button><button type="button" class="off">關掉面板</button></div>' +
@@ -1622,6 +1640,7 @@
 
   /* ---------- 日圓換算：一件商品一格加總，換台幣、算退稅。匯率記在這支手機上 ----------
      每格可以按「食品」改用 8% 算（未稅＝含稅÷1.08，退稅＝含稅×8/108），其他是 10%。
+     標價是未稅（税抜、本体価格、免税価格）的，按那格的「含稅」切成「未稅」：合計照含稅加上稅，門檻照未稅算。
      退稅門檻看未稅合計是否滿 5,000（同一天同一家店）；機場領現金的手續費用 10% 估。 */
   (function () {
     var box = document.getElementById("fx");
@@ -1635,8 +1654,8 @@
       var n = items.children.length + 1;
       var d = document.createElement("div");
       d.className = "fx-row";
-      d.innerHTML = '<input type="number" inputmode="decimal" min="0" enterkeyhint="done" placeholder="第 ' + n + ' 件" aria-label="第 ' + n + ' 件的含稅價格">' +
-        '<button type="button" class="fx-food" aria-pressed="false" aria-label="稅率：點一下切換一般商品或食品飲料">一般 10%</button><button type="button" class="fx-del" aria-label="刪掉這件">×</button>';
+      d.innerHTML = '<input type="number" inputmode="decimal" min="0" enterkeyhint="done" placeholder="第 ' + n + ' 件" aria-label="第 ' + n + ' 件的標價">' +
+        '<button type="button" class="fx-ex" aria-pressed="false" aria-label="標價：點一下切換含稅或未稅">含稅</button><button type="button" class="fx-food" aria-pressed="false" aria-label="稅率：點一下切換一般商品或食品飲料">一般 10%</button><button type="button" class="fx-del" aria-label="刪掉這件">×</button>';
       if (v) d.querySelector("input").value = v;
       items.appendChild(d);
       return d;
@@ -1647,6 +1666,7 @@
         var p = parseFloat(d.querySelector("input").value), t = d.querySelector(".fx-food").getAttribute("aria-pressed") === "true" ? 8 : 10;
         if (!(p > 0)) return;
         any = true;
+        if (d.querySelector(".fx-ex").getAttribute("aria-pressed") === "true") p = p * (100 + t) / 100;   /* 未稅標價：結帳照付含稅 */
         sum += p; net += p * 100 / (100 + t); back += p * t / (100 + t);
       });
       total.textContent = yen(sum);
@@ -1664,7 +1684,7 @@
       [].forEach.call(items.children, function (d, i) {
         var inp = d.querySelector("input");
         inp.placeholder = "第 " + (i + 1) + " 件";
-        inp.setAttribute("aria-label", "第 " + (i + 1) + " 件的含稅價格");
+        inp.setAttribute("aria-label", "第 " + (i + 1) + " 件的標價");
       });
     }
     row();
@@ -1674,6 +1694,14 @@
       if (t.closest(".fx-add")) { row().querySelector("input").focus(); return; }
       var del = t.closest(".fx-del");
       if (del) { del.parentNode.remove(); renumber(); calc(); return; }
+      var ex = t.closest(".fx-ex");
+      if (ex) {
+        var isEx = ex.getAttribute("aria-pressed") !== "true";
+        ex.setAttribute("aria-pressed", isEx);
+        ex.textContent = isEx ? "未稅" : "含稅";
+        calc();
+        return;
+      }
       var food = t.closest(".fx-food");
       if (food) {
         var isFood = food.getAttribute("aria-pressed") !== "true";
@@ -1696,6 +1724,33 @@
       calc();
     });
     calc();
+  })();
+
+  /* ---------- 右下角的浮動按鈕（登入的家人才有，每一頁都看得到） ----------
+     按了往上展開：附近有什麼、我在店裡、掃描（收據、退稅單）、計算機；點選項、點外面或按 Esc 就收起來。
+     選項沿用原本的 id／name（shoparound、shopnear、scanpick），下面各自的功能照舊接上 */
+  (function () {
+    if (T.guest || !FAM || !T.coupons.shopping) return;
+    var Fb = T.fab, N = T.coupons.shopping.near, A = T.transport.places.around, Lg = T.ledger;
+    var box = document.createElement("div");
+    box.className = "fab";
+    box.innerHTML = '<div class="fab-menu" id="fab-menu" hidden>' +
+      '<button type="button" class="fab-i" id="shoparound">📍 ' + A.btn + "</button>" +
+      '<button type="button" class="fab-i" id="shopnear">🛒 ' + N.btn + "</button>" +
+      '<label class="fab-i">📷 ' + Lg.scanBtn + "<small>" + Lg.scanSub + '</small><input type="file" name="scanpick" accept="image/*" hidden></label>' +
+      (T.coupons.fx ? '<a class="fab-i" href="#coupon">🧮 ' + Fb.calc + "</a>" : "") + "</div>" +
+      '<button type="button" class="fab-b" aria-expanded="false" aria-controls="fab-menu" aria-label="' + attr(Fb.label) + '"><span aria-hidden="true">＋</span></button>';
+    document.body.appendChild(box);
+    document.body.classList.add("has-fab");
+    var menu = box.querySelector(".fab-menu"), b = box.querySelector(".fab-b");
+    function set(on) { menu.hidden = !on; b.setAttribute("aria-expanded", on); box.classList.toggle("is-open", on); }
+    b.addEventListener("click", function () { set(menu.hidden); });
+    menu.addEventListener("click", function (e) { if (e.target.closest("button.fab-i, a.fab-i")) set(false); });
+    menu.addEventListener("change", function () { set(false); });
+    document.addEventListener("click", function (e) { if (!box.contains(e.target)) set(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+    /* 首頁那排小按鈕的「附近」「店裡」：按浮動按鈕裡同一顆 */
+    document.addEventListener("click", function (e) { var q = e.target.closest(".qb[data-q]"); if (q) document.getElementById(q.getAttribute("data-q")).click(); });
   })();
 
   /* ---------- 首頁「我在店裡」 ----------
@@ -1803,6 +1858,50 @@
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
       draw("");
       locate();
+    });
+  })();
+
+  /* ---------- 首頁「附近有什麼」 ----------
+     按下去問一次手機位置，把地圖「地點」表裡有座標的地點照直線距離排，列 3 公里內最近的 20 個：
+     名稱、類型、走路約幾分（每分鐘 80 公尺）。點一下開 Google 地圖走路導航。測試可以用網址 at=緯度,經度 */
+  (function () {
+    var btn = document.getElementById("shoparound");
+    if (!btn) return;
+    var A = T.transport.places.around, dlg = null;
+    var testAt = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+    function meters(a1, o1, a2, o2) {
+      var r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r;
+      return Math.sqrt(x * x + y * y) * 6371000;
+    }
+    function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(1) + " 公里"; }
+    function show(lat, lon) {
+      var list = (T.transport.places.list || []).filter(function (p) { return p.ll; })
+        .map(function (p) { return { p: p, m: meters(lat, lon, p.ll[0], p.ll[1]) }; })
+        .filter(function (x) { return x.m <= 3000; }).sort(function (a, b) { return a.m - b.m; }).slice(0, 20);
+      dlg.querySelector(".sn-st").textContent = list.length ? "" : A.none;
+      dlg.querySelector(".sn-list").innerHTML = each(list, function (x) {
+        var u = "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + encodeURIComponent(x.p.q || x.p.name.replace(/<[^>]+>/g, ""));
+        return '<a class="tp-b sn-b" href="' + attr(u) + '" target="_blank" rel="noopener"><span class="nm">' + x.p.name + '</span><span class="ct">' +
+          (x.p.type ? x.p.type + " · " : "") + A.walk.replace("{m}", Math.max(1, Math.round(x.m / 80))) + "（" + far(x.m) + "）</span></a>";
+      });
+    }
+    btn.addEventListener("click", function () {
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.className = "teampick";
+        dlg.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + A.title + "</h2><p>" + A.hint + '</p><p class="fine sn-st"></p><div class="sn-list tp-list"></div>' +
+          '<button type="button" class="tp-all sn-x">' + A.cancel + "</button></div></div>";
+        document.body.appendChild(dlg);
+        dlg.addEventListener("click", function (e) { if (e.target.closest(".sn-x") || e.target.closest("a.sn-b")) dlg.close(); });
+      }
+      dlg.querySelector(".sn-list").innerHTML = "";
+      dlg.querySelector(".sn-st").textContent = A.locating;
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      if (testAt) { show(+testAt[1], +testAt[2]); return; }
+      if (!navigator.geolocation) { dlg.querySelector(".sn-st").textContent = A.noLoc; return; }
+      navigator.geolocation.getCurrentPosition(function (p) { show(p.coords.latitude, p.coords.longitude); },
+        function (x) { console.info("geolocation_failed", x.message); dlg.querySelector(".sn-st").textContent = A.noLoc; },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
     });
   })();
 
@@ -2352,7 +2451,7 @@
     var box = document.getElementById("lg");
     if (!box || T.guest || !FAM) return;
     var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
-    var items = [], repays = [], accounts = [], payees = [], rateVal = 0.2, feeVal = 25, loaded = false, dlg = null, savedAt = 0, stale = false;
+    var items = [], repays = [], accounts = [], payees = [], slips = [], rateVal = 0.2, feeVal = 0, loaded = false, dlg = null, savedAt = 0, stale = false;
     /* 清單看哪一種（all＝全部帳目、mine＝我家花的）和分類篩選；記在這支手機上 */
     var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, others = false, rfdF = false, folded = {}, dayFold = {}, storeOpen = {};
     try { var vs = JSON.parse(localStorage.getItem(VK)) || {}; view = vs.view === "mine" ? "mine" : "all"; catF = L.cats.indexOf(vs.cat) >= 0 ? vs.cat : ""; group = vs.group === "cat" ? "cat" : "day"; chartOpen = vs.chart !== false; } catch (x) {}
@@ -2531,11 +2630,12 @@
       var todo = items.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return o.x.raw && !(o.x.raw.refundGot > 0); });
       if (todo.length) html += '<p class="fine lg-est">' + L.refundTodo.replace("{n}", todo.length) + '</p><p class="lg-rfdtodo">' +
         each(todo, function (o) { return '<button type="button" class="lg-rfdgo" data-i="' + o.i + '">' + o.x.title + " " + money(o.x.refundAmt, o.x.cur) + "</button>"; }) + "</p>";
+      if (items.some(function (x) { return x.raw && x.payer === me; })) html += '<p class="lg-rfdtodo"><label class="lg-rfdgo lg-slipbtn"><input type="file" name="rfdslip" accept="image/*" hidden>' + L.slipBtn + '</label></p><p class="fine lg-slipst" hidden></p>';
       if (items.length) html += '<p class="lg-export"><button type="button" data-exp="items">' + L.expItems + '</button><button type="button" data-exp="mine">' + L.expMine + '</button><button type="button" data-exp="settle">' + L.expSettle + "</button></p>";
       box.innerHTML = html;
     }
     function load() {
-      liveData("api/ledger", function (j, at) { feeVal = typeof j.fee === "number" ? j.fee : 25; items = (j.items || []).map(netItem); repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
+      liveData("api/ledger", function (j, at) { feeVal = typeof j.fee === "number" ? j.fee : 0; items = (j.items || []).map(netItem); slips = j.slips || []; repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
         console.warn("ledger_load_failed", x.message);
         if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
       });
@@ -3491,7 +3591,151 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
     /* 點清單的一筆：先看明細（唯讀），按「修改」才打開編輯視窗，不會一點就誤改 */
-    var vdlg = null;
+    var vdlg = null, sdlg = null;
+    /* 讀退稅單：拍機場退稅機印的明細 → /api/identify（kind: refund）讀每一行（購買日、店名或業者、退回金額）→
+       在自己家付的會退稅的帳裡自動配對（日期一樣最優先，店名對得上加分，預估退回越接近越好），一筆帳只配一行 →
+       打開核對視窗，每一行可以改配哪一筆、改金額、選不填，按「填入」才一筆一筆存「實際退回」。
+       領現金去掉的零頭（Total − Refund Amount）不分攤，算付錢那家的 */
+    function readSlip(file) {
+      var st = box.querySelector(".lg-slipst") || { set textContent(m) { toast(m); } };
+      if (!file) return;
+      st.hidden = false; st.textContent = L.slipBusy;
+      shrinkPhoto(file, 1600).then(function (photo) {
+        var pass = "";
+        try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+        return fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "refund", pass: pass, family: me, photo: photo }) });
+      }).then(function (r) {
+        if (r.status === 503) { st.textContent = L.aiOff; return null; }
+        if (!r.ok) throw new Error("status " + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j) return;
+        if (!(j.lines || []).length) { st.textContent = L.slipNone; return; }
+        st.hidden = true;
+        slipDlg(j, file);
+      }).catch(function (x) { console.warn("slip_read_failed", x.message); st.textContent = L.slipFail; });
+    }
+    function slipMatch(lines, cands) {
+      var norm = function (s) { return plain(s).replace(/株式会社|有限会社|[(（]株[)）]|\s/g, "").toLowerCase(); };
+      var days = function (a, b) { return a && b ? Math.abs(new Date(a) - new Date(b)) / 864e5 : 99; };
+      var pairs = [];
+      lines.forEach(function (l, i) {
+        cands.forEach(function (c, k) {
+          var est = refundOf(estOf(c)), s = 0, d = days(l.date, c.date), sh = norm(l.shop), ti = norm(c.title);
+          if (d === 0) s += 100; else if (d <= 1) s += 30; else if (d > 3) s -= 100;
+          if (sh.length >= 2 && ti && (ti.indexOf(sh) >= 0 || sh.indexOf(ti) >= 0)) s += 60;
+          if (l.amount > est.tax + 1) s -= 100;   /* 退回不會比稅還多 */
+          s += 50 * Math.max(0, 1 - Math.abs(est.total - l.amount) / Math.max(l.amount, 1));
+          pairs.push([s, i, k]);
+        });
+      });
+      var got = lines.map(function () { return -1; }), used = {};
+      pairs.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (p) { if (p[0] >= 40 && got[p[1]] < 0 && !used[p[2]]) { got[p[1]] = p[2]; used[p[2]] = 1; } });
+      return got;
+    }
+    function goSplit() { var a = document.createElement("a"); a.href = "#split"; document.body.appendChild(a); a.click(); a.remove(); }
+    function whenLoaded(fn, n) { if (loaded) fn(); else if ((n || 0) < 60) setTimeout(function () { whenLoaded(fn, (n || 0) + 1); }, 250); else toast(L.fail); }
+    function scan(file) {
+      if (!file) return;
+      toast(L.scanBusy);
+      shrinkPhoto(file, 1024).then(function (photo) {
+        var pass = "";
+        try { pass = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+        return fetch("api/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "kind", pass: pass, family: me, photo: photo }) });
+      }).then(function (r) {
+        if (r.status === 503) { toast(L.aiOff); return null; }
+        if (!r.ok) throw new Error("status " + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j) return;
+        if (j.type === "receipt") {
+          goSplit();
+          whenLoaded(function () {
+            open({});
+            var f = dlg.querySelector("form");
+            f._new.receipts = [file]; drawPh(f, "receipts");
+            readReceipt(f, file, f.querySelector('.lg-aib[data-n="0"]'));
+          });
+        } else if (j.type === "refund") { goSplit(); whenLoaded(function () { readSlip(file); }); }
+        else tell(L.scanOther);
+      }).catch(function (x) { console.warn("scan_failed", x.message); toast(L.aiFail); });
+    }
+    document.addEventListener("change", function (e) {
+      if (e.target.name !== "scanpick") return;
+      var f0 = (e.target.files || [])[0]; e.target.value = ""; scan(f0);
+    });
+    function slipOf(id) { var k = String(id).replace(/-/g, ""); return slips.filter(function (s) { return s.items.some(function (x) { return String(x).replace(/-/g, "") === k; }); })[0]; }
+    function estOf(c) { var x = {}; for (var k in c) x[k] = c[k]; x.refundGot = 0; x.refundTwd = false; return x; }
+    function slipDlg(j, file) {
+      if (!sdlg) {
+        sdlg = document.createElement("dialog");
+        sdlg.className = "teampick lg-vdlg lg-sdlg";
+        document.body.appendChild(sdlg);
+        sdlg.addEventListener("click", function (e) {
+          if (e.target === sdlg || e.target.closest(".lg-vclose")) { sdlg.close(); return; }
+          if (e.target.closest(".lg-slipsave")) slipSave();
+        });
+      }
+      var cands = items.filter(function (x) { return x.raw && x.payer === me; }).map(function (x) { return x.raw; })
+        .sort(function (a, b) { return (a.date || "").localeCompare(b.date || ""); });
+      var got = slipMatch(j.lines, cands), sum = j.lines.reduce(function (t, l) { return t + l.amount; }, 0), total = j.total || sum;
+      sdlg._cands = cands; sdlg._j = j; sdlg._file = file;
+      sdlg.innerHTML = '<div class="lg-view"><p class="lg-vtop"><b class="lg-vtitle">' + L.slipTitle + "</b></p>" +
+        '<p class="fine">' + L.slipHead.replace("{n}", j.lines.length).replace("{t}", money(total, "日圓")) +
+          (j.paid > 0 && j.paid < total ? L.slipPaid.replace("{p}", money(j.paid, "日圓")).replace("{d}", money(Math.round((total - j.paid) * 100) / 100, "日圓")) : "") + "</p>" +
+        '<p class="fine">' + L.slipTip + "</p>" +
+        '<div class="lg-slips">' + each(j.lines, function (l, i) {
+          return '<div class="lg-slip"><p class="lg-sliph"><span>' + (l.date ? dayLabel(l.date) + " " : "") + l.shop + '</span></p><div class="lg-slipf">' +
+            '<select class="lg-slipsel" aria-label="' + attr(L.slipPick) + '"><option value="">' + L.slipSkip + "</option>" + each(cands, function (c, k) {
+              var r = refundOf(c), e = refundOf(estOf(c));
+              return '<option value="' + k + '"' + (got[i] === k ? " selected" : "") + ">" + attr(L.slipOpt.replace("{d}", (c.date || "").slice(5).replace("-", "/")).replace("{t}", plain(c.title)).replace("{e}", money(e.total, c.cur))) + (r.got ? attr(L.slipGotOpt.replace("{g}", gotText(c, r))) : "") + "</option>";
+            }) + "</select>" +
+            '<input class="lg-slipamt" type="number" inputmode="decimal" min="0" step="any" value="' + l.amount + '" aria-label="' + attr(L.slipAmt) + '"></div></div>';
+        }) + "</div>" +
+        '<p class="sp-msg lg-err" hidden></p><div class="lg-b"><button type="button" class="lg-vclose">' + L.cancel + '</button><button type="button" class="lg-slipsave">' + L.slipSave + "</button></div></div>";
+      if (sdlg.showModal) sdlg.showModal(); else sdlg.setAttribute("open", "");
+    }
+    /* 填入：檢查沒有一筆帳選兩次，再一筆一筆存（照原本那筆的內容，只改實際退回；分攤照新的退回重算） */
+    function slipSave() {
+      var cands = sdlg._cands, err = sdlg.querySelector(".lg-err"), pick = [], seen = {}, dup = "";
+      [].forEach.call(sdlg.querySelectorAll(".lg-slip"), function (row) {
+        var k = row.querySelector(".lg-slipsel").value, a = +row.querySelector(".lg-slipamt").value || 0;
+        if (k === "" || !(a > 0)) return;
+        if (seen[k]) dup = plain(cands[+k].title);
+        seen[k] = 1; pick.push([cands[+k], a]);
+      });
+      if (dup) { err.textContent = L.slipDup.replace("{t}", dup); err.hidden = false; return; }
+      var btn = sdlg.querySelector(".lg-slipsave"), bad = 0, done = 0;
+      btn.disabled = true; err.hidden = true;
+      pick.reduce(function (p, x) {
+        return p.then(function () {
+          var c = x[0], v = {};
+          for (var key in c) v[key] = c[key];
+          v.title = plain(c.title); v.note = plain(c.note); v.lines = (c.lines || []).map(function (l) { return { name: plain(l.name), amount: l.amount, who: l.who, jan: l.jan, tax: l.tax }; });
+          v.refundGot = x[1]; v.refundTwd = false; v.receipts = []; v.photos = [];
+          v.keep = { receipts: (c.receipts || []).map(function (u, i) { return i; }), photos: (c.photos || []).map(function (u, i) { return i; }) };
+          var nv = netItem(v), sh = shares(nv);
+          v.split = {};
+          Object.keys(sh).forEach(function (n) { var y = Math.round(sh[n] * 100) / 100; if (y > 0) v.split[n] = y; });
+          v.net = Math.round(nv.amount * 100) / 100;
+          delete v.raw; delete v.id; delete v.by;
+          return post({ action: "edit", id: c.id, item: v }).then(function (r) {
+            items = items.map(function (y) { return y.id === c.id ? netItem(r.item) : y; }); done++;
+          }, function (e) { console.error("slip_save_failed", e.message); bad++; });
+        });
+      }, Promise.resolve()).then(function () {
+        /* 退稅單存一份（照片、每一行、連到這次填好的帳目）；只有退稅單沒存成功時不影響已填的實際退回 */
+        var lines = [].map.call(sdlg.querySelectorAll(".lg-slip"), function (row, i) { var l = sdlg._j.lines[i]; return { date: l.date, shop: l.shop, amount: +row.querySelector(".lg-slipamt").value || l.amount }; });
+        var ids = pick.map(function (x) { return x[0].id; }), file = sdlg._file;
+        return (file ? shrinkPhoto(file, 1600) : Promise.resolve(null)).then(function (photo) {
+          return post({ action: "slip", slip: { lines: lines, total: sdlg._j.total, paid: sdlg._j.paid, items: ids }, photo: photo });
+        }).then(function (r) { slips.unshift(r.slip); }, function (e) { console.error("slip_record_failed", e.message); bad++; });
+      }).then(function () {
+        btn.disabled = false; draw();
+        if (bad) { err.textContent = L.slipErr.replace("{n}", bad); err.hidden = false; return; }
+        sdlg.close(); toast(L.slipDone.replace("{n}", done));
+      });
+    }
     function showItem(it) {
       if (!it) return;
       if (!vdlg) {
@@ -3530,6 +3774,7 @@
             (showK(it) !== 1 ? '<span class="lg-varrow"> → ' + showMoney(adj, it) + "</span>" : lk !== 1 && Math.abs(adj - orig(l)) >= 0.5 ? '<span class="lg-varrow"> → ' + money(adj, it.cur) + "</span>" : "") + "</span></li>";
         }) + "</ul>" : "") +
         (it.note ? '<p class="lg-vh">' + F.note + '</p><p class="lg-vnote">' + it.note + "</p>" : "") +
+        (slipOf(it.id) ? '<p class="lg-vh">' + L.slipLabel + " <small>" + slipOf(it.id).title + "</small></p>" + thumbs(slipOf(it.id).photos) : "") +
         ((it.receipts || []).length ? '<p class="lg-vh">' + L.ph.receipts.label + "</p>" + thumbs(it.receipts) : "") +
         ((it.photos || []).length ? '<p class="lg-vh">' + L.ph.photos.label + "</p>" + thumbs(it.photos) : "") +
         (it.by ? '<p class="fine">' + L.byWho.replace("{f}", it.by) + "</p>" : "") +
@@ -3544,6 +3789,7 @@
     }
     /* 改匯率：存到 Notion「記帳設定」（大家共用），存好就重算結算 */
     box.addEventListener("change", function (e) {
+      if (e.target.name === "rfdslip") { var sf = (e.target.files || [])[0]; e.target.value = ""; readSlip(sf); return; }
       /* 改退稅手續費：存到「記帳設定」（大家共用），會退稅、沒填手續費的帳照新的重算 */
       var fi = e.target.closest(".lg-feein");
       if (fi) {

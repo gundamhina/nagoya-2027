@@ -4,6 +4,8 @@
  *   POST /api/identify  { pass, family, photo: { type, data: base64 }, cats: [...] }
  *   → { name, ja, cat }（猜不出來的欄位是空字串）
  *   POST /api/identify  { kind: "receipt", pass, family, photo, cats: [...] }   讀收據、發票（分帳記一筆用）
+ *   POST /api/identify  { kind: "kind", pass, family, photo }   首頁「掃描」先分類：{ type: "receipt" | "refund" | "other" }
+ *   POST /api/identify  { kind: "refund", pass, family, photo }   讀機場退稅機印的退稅明細（每一行：購買日、店名或業者、退回金額），用來批次填「實際退回」
  *   → { title, amount, cur, date, cat }
  *
  * 要在 Cloudflare Pages 專案加 Workers AI 綁定，變數名稱 AI（Settings → Bindings → Add → Workers AI），加完重新部署；
@@ -32,6 +34,11 @@ function receiptPrompt(cats) {
     "例如：スイートポテト→地瓜燒、ティグレ→巧克力費南雪、どら焼き→銅鑼燒、カフェラテ→拿鐵、ロキソニン→止痛藥。" +
     "只認得出種類就寫種類（例如「甜點」「麵包」「零食」），完全猜不出來就空字串，不要硬翻。" +
     "分類從這些選一個：" + cats.join("、") + "。看不清楚的欄位填空字串，金額看不清楚填 0。不是收據就全部填空字串、金額 0。";
+}
+function refundPrompt() {
+  return "這是日本機場退稅機（Self Tax Refund）印的退稅明細。請只回答一段 JSON，不要其他文字：" +
+    '{"lines":[{"date":"這一行的購買日 YYYY-MM-DD","shop":"這一行印的店名或公司名，照抄；沒印店名就抄退稅業者名稱（例如 J&J）","amount":這一行退回的金額數字}],"total":"Total" 的數字,"paid":"Refund Amount"（實際拿到的）數字}。' +
+    "lines 照單子上的順序，一筆購買一行；TxID、護照號碼、機器編號都不要抄。看不清楚的金額填 0。不是退稅明細就回答 {\"lines\":[]}。";
 }
 /* 收據一行的品名：原文（中文翻譯），方便對照收據；翻不出來或跟原文一樣就只放原文。舊格式只給 name 也收 */
 function lineName(x) {
@@ -66,6 +73,20 @@ export async function onRequestPost({ request, env }) {
   if (bytes.length > 5 * 1024 * 1024) return json({ error: "photo-too-big" }, 400);
   const cats = (Array.isArray(b.cats) ? b.cats : []).map((c) => text(c, 20)).filter(Boolean).slice(0, 30);
   try {
+    if (b.kind === "kind") {
+      const out = await ask(env, "這張照片是哪一種？只回答一段 JSON：{\"type\":\"receipt\"} 店家的收據、發票；{\"type\":\"refund\"} 機場退稅機印的退稅明細（有 Tax Refund、RefundID、Refund Amount、Tax Refund Operator 這類字）；{\"type\":\"other\"} 都不是。", String(ph.data), bytes, 60);
+      const t = (out.match(/receipt|refund|other/) || ["other"])[0];
+      return json({ type: t });
+    }
+    if (b.kind === "refund") {
+      const out = await ask(env, refundPrompt(), String(ph.data), bytes, 1500);
+      const m = out.match(/\{[\s\S]*\}/), j = m ? JSON.parse(m[0]) : {};
+      const num = (v) => { const n = Number(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return n > 0 ? n : 0; };
+      const lines = (Array.isArray(j.lines) ? j.lines : []).slice(0, 40).map((x) => ({
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(x && x.date || "")) ? String(x.date) : "", shop: text(x && x.shop, 40), amount: num(x && x.amount)
+      })).filter((x) => x.amount > 0);
+      return json({ lines, total: num(j.total), paid: num(j.paid) });
+    }
     const receipt = b.kind === "receipt";
     const out = await ask(env, (receipt ? receiptPrompt : prompt)(cats.length ? cats : ["其他"]), String(ph.data), bytes, receipt ? 3000 : 900);   /* 長收據幾十行，回答比較長 */
     const m = out.match(/\{[\s\S]*\}/);
