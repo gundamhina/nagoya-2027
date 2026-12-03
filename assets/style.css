@@ -1579,10 +1579,7 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-form .lg-refx[hidden]{display:none;}
 .lg-form .lg-refx{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--mustard-2);border-radius:12px;}
 .lg-form .lg-refsum{margin:0;color:var(--body);}
-.lg-form .lg-refx .lg-amt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
-.lg-form .lg-refx input{min-width:0;}
 .lg-form .lg-rgcur[hidden],.lg-form .lg-refmin[hidden]{display:none;}
-.lg-form .lg-refx select{min-width:0;}
 .lg-vrfd{margin:4px 0 0;}
 .lg-feeline{margin-top:14px;}
 .lg-rfdtodo{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;}
@@ -1670,7 +1667,10 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-dlg{width:min(94vw,520px);}
 .lg-form{display:flex;flex-direction:column;gap:10px;}
 .lg-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);}
-.lg-amt{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.lg-amt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+/* 兩欄裡的輸入框、選單一律跟欄寬一樣、可以縮：手機字大一點或選單右邊留箭頭空間時，才不會把整個視窗撐出左右捲動 */
+.lg-amt > label{min-width:0;}
+.lg-amt input,.lg-amt select{width:100%;min-width:0;box-sizing:border-box;}
 .lg-among{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px;}
 .lg-among legend{font-size:12px;color:var(--muted);margin-bottom:4px;}
 /* 每家一行：勾選＋名字、金額（隨時可改，改過的標「固定 ✕」） */
