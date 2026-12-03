@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.46",
+  ver: "v3.47",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -37,13 +37,15 @@ window.TRIP = {
     loading: "讀取帳目中…", loadFail: "帳目讀不到，請稍後再重新整理。", staleAt: "沒有網路，顯示的是這支手機 {t} 存的帳目。", waitFresh: "還在抓最新的帳目（或現在沒有網路），抓到才能記帳或修改，免得蓋掉別人剛記的。", add: "＋ 記一筆", settleTitle: "結算", listTitle: "帳目", empty: "還沒有帳目。按「＋ 記一筆」開始。",
     fam: "家庭", paid: "付了", owe: "該分", net: "差額",
     editBtn: "✏️ 修改", close: "關閉", byWho: "{f} 記的",
-    storeItems: "{n} 樣", viewAll: "全部帳目", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分", mineSharedTag: "大家分",
+    storeItems: "{n} 樣", viewAll: "我家相關", othersShow: "還有 {n} 筆是別家自己的帳，按這裡列出來", othersHide: "收起別家自己的 {n} 筆", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分", mineSharedTag: "大家分",
     minePaid: "我家付的", paidFor: "先墊", expMine: "⬇ 匯出我家花的",
     mineEmpty: "這個分類我家還沒有花錢。", catEmpty: "這個分類還沒有帳。",
     rateLabel: "參考匯率 1 日圓 =", rateUnit: "台幣", rateSaved: "參考匯率改成 {r} 了",
-    refundTag: "含稅 {a}・未稅 {b}", refundEst: "預估退回 {r}（稅 {t}、手續費 {f}%）", refundGot: "實際退回 {r}", refundSplit: "，大家照 {n} 分：",
-    refundView: "會退稅：含稅 {g}・未稅 {x}，{how}退回 {r}，大家照 {n} 分（退回的錢歸付錢的人）", refundHowEst: "預估（手續費 {f}%）", refundHowGot: "實際",
-    feeLabel: "退稅手續費", feeNote: "會退稅、沒填手續費的帳照這個估（全團共用）；退款入帳後在那筆填「實際退回」最準。", feeSaved: "退稅手續費改成 {f}% 了",
+    refundTag: "含稅 {a}・未稅 {b}", refundEstTag: "退稅預估", refundMin: "未稅 {u}，還沒到 ¥5,000：同一天同一家店的收據可以合計，合計也不到就不能退稅",
+    aiTaxFree: "收據有免稅標示，已勾會退稅。", aiTaxEx: "收據是未稅價，明細已換成含稅價。", aiFee: "手續費照{s}填 {f}%。",
+    feeShops: [["ドン・?キホーテ|ドンキ|唐吉訶德|唐吉軻德|驚安|MEGA", 0, "唐吉訶德"], ["ビックカメラ|bic ?camera", 0, "Bic Camera（退信用卡）"], ["高島屋|takashimaya", 23, "高島屋"]], refundTodo: "有 {n} 筆退稅還是預估：退款入帳後點進去按修改，填實際退回", refundEst: "預估退回 {r}（稅 {t}，手續費扣稅額的 {f}%）", refundGot: "實際退回 {r}", refundSplit: "，大家照 {n} 分：",
+    refundView: "會退稅：含稅 {g}・未稅 {x}，{back}，大家照 {n} 分（退回的錢歸付錢的人）", refundHowEst: "預估退回 {r}（手續費扣稅額的 {f}%，退款入帳後填實際退回）", refundHowGot: "實際退回 {r}",
+    feeLabel: "退稅手續費（稅額的）", feeNote: "各店不同：唐吉訶德、Bic Camera（退到信用卡）0，高島屋 23。沒填手續費的帳照這個估（全團共用）；退款入帳後在那筆填「實際退回」最準。", feeSaved: "退稅手續費改成稅額的 {f}% 了",
     repayUseTwd: "用台幣還", repayRate: "匯率（兩家說好的，1 日圓換多少台幣）", repayTwd: "實際付多少台幣", repayTwdTip: "結算照上面的日圓金額扣，台幣和匯率只是記下來。", repayTwdTag: "付台幣 {a}（匯率 {r}）", approxTwd: "（全部換成台幣約 {a}）",
     acctTitle: "我家的帳戶", acctLead: "記帳時選「用什麼付」，這裡就算得出每個帳戶花了多少；現金、IC 卡會算剩多少。只看得到自己家的。",
     acctNone: "（不記）", payMatched: "付款方式「{p}」→ 選了 {a}。", payUnmatched: "付款方式「{p}」，請自己選用什麼付。", twdPhCard: "{a} 扣台幣：填刷卡通知的金額", cashName: "日幣現金", cashOwe: "日圓結算還欠別人 {a}", cashOwed: "日圓結算別人還欠我們 {a}", cashLeft: "，還完剩 {b} 能花", cashGot: "，收回後有 {b}", cashShort: "，手上的日幣不夠還，還差 {b}", cashUnset: "（先按「修改」填出發帶了多少日幣，才算得出還完剩多少）", acctEmpty: "（{f}還沒有帳戶，先到上面「我家的帳戶」新增）", acctAdd: "＋ 新增帳戶", acctEdit: "修改", acctTopup: "＋ 加值", acctLeft: "剩", acctSpent: "刷了", approx: "約 ",
@@ -62,14 +64,14 @@ window.TRIP = {
     copyAcct: "複製帳號", copyAmt: "複製金額", copiedAcct: "已複製帳號，到銀行 APP 貼上", copiedAmt: "已複製金額", bankOf: "{f} 的帳號",
     expItems: "⬇ 匯出帳目", expSettle: "⬇ 匯出結算", splitWarn: "帳目存好了，但 Notion「分攤」表沒更新成功。請打開這筆再存一次。",
     csv: { date: "日期", title: "項目", cat: "分類", cur: "幣別", amount: "金額", payer: "付款家庭", method: "怎麼分", self: "自己的", note: "備註", from: "誰", to: "給誰", twd: "刷卡實付台幣", itemsFile: "帳目", settleFile: "結算", mineFile: "{f}花的", mine: "我家花的", from2: "哪一筆" }, paidBy: "付", give: "給", even: "大家都打平了。",
-    f: { photo: "收據或照片", title: "項目", amount: "金額", amountIn: "金額（含稅）", amountEx: "未稅金額", cur: "幣別", acct: "用什麼付", twd: "刷卡實付（台幣，選填）", twdPh: "例如刷卡通知的金額", twdEst: "預估金額（帳單入帳後再改成確定的）", refund: "會退稅（大家照退完稅的價格分，退回的錢歸付錢的人）", refundFee: "手續費 %", refundGot: "實際退回（選填）", refundGotPh: "退款入帳後填",  date: "日期", cat: "分類", payer: "誰付的", method: "怎麼分", among: "哪幾家分", ratio: "比例", note: "備註" },
+    f: { photo: "收據或照片", title: "項目", amount: "金額", amountIn: "金額（含稅）", amountEx: "未稅金額", cur: "幣別", acct: "用什麼付", twd: "刷卡實付（台幣，選填）", twdPh: "例如刷卡通知的金額", twdEst: "預估金額（帳單入帳後再改成確定的）", refund: "會退稅（大家照退完稅的價格分，退回的錢歸付錢的人）", refundFee: "手續費（稅額的 %）", refundGotCur: "退回幣別", refundGotTwd: "台幣（刷卡帳單）", refundFeeTip: "手續費各店不同：唐吉訶德、Bic Camera（退到信用卡）填 0，高島屋填 23；沒填照全團預設", refundGot: "實際退回（選填）", refundGotPh: "退款入帳後填",  date: "日期", cat: "分類", payer: "誰付的", method: "怎麼分", among: "哪幾家分", ratio: "比例", note: "備註" },
     ph: { receipts: { label: "收據", tip: "拍收據或發票，在那張縮圖上按「🔍 辨識」，會讀出店名、總金額、日期和每一行，填錯可以再改。可以放好幾張。", add: "🧾 加收據" },
       photos: { label: "商品照片", tip: "買的東西拍一張留著，之後好認是哪一筆。可以放好幾張，不會送去辨識。", add: "📷 加商品照片" } },
     photoDel: "刪掉這張照片", delNewAsk: "不要這張照片？", hasItemPhoto: "有商品照片", noDate: "沒有日期", hasPhoto: "有收據",
     selfBtn: "自己家（不分帳）", allFams: "全部", selfTag: "自己的", selfSum: "各家自己花的（不分帳）",
     linesTitle: "明細（選填）", sharedLabel: "照上面比例分", linesTip: "一張發票好幾樣東西時，一行一樣、選是誰的。「照上面比例分」的那幾行照上面的方式分給勾的那幾家；明細照收據填，上面的金額填實際刷的；差額（折扣、零頭）會照比例攤到每一行。",
-    addLine: "＋ 加一行", amtLeft: "每家加起來還差 {a}。", amtOver: "每家加起來多了 {a}。", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", taxLabel: "退稅稅率", lhead: ["品名", "含稅", "未稅", "誰的", "稅率"], taxOpts: [["", "10%"], ["8", "8%（食品）"], ["0", "不退稅"]], taxShort: { "8": "8%", "10": "10%", "0": "不退稅" },
-    taxTip: "含稅、未稅填哪一格都可以，另一格自動算（收據印未稅價就填未稅）。稅率：一般商品 10%、食品飲料 8%、不退稅（在日本吃掉、用掉的）。",
+    addLine: "＋ 加一行", amtLeft: "每家加起來還差 {a}。", amtOver: "每家加起來多了 {a}。", rmLine: "刪掉這一行", lineName: "品名", linesTag: "明細", taxLabel: "退稅稅率", lhead: ["品名", "含稅", "未稅", "誰的", "稅率"], taxOpts: [["", "10%"], ["8", "8%（食品）"]], taxShort: { "8": "8%", "10": "10%", "0": "不退稅" },
+    taxTip: "含稅、未稅填哪一格都可以，另一格自動算（收據印未稅價就填未稅）。稅率：一般商品 10%、食品飲料 8%。同一張收據的東西要全部帶到機場，少一樣整張不退。",
     linesAdj: "收據原價合計 {a}，照實付 {b} 調整（→ 後面是實際算的金額）", linesAdjTwd: "收據原價合計 {a}，實付 {b}，刷卡扣了 {c}（→ 後面是每樣實際花的台幣）", linesSum: "明細合計", linesDiff: "跟金額 {a} 不一樣（折扣、零頭），每一行照比例調整", linesAdjRfd: "收據原價合計 {a}，照實付 {b} 調整後的含稅、未稅",
     aiBusy: "🔍 正在讀收據…", aiDone: "已自動填好，請確認金額再存檔。", aiLines: "讀好了，明細加了 {n} 行，請對一下金額。", aiDup: "（{n} 行跟前一張照片重複，沒有再加）", aiAllDup: "這張讀到的 {n} 行都跟前面的照片重複，明細沒有變。", aiNone: "讀不出收據內容，請自己填。", aiBtn: "🔍 辨識", aiOff: "網站還沒開 AI 辨識，請自己填。", aiFail: "辨識失敗，等一下再按一次。",
     methods: { "分人頭": "分人頭（小孩也算 1 人）", "不算小孩": "不算小孩（只算大人）", "小孩算0.5": "小孩算 0.5 人", "一家一份": "一家一份（不管幾個人）", "自訂": "自訂比例" }, mbtns: ["分人頭", "不算小孩", "小孩算0.5", "一家一份"], clr: "清掉手動填的", tipBtn: "說明",
@@ -324,7 +326,8 @@ window.TRIP = {
         ["分開結帳", "旅途中會吃、會用的另外結一張，要帶回家的一張"],
         ["液體", "化妝水、酒這類要托運的大瓶液體，一定先掃完手續機再托運；托運後就不能辦"],
         ["期限", "買完 90 天內出境，出境那天辦確認"],
-        ["退款方式", "能選就選退到信用卡，通常不扣手續費；機場領現金可能被扣"],
+        ["手續費", "各店不同，從稅裡扣：唐吉訶德、Bic Camera（退信用卡）不扣；高島屋扣稅額的 23%；Global Blue 報導說最多約 3%。結帳時問店員"],
+        ["退款方式", "退信用卡：帳單上是台幣（通常也印日圓金額），有的業者會先換匯再扣 2–4%；機場領現金：只給日圓"],
         ["不能退", "在日本吃掉、用掉的；沒帶到機場的（那張收據整張作廢）"],
         ["回程那天", "提早到機場，留時間排免稅手續機；全部買的東西放在身邊，不要先托運"]
       ],
@@ -332,8 +335,9 @@ window.TRIP = {
       calc: {
         hint: "一件商品一格，填含稅價格。預設照一般商品 10% 算，食品飲料點一下那格的「一般 10%」切成「食品 8%」。合計會一起看能不能退稅",
         short: "未稅合計 ¥{u}，還差 ¥{n} 才到退稅門檻（同一天同一家店可以合計）",
-        ok: "未稅合計 ¥{u}，可退約 ¥{r}（NT$ {t}）",
-        cash: "在機場領現金若被扣 10% 手續費，約剩 ¥{c}；退到信用卡通常不扣"
+        fee: 25,
+        ok: "未稅合計 ¥{u}，稅 ¥{r}；扣手續費（稅額的 {f}%）約退 ¥{b}（NT$ {t}）",
+        cash: "手續費各店不同：唐吉訶德、Bic Camera（退信用卡）不扣，高島屋扣稅額的 23%"
       },
       phrasesTitle: "給店員看的日文",
       phrasesNote: "點一句會放大，直接拿給店員看。",

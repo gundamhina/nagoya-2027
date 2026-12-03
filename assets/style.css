@@ -1596,9 +1596,12 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-form .lg-refsum{margin:0;color:var(--body);}
 .lg-form .lg-refx .lg-amt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
 .lg-form .lg-refx input{min-width:0;}
-.lg-rfd{color:var(--salmon-ink);}
+.lg-form .lg-rgcur[hidden],.lg-form .lg-refmin[hidden]{display:none;}
+.lg-form .lg-refx select{min-width:0;}
 .lg-vrfd{margin:4px 0 0;}
 .lg-feeline{margin-top:14px;}
+.lg-rfdtodo{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;}
+.lg-rfdgo{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 10px;cursor:pointer;}
 .lg-rate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:-4px 0 10px;font-size:14px;}
 .lg-rate label{display:flex;align-items:center;gap:6px;}
 .lg-ratein{width:5.5em;font:inherit;font-size:16px;padding:4px 8px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);text-align:right;}

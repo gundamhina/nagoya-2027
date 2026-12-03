@@ -1654,7 +1654,8 @@
       if (!taxOut) return;
       if (!any) { taxOut.textContent = C.hint; taxOut.className = "v"; return; }
       if (net < 5000) { taxOut.textContent = C.short.replace("{u}", yen(net)).replace("{n}", yen(Math.ceil((5000 - net) * 1.1))); taxOut.className = "v is-short"; return; }
-      taxOut.innerHTML = C.ok.replace("{u}", yen(net)).replace("{r}", yen(back)).replace("{t}", r > 0 ? yen(back * r) : "—") + '<span class="sub">' + C.cash.replace("{c}", yen(back * 0.9)) + "</span>";
+      var got = back * (1 - C.fee / 100);   /* 預估實拿：稅扣掉手續費（稅額的 %，跟記帳預設一樣） */
+      taxOut.innerHTML = C.ok.replace("{u}", yen(net)).replace("{r}", yen(back)).replace("{f}", C.fee).replace("{b}", yen(got)).replace("{t}", r > 0 ? yen(got * r) : "—") + '<span class="sub">' + C.cash + "</span>";
       taxOut.className = "v is-ok";
     }
     /* 刪掉一格後重新編號，至少留一格 */
@@ -2351,9 +2352,9 @@
     var box = document.getElementById("lg");
     if (!box || T.guest || !FAM) return;
     var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
-    var items = [], repays = [], accounts = [], payees = [], rateVal = 0.2, feeVal = 2, loaded = false, dlg = null, savedAt = 0, stale = false;
+    var items = [], repays = [], accounts = [], payees = [], rateVal = 0.2, feeVal = 25, loaded = false, dlg = null, savedAt = 0, stale = false;
     /* 清單看哪一種（all＝全部帳目、mine＝我家花的）和分類篩選；記在這支手機上 */
-    var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, folded = {}, dayFold = {}, storeOpen = {};
+    var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, others = false, folded = {}, dayFold = {}, storeOpen = {};
     try { var vs = JSON.parse(localStorage.getItem(VK)) || {}; view = vs.view === "mine" ? "mine" : "all"; catF = L.cats.indexOf(vs.cat) >= 0 ? vs.cat : ""; group = vs.group === "cat" ? "cat" : "day"; chartOpen = vs.chart !== false; } catch (x) {}
     function saveView() { try { localStorage.setItem(VK, JSON.stringify({ view: view, cat: catF, group: group, chart: chartOpen })); } catch (x) {} }
     function famOf(n) { return T.people.families.filter(function (f) { return f.adults === n; })[0]; }
@@ -2421,10 +2422,13 @@
       var ls = it.lines || [], ex = exOf(it);
       var tax = ls.length ? ex.adj.map(function (a, i) { return a - ex.per[i]; }) : [it.amount - ex.total];
       var t = tax.reduce(function (s, x) { return s + x; }, 0), got = it.refundGot > 0;
-      var r = Math.min(it.amount, got ? it.refundGot : t * (1 - feeOf(it) / 100));
+      /* 實際退回填台幣的：照刷卡匯率換回日圓 */
+      var r = Math.min(it.amount, got ? (it.refundTwd && it.twd > 0 ? it.refundGot * it.amount / it.twd : it.refundGot) : t * (1 - feeOf(it) / 100));
       r = Math.round(it.amount) === it.amount ? Math.round(r) : Math.round(r * 100) / 100;
       return { total: r, tax: t, got: got, per: tax.map(function (x) { return t > 0 ? x * r / t : 0; }) };
     }
+    /* 退回的金額怎麼寫：實際退回填台幣的照填的台幣，其他照這筆的幣別 */
+    function gotText(it, r) { return r.got && it.refundTwd && it.twd > 0 ? money(it.refundGot, "台幣") : money(r.total, it.cur); }
     /* 拿來算錢的那一筆：會退稅的換成退稅後的金額（明細每一行扣掉自己的退稅，原價留在 orig；刷卡台幣、固定金額照比例），
        原本的那筆放在 raw（修改、帳戶餘額用）。不會退稅的原樣 */
     function netItem(it) {
@@ -2432,7 +2436,7 @@
       var r = refundOf(it), net = Math.max(0, it.amount - r.total), k = net / it.amount, adj = lineAdj(it), n = {};
       for (var key in it) n[key] = it[key];
       n.raw = it; n.gross = it.amount; n.refundAmt = r.total; n.amount = net;
-      if (it.twd > 0) n.twd = Math.round(it.twd * k * 100) / 100;
+      if (it.twd > 0) n.twd = Math.round((it.refundTwd && it.refundGot > 0 ? it.twd - it.refundGot : it.twd * k) * 100) / 100;
       n.lines = (it.lines || []).map(function (l, i) { return { name: l.name, who: l.who, jan: l.jan, tax: l.tax, orig: l.amount, amount: Math.max(0, adj[i] - r.per[i]) }; });
       n.fixed = {};
       for (var fk in it.fixed || {}) n.fixed[fk] = it.fixed[fk] * k;
@@ -2523,11 +2527,15 @@
           (Object.keys(r.self).length ? '<p class="fine lg-selfsum">' + L.selfSum + "：" + fams.filter(function (n) { return r.self[n]; }).map(function (n) { return n + " " + money(r.self[n], cur); }).join("、") + "</p>" : "");
       });
       if (items.some(function (x) { return x.raw; })) html += '<p class="fine lg-feeline"><label class="lg-rate">' + L.feeLabel + ' <input class="lg-feein" type="number" inputmode="decimal" step="0.1" min="0" max="99" value="' + feeVal + '"> %</label>　' + L.feeNote + "</p>";
+      /* 退稅還是預估的帳：列出來，點了打開那筆，退款入帳後填實際退回 */
+      var todo = items.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return o.x.raw && !(o.x.raw.refundGot > 0); });
+      if (todo.length) html += '<p class="fine lg-est">' + L.refundTodo.replace("{n}", todo.length) + '</p><p class="lg-rfdtodo">' +
+        each(todo, function (o) { return '<button type="button" class="lg-rfdgo" data-i="' + o.i + '">' + o.x.title + " " + money(o.x.refundAmt, o.x.cur) + "</button>"; }) + "</p>";
       if (items.length) html += '<p class="lg-export"><button type="button" data-exp="items">' + L.expItems + '</button><button type="button" data-exp="mine">' + L.expMine + '</button><button type="button" data-exp="settle">' + L.expSettle + "</button></p>";
       box.innerHTML = html;
     }
     function load() {
-      liveData("api/ledger", function (j, at) { feeVal = typeof j.fee === "number" ? j.fee : 2; items = (j.items || []).map(netItem); repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
+      liveData("api/ledger", function (j, at) { feeVal = typeof j.fee === "number" ? j.fee : 25; items = (j.items || []).map(netItem); repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
         console.warn("ledger_load_failed", x.message);
         if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
       });
@@ -2540,7 +2548,7 @@
       return '<button type="button" class="lg-row' + (self ? " is-self" : "") + '" data-i="' + i + '">' +
         '<span class="lg-rtop"><span class="lg-t">' + it.title + "</span>" + (self ? '<span class="lg-c lg-self">' + L.selfTag + "</span>" : "") + '<span class="lg-a">' + showMoney(it.amount, it) + (showK(it) !== 1 ? '<small class="lg-orig">' + money(it.amount, it.cur) + "</small>" : "") + "</span></span>" +
         '<span class="lg-meta"><span>' + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" + (it.twd ? '<span class="' + (it.twdEst ? "lg-est" : "") + '">' + L.twdPaid + (it.twdEst ? L.estTag : "") + "</span>" : "") + (self ? "" : "<span>" + how + "</span>") +
-          (it.raw ? '<span class="lg-rfd">' + L.refundTag.replace("{a}", money(it.gross, it.cur)).replace("{b}", money(rnd(exOf(it.raw).total, it.cur), it.cur)) + "</span>" : "") +
+          (it.raw ? '<span class="lg-rfd">' + L.refundTag.replace("{a}", money(it.gross, it.cur)).replace("{b}", money(rnd(exOf(it.raw).total, it.cur), it.cur)) + "</span>" + (it.raw.refundGot > 0 ? "" : '<span class="lg-est">' + L.refundEstTag + "</span>") : "") +
           ((it.lines || []).length ? "<span>" + L.linesTag + " " + it.lines.length + "</span>" : "") + zoomIcon(it.receipts, "🧾", L.hasPhoto) + zoomIcon(it.photos, "📷", L.hasItemPhoto) + "</span>" +
         (self ? "" : '<span class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + showMoney(s[n], it) + "</span>"; }) + "</span>") +
         "</button>";
@@ -2559,8 +2567,12 @@
     /* 清單上面：全部帳目／我家花的、照日期／照分類、分類統計圖（點一條只看那一類，再點一次看全部）；下面是清單 */
     function listPart() {
       var mine = view === "mine";
+      /* 帳目清單只列跟我家有關的（我家付的、有分到的、我家記的）；別家自己的帳收在最下面，按了才列出來 */
+      var rel = function (it) { return !me || it.payer === me || it.by === me || shares(it)[me] > 0.005; };
+      var nOther = mine ? 0 : items.filter(function (it) { return !rel(it); }).length;
       var rows = mine ? mineEntries().map(function (r) { r.html = mineRow(r); return r; }) :
         items.map(function (it, i) { return { i: i, date: it.date || "", cur: settleCur(it), cat: it.cat, amt: it.amount * showK(it) }; })
+          .filter(function (r) { return others || rel(items[r.i]); })
           .sort(function (a, b) { return b.date.localeCompare(a.date) || a.i - b.i; }).map(function (r) { r.html = itemRow(r.i); return r; });
       var shown = rows.filter(function (r) { return !catF || r.cat === catF; });
       var tog = function (key, list) { return '<div class="lg-views" role="group">' + each(list, function (o) { return '<button type="button" data-' + key + '="' + o[0] + '" aria-pressed="' + o[2] + '">' + o[1] + "</button>"; }) + "</div>"; };
@@ -2574,7 +2586,8 @@
             '<label class="lg-rate">' + L.rateLabel + ' <input class="lg-ratein" type="number" inputmode="decimal" step="0.001" min="0.001" max="9.999" value="' + rate() + '"> ' + L.rateUnit + "</label></span>" : "") + "</p>";
       }
       var list = group === "cat" ? byCat(shown) : byDay(shown);
-      return html + (list ? '<div class="lg-list">' + list + "</div>" : '<p class="fine">' + (mine ? L.mineEmpty : L.catEmpty) + "</p>");
+      return html + (list ? '<div class="lg-list">' + list + "</div>" : '<p class="fine">' + (mine ? L.mineEmpty : L.catEmpty) + "</p>") +
+        (nOther ? '<button type="button" class="lg-call" data-others="">' + (others ? L.othersHide : L.othersShow).replace("{n}", nOther) + "</button>" : "");
     }
     /* 分類統計圖：一種幣別一組橫條，照金額大到小，旁邊是金額和佔幾成。只有一個系列，所以全部同一個顏色、不用圖例。
        標題列點了可以收起來（收起來時標題旁邊顯示合計），選擇記在手機上 */
@@ -2793,7 +2806,9 @@
         '<div class="lg-refund"><label class="lg-chk"><input name="refund" type="checkbox"' + (v.refund ? " checked" : "") + "> " + F.refund + "</label>" +
           '<div class="lg-refx"' + (v.refund ? "" : " hidden") + '><div class="lg-amt"><label>' + F.amountEx + '<input name="exam" type="number" inputmode="decimal" min="0" step="any"></label>' +
           "<label>" + F.refundFee + '<input name="rfee" type="number" inputmode="decimal" min="0" max="99" step="any" placeholder="' + attr(feeVal) + '" value="' + attr(typeof v.refundFee === "number" ? v.refundFee : "") + '"></label></div>' +
-          "<label>" + F.refundGot + '<input name="rgot" type="number" inputmode="decimal" min="0" step="any" placeholder="' + attr(F.refundGotPh) + '" value="' + attr(v.refundGot || "") + '"></label><p class="fine lg-refsum"></p></div></div>' +
+          '<p class="fine">' + F.refundFeeTip + "</p>" + '<div class="lg-amt"><label>' + F.refundGot + '<input name="rgot" type="number" inputmode="decimal" min="0" step="any" placeholder="' + attr(F.refundGotPh) + '" value="' + attr(v.refundGot || "") + '"></label>' +
+          '<label class="lg-rgcur">' + F.refundGotCur + '<select name="rgcur"><option value="">日圓</option><option value="twd"' + (v.refundTwd ? " selected" : "") + ">" + F.refundGotTwd + "</option></select></label></div>" +
+          '<p class="fine lg-est lg-refmin" hidden></p><p class="fine lg-refsum"></p></div></div>' +
         '<div class="lg-amt"><label>' + F.date + '<input name="date" type="date" value="' + attr(v.date || "") + '"></label>' +
         "<label>" + F.cat + '<select name="cat">' + each(L.cats, function (c) { return "<option" + (c === v.cat ? " selected" : "") + ">" + c + "</option>"; }) + "</select></label></div>" +
         "<label>" + F.payer + '<select name="payer">' + each(fams, function (n) { return '<option value="' + attr(n) + '"' + (n === v.payer ? " selected" : "") + ">" + n + "</option>"; }) + "</select></label>" +
@@ -2849,7 +2864,8 @@
       if (!(amount > 0) && lines.length) amount = lines.reduce(function (s, l) { return s + l.amount; }, 0);
       return { title: el("title").value.trim(), amount: amount, cur: el("cur").value, twd: el("cur").value === "日圓" ? +el("twd").value || 0 : 0, twdEst: el("cur").value === "日圓" && +el("twd").value > 0 && el("twdest").checked, date: el("date").value, cat: el("cat").value,
         payer: el("payer").value, acct: el("acct").value, method: el("method").value, among: among, ratio: ratio, fixed: fixed, note: el("note").value, lines: lines,
-        refund: el("refund").checked, refundFee: el("refund").checked && el("rfee").value.trim() !== "" ? Math.max(0, +el("rfee").value || 0) : null, refundGot: el("refund").checked ? Math.max(0, +el("rgot").value || 0) : 0 };
+        refund: el("refund").checked, refundFee: el("refund").checked && el("rfee").value.trim() !== "" ? Math.max(0, +el("rfee").value || 0) : null, refundGot: el("refund").checked ? Math.max(0, +el("rgot").value || 0) : 0,
+        refundTwd: el("refund").checked && el("cur").value === "日圓" && +el("twd").value > 0 && el("rgcur").value === "twd" };
     }
     /* 勾了「會退稅」：金額寫明是含稅，多一格未稅金額；明細每一行多未稅和稅率（10%、8% 食品、不退稅），用來估退回多少 */
     function taxMode(f, on) {
@@ -2938,9 +2954,15 @@
           added++;
         });
         if (added) got++;
+        var taxMsg = "";
+        if (j.taxFree && !el("refund").checked) { el("refund").checked = true; f.querySelector(".lg-refx").hidden = false; taxMode(f, true); taxMsg = L.aiTaxFree; }
+        if (el("refund").checked && el("rfee").value.trim() === "") {
+          var shop = L.feeShops.filter(function (s) { return new RegExp(s[0], "i").test(j.title || el("title").value); })[0];
+          if (shop) { el("rfee").value = shop[1]; taxMsg += L.aiFee.replace("{s}", shop[2]).replace("{f}", shop[1]); }
+        }
         var payTxt = (j.pay || "") + (j.last4 ? " …" + j.last4 : "");
         var payMsg = payTxt ? (payA ? L.payMatched.replace("{p}", payTxt).replace("{a}", plain(payA.name)) : L.payUnmatched.replace("{p}", payTxt)) : "";
-        st.textContent = payMsg + (added && exP ? L.aiTaxEx : "") + (added ? L.aiLines.replace("{n}", added) + (dup ? L.aiDup.replace("{n}", dup) : "") : dup ? L.aiAllDup.replace("{n}", dup) : got ? L.aiDone : L.aiNone);
+        st.textContent = payMsg + taxMsg + (added && exP ? L.aiTaxEx : "") + (added ? L.aiLines.replace("{n}", added) + (dup ? L.aiDup.replace("{n}", dup) : "") : dup ? L.aiAllDup.replace("{n}", dup) : got ? L.aiDone : L.aiNone);
         preview();
       }).catch(function (x) { console.warn("receipt_read_failed", x.message); btn.disabled = false; st.textContent = L.aiFail; });
     }
@@ -3012,10 +3034,15 @@
         var ea = f.elements.namedItem("exam");
         if (ea !== typing) ea.value = v.amount > 0 ? rnd(exOf(v).total, v.cur) : "";
       }
+      /* 實際退回選台幣：只有日圓、有填刷卡實付台幣時才能選。未稅不到 ¥5,000 提醒門檻 */
+      f.querySelector(".lg-rgcur").hidden = !(v.cur === "日圓" && v.twd > 0);
+      var rm = f.querySelector(".lg-refmin"), ext = v.refund && v.amount > 0 && v.cur === "日圓" ? exOf(v).total : 0;
+      rm.hidden = !(ext > 0 && ext < 5000);
+      rm.textContent = rm.hidden ? "" : L.refundMin.replace("{u}", money(rnd(ext, v.cur), v.cur));
       var rs = f.querySelector(".lg-refsum");
       if (v.refund && v.amount > 0) {
         var nv = netItem(v), r0 = refundOf(v), ns = shares(nv);
-        rs.textContent = (r0.got ? L.refundGot : L.refundEst).replace("{r}", money(r0.total, v.cur)).replace("{t}", money(Math.round(r0.tax), v.cur)).replace("{f}", feeOf(v)) +
+        rs.textContent = (r0.got ? L.refundGot : L.refundEst).replace("{r}", gotText(v, r0)).replace("{t}", money(Math.round(r0.tax), v.cur)).replace("{f}", feeOf(v)) +
           L.refundSplit.replace("{n}", money(nv.amount, v.cur)) + Object.keys(ns).filter(function (n) { return ns[n] > 0.005; }).map(function (n) { return n + " " + money(ns[n], v.cur); }).join("、");
       } else rs.textContent = "";
     }
@@ -3487,7 +3514,7 @@
         '<p class="lg-meta"><span>' + dayLabel(it.date || "") + "</span><span>" + it.cat + "</span><span>" + it.payer + " " + L.paidBy + "</span>" +
           (acctOf(it.acct) ? "<span>" + L.acctBy.replace("{a}", acctOf(it.acct).name) + "</span>" : "") +
           (it.twd ? '<span class="' + (it.twdEst ? "lg-est" : "") + '">' + L.twdPaid + (it.twdEst ? L.estTag : "") + "（" + L.twdRate.replace("{r}", (Math.round(it.twd / it.amount * 10000) / 10000)) + "）</span>" : "") + (self ? "<span>" + L.selfTag + "</span>" : "<span>" + how + "</span>") + "</p>" +
-        (rv ? '<p class="fine lg-vrfd">' + L.refundView.replace("{g}", money(it.gross, it.cur)).replace("{x}", money(rnd(rex.total, it.cur), it.cur)).replace("{r}", money(rv.total, it.cur)).replace("{how}", rv.got ? L.refundHowGot : L.refundHowEst.replace("{f}", feeOf(it.raw))).replace("{n}", money(it.amount, it.cur)) + "</p>" : "") +
+        (rv ? '<p class="fine lg-vrfd">' + L.refundView.replace("{g}", money(it.gross, it.cur)).replace("{x}", money(rnd(rex.total, it.cur), it.cur)).replace("{back}", rv.got ? L.refundHowGot.replace("{r}", gotText(it.raw, rv)) : '<span class="lg-est">' + L.refundHowEst.replace("{r}", money(rv.total, it.cur)).replace("{f}", feeOf(it.raw)) + "</span>").replace("{n}", money(it.amount, it.cur)) + "</p>" : "") +
         (self ? "" : '<p class="lg-shares">' + each(who, function (n) { return '<span class="lg-sh' + (n === me ? " is-mine" : "") + '">' + n + " " + showMoney(s[n], it) + "</span>"; }) + "</p>") +
         ((it.lines || []).length ? '<p class="lg-vh">' + L.linesTag + (lk !== 1 || twdNote ? '<span class="lg-vadj">' + (twdNote ? L.linesAdjTwd.replace("{a}", money(lsum, it.cur)).replace("{b}", money(it.amount, it.cur)).replace("{c}", money(it.twd, "台幣"))
           : (rv ? L.linesAdjRfd : L.linesAdj).replace("{a}", money(lsum, it.cur)).replace("{b}", money(base.amount, it.cur))) + "</span>" : "") + '</p><ul class="lg-vlines">' + each(it.lines, function (l, j) {
@@ -3550,6 +3577,7 @@
         saveView(); draw(); return;
       }
       if (e.target.closest("[data-chart]")) { chartOpen = !chartOpen; saveView(); draw(); return; }
+      if (e.target.closest("[data-others]")) { others = !others; draw(); return; }
       var ab = e.target.closest("[data-acct]");
       if (ab) { var act = ab.getAttribute("data-acct"), aid = ab.getAttribute("data-id"); if (act === "topup") askTopup(acctOf(aid)); else if (act === "payee") askPayee(); else askAcct(aid ? acctOf(aid) : null); return; }
       var cp = e.target.closest("[data-copy]");
@@ -3561,7 +3589,7 @@
       var ex = e.target.closest("[data-exp]");
       if (ex) { exportCsv(ex.getAttribute("data-exp")); return; }
       if (e.target.closest("[data-zoom]")) return;
-      var r = e.target.closest(".lg-row");
+      var r = e.target.closest(".lg-row,.lg-rfdgo");
       if (r) showItem(items[+r.getAttribute("data-i")]);
     });
     T.ledgerOpen = open;

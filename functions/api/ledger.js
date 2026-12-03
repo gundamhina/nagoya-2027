@@ -23,7 +23,7 @@
  *       lines（明細 [{ name, amount, who, jan }]，who 是家庭名字或「大家分」，jan 是收據上的商品條碼（選填，存在明細裡查商品用），tax 是退稅稅率 "8"／"10"／"0"（不退稅），選填；有明細時 among 是「大家分」那幾行由哪幾家分，可以空著）。
  *       split（{ 家庭: 應分金額 }，網頁照上面的規則算好的，加起來要等於金額）、
  *       twd（日圓的帳刷卡實付的台幣，選填，存進「實付台幣」；台幣的帳不存）、twdEst（true＝還是刷卡當下的預估金額，存進「實付預估」）、
- *       refund（true＝會退稅，存進「會退稅」）、refundFee（這筆的手續費 %，選填）、refundGot（實際退回，選填）、
+ *       refund（true＝會退稅，存進「會退稅」）、refundFee（這筆的手續費，稅額的 %，選填）、refundGot（實際退回，選填）、refundTwd（true＝實際退回填的是台幣，存進「退回台幣」）、
  *       net（會退稅時大家要分的金額＝金額 − 退回，網頁算好的；這時 split 加起來等於 net，分攤表「付了」也記 net，因為退回的錢歸付款家庭）。
  * 存檔後把 split 寫進「分攤」表（一家一列：付了、應分，記帳當下的數字），Notion 上可以照家庭加總；刪除時一起刪。
  * 日圓的帳有填實付台幣時，分攤表記換算後的台幣（照實付 ÷ 日圓金額的比例），讀回來時再換回日圓。
@@ -95,6 +95,7 @@ export async function onRequestGet({ env }) {
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
 
+function refundTwd(it) { return !!it.refundTwd && it.cur === "日圓" && Number(it.twd) > 0; }
 /* 記帳設定表裡某一列（預設「日圓匯率」；沒有就是 null） */
 async function rateRow(env, key) {
   const j = await notion(env, "databases/" + SETTINGS_DB + "/query", "POST", { page_size: 1, filter: { property: "名稱", title: { equals: key || RATE_KEY } } });
@@ -227,7 +228,9 @@ function props(it, names, by) {
     "實付預估": { checkbox: it.cur === "日圓" && Number(it.twd) > 0 && !!it.twdEst },
     "會退稅": { checkbox: !!it.refund },
     "退稅手續費": { number: (() => { if (!it.refund || it.refundFee === null || it.refundFee === "" || it.refundFee === undefined) return null; const f = Math.round(Number(it.refundFee) * 100) / 100; return f >= 0 && f < 100 ? f : null; })() },
-    "實際退回": { number: (() => { const g = Math.round(Number(it.refundGot) * 100) / 100; return it.refund && g > 0 && g < amount ? g : null; })() },
+    /* 實際退回：跟這筆同幣別；勾了退回台幣就是台幣（要小於刷卡實付台幣） */
+    "實際退回": { number: (() => { const g = Math.round(Number(it.refundGot) * 100) / 100, lim = refundTwd(it) ? Number(it.twd) : amount; return it.refund && g > 0 && g < lim ? g : null; })() },
+    "退回台幣": { checkbox: !!it.refund && refundTwd(it) },
     "記帳人": { rich_text: rich(by) },
     "日期": /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || "")) ? { date: { start: it.date } } : { date: null }
   };
