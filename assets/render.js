@@ -2354,7 +2354,7 @@
     var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
     var items = [], repays = [], accounts = [], payees = [], rateVal = 0.2, feeVal = 25, loaded = false, dlg = null, savedAt = 0, stale = false;
     /* 清單看哪一種（all＝全部帳目、mine＝我家花的）和分類篩選；記在這支手機上 */
-    var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, others = false, folded = {}, dayFold = {}, storeOpen = {};
+    var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, others = false, rfdF = false, folded = {}, dayFold = {}, storeOpen = {};
     try { var vs = JSON.parse(localStorage.getItem(VK)) || {}; view = vs.view === "mine" ? "mine" : "all"; catF = L.cats.indexOf(vs.cat) >= 0 ? vs.cat : ""; group = vs.group === "cat" ? "cat" : "day"; chartOpen = vs.chart !== false; } catch (x) {}
     function saveView() { try { localStorage.setItem(VK, JSON.stringify({ view: view, cat: catF, group: group, chart: chartOpen })); } catch (x) {} }
     function famOf(n) { return T.people.families.filter(function (f) { return f.adults === n; })[0]; }
@@ -2574,9 +2574,12 @@
         items.map(function (it, i) { return { i: i, date: it.date || "", cur: settleCur(it), cat: it.cat, amt: it.amount * showK(it) }; })
           .filter(function (r) { return others || rel(items[r.i]); })
           .sort(function (a, b) { return b.date.localeCompare(a.date) || a.i - b.i; }).map(function (r) { r.html = itemRow(r.i); return r; });
+      /* 只看會退稅的帳（有會退稅的帳才出現這顆按鈕） */
+      var hasRfd = items.some(function (it) { return it.raw; });
+      if (rfdF && hasRfd) rows = rows.filter(function (r) { return items[r.i].raw; });   /* 統計圖也只算退稅的 */
       var shown = rows.filter(function (r) { return !catF || r.cat === catF; });
       var tog = function (key, list) { return '<div class="lg-views" role="group">' + each(list, function (o) { return '<button type="button" data-' + key + '="' + o[0] + '" aria-pressed="' + o[2] + '">' + o[1] + "</button>"; }) + "</div>"; };
-      var html = '<div class="lg-tools">' + tog("view", [["all", L.viewAll, !mine], ["mine", L.viewMine, mine]]) + tog("group", [["day", L.byDay, group === "day"], ["cat", L.byCat, group === "cat"]]) + "</div>" +
+      var html = '<div class="lg-tools">' + tog("view", [["all", L.viewAll, !mine], ["mine", L.viewMine, mine]]) + tog("group", [["day", L.byDay, group === "day"], ["cat", L.byCat, group === "cat"]]) + (hasRfd ? tog("rfd", [["", L.onlyRefund, rfdF]]) : "") + "</div>" +
         (rows.length ? catChart(rows) : "");
       if (mine) {
         var yen = 0, twd = 0;
@@ -3578,6 +3581,7 @@
       }
       if (e.target.closest("[data-chart]")) { chartOpen = !chartOpen; saveView(); draw(); return; }
       if (e.target.closest("[data-others]")) { others = !others; draw(); return; }
+      if (e.target.closest("[data-rfd]")) { rfdF = !rfdF; draw(); return; }
       var ab = e.target.closest("[data-acct]");
       if (ab) { var act = ab.getAttribute("data-acct"), aid = ab.getAttribute("data-id"); if (act === "topup") askTopup(acctOf(aid)); else if (act === "payee") askPayee(); else askAcct(aid ? acctOf(aid) : null); return; }
       var cp = e.target.closest("[data-copy]");
