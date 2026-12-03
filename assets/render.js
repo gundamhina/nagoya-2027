@@ -3995,4 +3995,63 @@
       if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
     });
   })();
+
+  /* ---------- 下拉選單：點開改用網站風格的選單 ----------
+     手機點開的清單是系統畫的，網站改不了樣子，所以攔下點擊，改跳出跟「附近有什麼」同一套的卡片視窗：
+     標題取選單的 aria-label 或包著它的 label 文字，每個選項一顆大按鈕（目前選的標黃，分組的照 optgroup 加小標），
+     點了就設定值、送出 change 事件（原本接 change 的程式照舊），關掉視窗。
+     鍵盤（空白鍵、方向鍵）還是用系統的選單；不想換的選單加 data-native。
+     手機上手指按在選單上又滑動是在捲頁面，不打開 */
+  (function () {
+    var dlg = null, cur = null, tx = 0, ty = 0;
+    function want(el) { var s = el && el.closest && el.closest("select"); return s && !s.multiple && !s.disabled && !s.hasAttribute("data-native") ? s : null; }
+    function title(s) {
+      var a = s.getAttribute("aria-label");
+      if (a) return a;
+      var l = s.closest("label");
+      return l ? (l.firstChild && l.firstChild.nodeType === 3 ? l.firstChild.textContent : l.textContent.replace(s.textContent, "")).trim() : "";
+    }
+    function btn(o, i) {
+      return '<button type="button" class="tp-b sn-b' + (o.selected ? " is-mine" : "") + '" data-oi="' + i + '"' + (o.disabled ? " disabled" : "") + '><span class="nm">' + attr(o.textContent) + "</span></button>";
+    }
+    function open(s) {
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.className = "teampick selpick";
+        document.body.appendChild(dlg);
+        dlg.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-oi]");
+          if (b && cur) {
+            cur.selectedIndex = +b.getAttribute("data-oi");
+            cur.dispatchEvent(new Event("input", { bubbles: true }));
+            cur.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          if (b || e.target === dlg || e.target.closest(".sn-x")) dlg.close();
+        });
+      }
+      cur = s;
+      var opts = [].slice.call(s.options), html = "", last = null;
+      opts.forEach(function (o, i) {
+        var g = o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : null;
+        if (g !== last && g) html += '<p class="selpick-g">' + attr(g) + "</p>";
+        last = g;
+        html += btn(o, i);
+      });
+      var t = title(s);
+      dlg.innerHTML = '<div class="tp-in"><div class="tp-list">' + (t ? "<h2>" + attr(t) + "</h2>" : "") + '<div class="sn-list tp-list">' + html + "</div>" +
+        '<button type="button" class="tp-all sn-x">' + T.ask.cancel + "</button></div></div>";
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      /* 開的時候焦點放在目前選的那顆（不然會落在第一顆，看起來像選了它） */
+      var on = dlg.querySelector(".is-mine") || dlg.querySelector(".sn-x");
+      on.focus({ preventScroll: true }); on.scrollIntoView({ block: "center" });
+    }
+    /* 滑鼠：按下就攔（不讓系統選單出來）。觸控：放開時才開，滑動過就當作捲頁面 */
+    document.addEventListener("mousedown", function (e) { var s = want(e.target); if (s && e.button === 0) { e.preventDefault(); s.focus(); open(s); } }, true);
+    document.addEventListener("touchstart", function (e) { var t = e.touches[0]; tx = t.clientX; ty = t.clientY; }, { capture: true, passive: true });
+    document.addEventListener("touchend", function (e) {
+      var s = want(e.target), t = e.changedTouches[0];
+      if (!s || Math.abs(t.clientX - tx) > 10 || Math.abs(t.clientY - ty) > 10) return;
+      e.preventDefault(); open(s);
+    }, { capture: true, passive: false });
+  })();
 })(window.TRIP);

@@ -15,6 +15,7 @@
   --mincho:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;
   --round:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;
   --line:3px solid var(--edge); --r:20px;
+  --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233e3a39' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");   /* 下拉選單的 ▾，顏色跟 --ink 一樣 */
 }
 :root[data-theme="dark"]{
   --paper:#1e1c19; --card:#292622; --ink:#f1eadf; --body:#d2c9bb; --muted:#9e9486;
@@ -24,6 +25,7 @@
   --green:#a9cd94; --green-2:#2e3a27; --green-ink:#b4d79c; --sky:#8fbdd2; --sky-2:#26323a;
   --g-spring:#b4d6a0; --g-village:#ecd29b; --g-meet:#d6c4e4;
   --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-stripe:#3d3833; --dash:#6d6458;
+  --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f1eadf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -34,6 +36,7 @@
     --green:#a9cd94; --green-2:#2e3a27; --green-ink:#b4d79c; --sky:#8fbdd2; --sky-2:#26323a;
     --g-spring:#b4d6a0; --g-village:#ecd29b; --g-meet:#d6c4e4;
     --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-stripe:#3d3833; --dash:#6d6458;
+  --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f1eadf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 *{box-sizing:border-box;}
@@ -1809,3 +1812,11 @@ body.is-cond .tabs-more{display:none;}
 .ledger.lg-sum .num{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .ledger.lg-sum .row-head .cell-w:not(:first-child){text-align:right;}
 @media(max-width:420px){.ledger.lg-sum .num{font-size:12px;}}
+
+/* 下拉選單：關起來的樣子照網站（圓角框、自己的 ▾、深色配色），點開還是手機原生的選擇器。
+   第一條是沒另外設樣式的選單的底；第二條比各區塊的 select 規則權重高，箭頭和右邊留白才不會被蓋掉 */
+select{font:inherit;color:var(--ink);background-color:var(--card);border:2px solid var(--edge);border-radius:10px;padding:5px 8px;}
+:root select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:var(--sel-arrow);background-repeat:no-repeat;background-position:right 9px center;background-size:10px 6px;padding-right:26px;cursor:pointer;}
+/* 網站風格的下拉選單視窗：分組小標 */
+.selpick-g{margin:10px 0 0;font-size:12px;letter-spacing:.14em;color:var(--salmon-ink);}
+.selpick .sn-b[disabled]{opacity:.4;cursor:default;}
