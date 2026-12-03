@@ -24,8 +24,8 @@ function prompt(cats) {
 }
 function receiptPrompt(cats) {
   return "這是一張收據或發票的照片（多半在日本，也可能在台灣）。請只回答一段 JSON，不要其他文字：" +
-    '{"title":"店名，用台灣常用的繁體中文或照抄店名","amount":總金額的數字（含稅的合計，沒有逗號）,"cur":"日圓或台幣","date":"YYYY-MM-DD","cat":"分類","pay":"付款方式，照收據上印的抄（例如 現金、クレジット、VISA、JCB、PayPay、交通系IC、Suica），不要抄卡號或任何數字，看不到就空字串","last4":"收據上印的卡號（信用卡或 IC 卡，例如 ************1234、JE****1234）最後 4 碼，沒印就空字串",' +
-    '"items":[{"ja":"商品名稱，照收據上印的原文抄；前面的商品編號、後面的「軽」「※」這類稅率記號不要抄","zh":"中文名稱（規則見下面）","price":這樣商品最後實際的金額,"jan":"商品名稱下面印的 JAN 條碼數字（13 碼或 8 碼，例如 4902750650060），沒有就空字串"}]}。items 照收據上的順序，最多 60 行，不要放小計、合計、稅、找零、點數。' +
+    '{"title":"店名，用台灣常用的繁體中文或照抄店名","amount":總金額的數字（含稅的合計，沒有逗號）,"cur":"日圓或台幣","date":"YYYY-MM-DD","cat":"分類","pay":"付款方式，照收據上印的抄（例如 現金、クレジット、VISA、JCB、PayPay、交通系IC、Suica），不要抄卡號或任何數字，看不到就空字串","last4":"收據上印的卡號（信用卡或 IC 卡，例如 ************1234、JE****1234）最後 4 碼，沒印就空字串","taxIn":商品價格含稅填 true（印「税込」「内税」「内消費税」），不含稅填 false（印「税抜」「外税」「本体価格」，合計前另外加一行消費税），看不出來填 true,' +
+    '"items":[{"ja":"商品名稱，照收據上印的原文抄；前面的商品編號、後面的「軽」「※」這類稅率記號不要抄","zh":"中文名稱（規則見下面）","price":這樣商品最後實際的金額,"jan":"商品名稱下面印的 JAN 條碼數字（13 碼或 8 碼，例如 4902750650060），沒有就空字串","rate":稅率數字，品名旁有「軽」「※」「*」這類輕減稅率記號或收據說是 8% 對象的填 8，其他填 10}]}。items 照收據上的順序，最多 60 行，不要放小計、合計、稅、找零、點數。' +
     "price 要用那樣商品最右邊的小計（單價×數量、扣掉折扣或免稅之後），不要用「本体」「単価」「@」後面的單價，也不要用「値引」「免税額」那幾行的數字；一樣商品只算一行。" +
     "照片可能只拍到收據的一段（沒有店名或合計），那就只讀拍到的商品，其他欄位填空字串、金額 0。" +
     "zh 不要逐字翻譯、不要音譯：先判斷那是什麼東西（看店名和品名猜是甜點、麵包、飲料、藥妝、衣服…），寫台灣人一看就懂的常見叫法，6 個字以內。" +
@@ -74,9 +74,10 @@ export async function onRequestPost({ request, env }) {
       const amount = Number(String(j.amount || "").replace(/[^\d.]/g, ""));
       const cat = text(j.cat, 20), date = String(j.date || "");
       const items = (Array.isArray(j.items) ? j.items : []).slice(0, 60).map((x) => ({ name: lineName(x || {}), price: Number(String(x && x.price || "").replace(/[^\d.]/g, "")), jan: (() => { const j = String(x && x.jan || "").replace(/\D/g, ""); return isJan(j) ? j : ""; })() }))
+        .map((x, i) => ({ ...x, rate: Number(j.items[i] && j.items[i].rate) === 8 ? 8 : 10 }))
         .filter((x) => x.name && x.price > 0);
       return json({ title: text(j.title, 60), amount: amount > 0 ? amount : 0, cur: j.cur === "台幣" ? "台幣" : j.cur === "日圓" ? "日圓" : "",
-        date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", cat: cats.indexOf(cat) >= 0 ? cat : "", items,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", cat: cats.indexOf(cat) >= 0 ? cat : "", items, taxIn: j.taxIn !== false && j.taxIn !== "false",   /* false＝收據商品價是未稅價 */
         last4: (() => { const d = String(j.last4 || "").replace(/\D/g, ""); return d.length >= 4 ? d.slice(-4) : ""; })(),   /* 只回傳最後 4 碼 */
         pay: text(String(j.pay || "").replace(/[\d*＊#×xX-]{3,}/g, "").replace(/\d/g, ""), 20) });   /* 付款方式：數字一律拿掉，不留卡號 */
     }

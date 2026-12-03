@@ -14,6 +14,7 @@
  *   付款帳戶只能改自己家的；item.acct 是這筆用哪個帳戶付（付款帳戶表的 id，選填）。GET 多回傳 accounts（全部家庭的帳戶）。
  *   POST /api/ledger  { action: "payee-save", pass, family, payee: { code, acct, qr: [{ type, data }], keep: [第幾張…] } }   自己家的收款方式（旅伴表）；GET 多回傳 payees
  *   POST /api/ledger  { action: "rate", pass, family, rate }         改參考匯率（「記帳設定」表，大家共用；只用來估「我家花的」換成台幣、還款時的預設匯率）；沒設過就是 0.2
+ *   POST /api/ledger  { action: "fee", pass, family, fee }           改退稅的預設手續費 %（「記帳設定」表「退稅手續費」那一列，大家共用）；沒設過就是 2。GET 多回傳 fee
  *
  * item：title、amount（大於 0）、cur（日圓／台幣）、date（YYYY-MM-DD）、cat、payer、method、among（家庭名字陣列）、
  *       ratio（{ 家庭名字: 比例 }，舊的自訂分攤用）、fixed（{ 家庭名字: 金額 }，手動改過金額的家庭）、note、shop（待購清單那一列的 id，選填）、
@@ -21,14 +22,16 @@
  *       keep（修改時：{ receipts: [第幾張…], photos: [第幾張…] } 原本的照片留哪幾張；沒給 keep 就全部留著）、
  *       lines（明細 [{ name, amount, who, jan }]，who 是家庭名字或「大家分」，jan 是收據上的商品條碼（選填，存在明細裡查商品用），tax 是退稅稅率 "8"／"10"／"0"（不退稅），選填；有明細時 among 是「大家分」那幾行由哪幾家分，可以空著）。
  *       split（{ 家庭: 應分金額 }，網頁照上面的規則算好的，加起來要等於金額）、
- *       twd（日圓的帳刷卡實付的台幣，選填，存進「實付台幣」；台幣的帳不存）、twdEst（true＝還是刷卡當下的預估金額，存進「實付預估」）。
+ *       twd（日圓的帳刷卡實付的台幣，選填，存進「實付台幣」；台幣的帳不存）、twdEst（true＝還是刷卡當下的預估金額，存進「實付預估」）、
+ *       refund（true＝會退稅，存進「會退稅」）、refundFee（這筆的手續費 %，選填）、refundGot（實際退回，選填）、
+ *       net（會退稅時大家要分的金額＝金額 − 退回，網頁算好的；這時 split 加起來等於 net，分攤表「付了」也記 net，因為退回的錢歸付款家庭）。
  * 存檔後把 split 寫進「分攤」表（一家一列：付了、應分，記帳當下的數字），Notion 上可以照家庭加總；刪除時一起刪。
  * 日圓的帳有填實付台幣時，分攤表記換算後的台幣（照實付 ÷ 日圓金額的比例），讀回來時再換回日圓。
  * 分攤表沒寫成功時帳目還是存了，回傳 warn: "split"（網頁請他再存一次）。GET 的每一筆帶 split（分攤表裡的應分），沒有就沒有這個欄位。
  * 家庭名字只接受 Notion「旅伴」表裡有的。修改、刪除之前先確認那一頁真的在「帳目」表裡。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { payeeItem, cleanAcct, cleanBankCode, ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
+import { payeeItem, cleanAcct, cleanBankCode, ACCOUNT_DB, ACCOUNT_TYPES, accountItem, formatTopups, isJan, cleanTax, scaleTo, LEDGER_DB, SPLIT_DB, REPAY_DB, SETTINGS_DB, RATE_KEY, DEFAULT_RATE, FEE_KEY, DEFAULT_FEE, repayItem, repayItems, cleanSplit, splitWant, splitsOf, CURS, METHODS, LEDGER_CATS, SHARED, ledgerItem, ledgerItems, formatRatio, formatLines, formatAmounts } from "../../lib/ledger.mjs";
 import { chunks, FAMILY_DB } from "../../lib/private.mjs";
 import { json, notion, queryAll, bare, text, rich, readWrite, families, uploadFile } from "../../lib/server.mjs";
 
@@ -70,27 +73,31 @@ const ID = /^[0-9a-f-]{32,36}$/i;
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, splits, repays, rate, accounts, payees] = await Promise.all([
+    const [rows, splits, repays, rate, accounts, payees, fee] = await Promise.all([
       queryAll(env, LEDGER_DB, rowOf),
       queryAll(env, SPLIT_DB, rowOf).then(splitsOf, (e) => { console.warn("ledger_split_read_failed", e.message); return {}; }),
       queryAll(env, REPAY_DB, rowOf).then(repayItems, (e) => { console.warn("ledger_repay_read_failed", e.message); return []; }),
       rateRow(env).then((r) => (r && r["數值"] > 0 ? r["數值"] : DEFAULT_RATE), (e) => { console.warn("ledger_rate_read_failed", e.message); return DEFAULT_RATE; }),
       queryAll(env, ACCOUNT_DB, rowOf).then((rs) => rs.map(accountItem).filter((a) => a.name && a.fam), (e) => { console.warn("ledger_account_read_failed", e.message); return []; }),
-      queryAll(env, FAMILY_DB, rowOf).then((rs) => rs.filter((r) => r["家庭"] && r["代號"]).map(payeeItem).filter((p) => p.acct || p.qr.length), (e) => { console.warn("ledger_payee_read_failed", e.message); return []; })
+      queryAll(env, FAMILY_DB, rowOf).then((rs) => rs.filter((r) => r["家庭"] && r["代號"]).map(payeeItem).filter((p) => p.acct || p.qr.length), (e) => { console.warn("ledger_payee_read_failed", e.message); return []; }),
+      rateRow(env, FEE_KEY).then((r) => (r && r["數值"] >= 0 && r["數值"] < 100 ? r["數值"] : DEFAULT_FEE), (e) => { console.warn("ledger_fee_read_failed", e.message); return DEFAULT_FEE; })
     ]);
-    /* split 一律給日圓帳的日圓金額：刷卡實付的帳在分攤表記的是台幣，換回日圓 */
+    /* split 一律給日圓帳的日圓金額：刷卡實付的帳在分攤表記的是台幣，換回日圓（會退稅的帳加起來是退稅後的金額，照比例換回） */
     return json({ items: ledgerItems(rows).map((it) => {
       const s = splits[it.id.replace(/-/g, "")];
-      if (s) it.split = it.cur === "日圓" && s.cur === "台幣" && it.twd > 0 ? scaleTo(s.owe, it.twd, it.amount) : s.owe;
+      if (s) {
+        const sum = Object.keys(s.owe).reduce((t, k) => t + s.owe[k], 0);
+        it.split = it.cur === "日圓" && s.cur === "台幣" && it.twd > 0 ? scaleTo(s.owe, it.twd, it.refund ? Math.round(sum * it.amount / it.twd * 100) / 100 : it.amount) : s.owe;
+      }
       return it;
-    }), repays, rate, accounts, payees });
+    }), repays, rate, accounts, payees, fee });
   }
   catch (e) { console.error("ledger_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
 
-/* 記帳設定表裡「日圓匯率」那一列（沒有就是 null） */
-async function rateRow(env) {
-  const j = await notion(env, "databases/" + SETTINGS_DB + "/query", "POST", { page_size: 1, filter: { property: "名稱", title: { equals: RATE_KEY } } });
+/* 記帳設定表裡某一列（預設「日圓匯率」；沒有就是 null） */
+async function rateRow(env, key) {
+  const j = await notion(env, "databases/" + SETTINGS_DB + "/query", "POST", { page_size: 1, filter: { property: "名稱", title: { equals: key || RATE_KEY } } });
   return j.results[0] ? rowOf(j.results[0]) : null;
 }
 /* 分攤表裡某一筆帳目的列 */
@@ -218,6 +225,9 @@ function props(it, names, by) {
     "備註": { rich_text: rich(text(it.note, 200)) },
     "實付台幣": { number: (() => { const t = Math.round(Number(it.twd) * 100) / 100; return it.cur === "日圓" && t > 0 && t < 1e9 ? t : null; })() },
     "實付預估": { checkbox: it.cur === "日圓" && Number(it.twd) > 0 && !!it.twdEst },
+    "會退稅": { checkbox: !!it.refund },
+    "退稅手續費": { number: (() => { if (!it.refund || it.refundFee === null || it.refundFee === "" || it.refundFee === undefined) return null; const f = Math.round(Number(it.refundFee) * 100) / 100; return f >= 0 && f < 100 ? f : null; })() },
+    "實際退回": { number: (() => { const g = Math.round(Number(it.refundGot) * 100) / 100; return it.refund && g > 0 && g < amount ? g : null; })() },
     "記帳人": { rich_text: rich(by) },
     "日期": /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || "")) ? { date: { start: it.date } } : { date: null }
   };
@@ -263,6 +273,14 @@ export async function onRequestPost({ request, env }) {
       else await notion(env, "pages", "POST", { parent: { database_id: SETTINGS_DB }, properties: props });
       return json({ rate });
     }
+    if (b.action === "fee") {
+      const fee = Math.round(Number(b.fee) * 100) / 100;
+      if (!(fee >= 0 && fee < 100)) return json({ error: "bad-fee" }, 400);
+      const row = await rateRow(env, FEE_KEY), props = { "名稱": { title: rich(FEE_KEY) }, "數值": { number: fee }, "記帳人": { rich_text: rich(b.family) } };
+      if (row) await notion(env, "pages/" + row._id, "PATCH", { properties: props });
+      else await notion(env, "pages", "POST", { parent: { database_id: SETTINGS_DB }, properties: props });
+      return json({ fee });
+    }
     if (b.action === "repay-delete") {
       if (!ID.test(String(b.id || ""))) return json({ error: "not-found" }, 404);
       const page = await notion(env, "pages/" + b.id, "GET");
@@ -276,16 +294,18 @@ export async function onRequestPost({ request, env }) {
     const p = props(it, names, b.family);
     if (p.error) return json({ error: p.error }, 400);
     const amount = p.props["金額"].number;
-    const owe = it.split ? cleanSplit(it.split, names, amount) : null;
+    /* 會退稅：大家分的是退稅後的金額 net（網頁算好送來，要在 0 和金額之間） */
+    const net = it.refund && Number(it.net) > 0 && Number(it.net) <= amount ? Math.round(Number(it.net) * 100) / 100 : amount;
+    const owe = it.split ? cleanSplit(it.split, names, net) : null;
     if (it.split && !owe) return json({ error: "bad-split" }, 400);
     /* 存好之後：分攤表一起更新，回傳的那一筆帶 split（舊版網頁沒送 split 就不動分攤表） */
     const finish = async (page) => {
       const item = ledgerItem(rowOf(page));
       if (!owe) return json({ item });
       /* 日圓的帳有填刷卡實付：分攤表記換算後的台幣（付款家庭付了＝實付台幣，各家照比例），Notion 的台幣加總才會包含刷卡的錢 */
-      const twd = p.props["實付台幣"].number;
+      const twd = p.props["實付台幣"].number, twdNet = twd ? Math.round(twd * net / amount * 100) / 100 : 0;
       const ok = await trySync(env, page.id, p.props["項目"].title[0].text.content, twd ? "台幣" : p.props["幣別"].select.name,
-        twd ? splitWant(it.payer, twd, scaleTo(owe, amount, twd)) : splitWant(it.payer, amount, owe));
+        twd ? splitWant(it.payer, twdNet, scaleTo(owe, net, twdNet)) : splitWant(it.payer, net, owe));
       item.split = owe;
       return json(ok ? { item } : { item, warn: "split" });
     };

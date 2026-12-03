@@ -1458,6 +1458,14 @@ html:has(#map.is-active){overflow-y:hidden;}
 .shopnear .sn-t{font-size:18px;letter-spacing:.04em;}
 .shopnear .sn-t::before{content:"🛒 ";}
 .shopnear .sn-n{font-size:13px;opacity:.85;}
+/* 「我在店裡」＋「計算機」一排 */
+.shoprow{display:flex;gap:10px;margin:0 0 clamp(14px,2vw,22px);}
+.shoprow .shopnear{flex:1;min-width:0;margin:0;}
+.shopcalc{display:flex;flex-direction:column;justify-content:center;gap:2px;flex:0 0 auto;padding:12px 14px;color:var(--ink);text-decoration:none;background:var(--card);border:var(--line);border-radius:20px;}
+.shopcalc:only-child{flex:1;}
+.shopcalc .sn-t{font-size:17px;letter-spacing:.02em;white-space:nowrap;}
+.shopcalc .sn-t::before{content:"🧮 ";}
+.shopcalc .sn-n{font-size:12.5px;color:var(--muted);}
 .sn-b{grid-template-columns:1fr;}
 .sn-st:empty{display:none;}
 .sp-photo{grid-column:1 / -1;display:flex;flex-direction:column;gap:4px;}
@@ -1580,6 +1588,17 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-form .lg-twd .lg-chk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--body);}
 .lg-form .lg-twd.is-need input[name=twd]{border-color:var(--mustard);background:var(--mustard-2);}
 .lg-est{color:var(--salmon-ink);}
+/* 會退稅：勾了才展開手續費、實際退回和摘要 */
+.lg-form .lg-refund{display:flex;flex-direction:column;gap:6px;}
+.lg-form .lg-refund > .lg-chk{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13.5px;color:var(--ink);}
+.lg-form .lg-refx[hidden]{display:none;}
+.lg-form .lg-refx{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--mustard-2);border-radius:12px;}
+.lg-form .lg-refsum{margin:0;color:var(--body);}
+.lg-form .lg-refx .lg-amt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+.lg-form .lg-refx input{min-width:0;}
+.lg-rfd{color:var(--salmon-ink);}
+.lg-vrfd{margin:4px 0 0;}
+.lg-feeline{margin-top:14px;}
 .lg-rate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:-4px 0 10px;font-size:14px;}
 .lg-rate label{display:flex;align-items:center;gap:6px;}
 .lg-ratein{width:5.5em;font:inherit;font-size:16px;padding:4px 8px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);text-align:right;}
@@ -1721,14 +1740,13 @@ body.is-cond .tabs-more{display:none;}
 .lg-selfsum{margin-top:4px;}
 @media(max-width:480px){.lg-line{grid-template-columns:1fr 72px;}.lg-line select{grid-column:1;}.lg-line .lg-rmline{justify-self:end;}}
 /* 退稅稅率：平常藏起來，打開才每一行多一個選單 */
-.lg-lrows:not(.show-tax) .lt{display:none;}
-.lg-lrows.show-tax .lg-line{grid-template-columns:1fr 84px 110px 84px auto;}
-@media(max-width:480px){.lg-lrows.show-tax .lg-line{grid-template-columns:1fr 72px;}.lg-lrows.show-tax .lg-line select.lt{grid-column:2;}}
+.lg-lrows:not(.show-tax) .lt,.lg-lrows:not(.show-tax) .lx{display:none;}
+/* 會退稅：品名、含稅、未稅、誰的、稅率、✕；手機兩行：品名 含稅 未稅／誰的 稅率 ✕ */
+.lg-lrows.show-tax .lg-line,.lg-lhead{grid-template-columns:1fr 76px 76px 104px 84px 30px;}
+.lg-lhead{display:grid;gap:6px;font-size:12px;color:var(--muted);}
+.lg-lhead[hidden]{display:none;}
+@media(max-width:480px){.lg-lrows.show-tax .lg-line,.lg-lhead{grid-template-columns:1fr 72px 72px;}.lg-lrows.show-tax .lg-line select.lt{grid-column:2;}.lg-lhead span:nth-child(n+4){display:none;}}
 .lg-lbtns{display:flex;flex-wrap:wrap;gap:8px;}
-.lg-form .lg-taxtog{font-size:13px;color:var(--body);background:none;border:2px solid var(--rule);border-radius:99px;padding:4px 12px;cursor:pointer;}
-.lg-form .lg-taxtog::after{content:" ▸";}
-.lg-form .lg-taxtog[aria-expanded="true"]{color:var(--ink);border-color:var(--edge);background:var(--mustard-2);}
-.lg-form .lg-taxtog[aria-expanded="true"]::after{content:" ▾";}
 .lg-taxtip[hidden]{display:none;}
 .lg-vtax{font-size:11px;color:var(--muted);}
 .lg-quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;}
