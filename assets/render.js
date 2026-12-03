@@ -2252,7 +2252,7 @@
     var L = T.ledger, F = L.f, me = FAM.adults, fams = T.people.families.map(function (f) { return f.adults; });
     var items = [], repays = [], accounts = [], payees = [], rateVal = 0.2, loaded = false, dlg = null, savedAt = 0, stale = false;
     /* 清單看哪一種（all＝全部帳目、mine＝我家花的）和分類篩選；記在這支手機上 */
-    var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, folded = {};
+    var VK = "nagoya2027.lgview", view = "all", catF = "", group = "day", chartOpen = true, folded = {}, dayFold = {}, storeOpen = {};
     try { var vs = JSON.parse(localStorage.getItem(VK)) || {}; view = vs.view === "mine" ? "mine" : "all"; catF = L.cats.indexOf(vs.cat) >= 0 ? vs.cat : ""; group = vs.group === "cat" ? "cat" : "day"; chartOpen = vs.chart !== false; } catch (x) {}
     function saveView() { try { localStorage.setItem(VK, JSON.stringify({ view: view, cat: catF, group: group, chart: chartOpen })); } catch (x) {} }
     function famOf(n) { return T.people.families.filter(function (f) { return f.adults === n; })[0]; }
@@ -2465,12 +2465,33 @@
       }) + (catF ? '<button type="button" class="lg-call" data-cat="">' + L.showAll.replace("{c}", catF) + "</button>" : "") + "</div>";
     }
     /* 照日期：新的在上面，每天一個小標題 */
+    /* 照日期：新的在上面；每天一個標題（旁邊是那天的小計，點了可以收起來），底下是那天的帳 */
     function byDay(list) {
-      var day = null, html = "";
-      list.forEach(function (r) {
-        if (r.date !== day) { day = r.date; html += '<p class="lg-day">' + dayLabel(r.date) + "</p>"; }
-        html += r.html;
-      });
+      var html = "", k = 0;
+      while (k < list.length) {
+        var d = list[k].date, j = k;
+        while (j < list.length && list[j].date === d) j++;
+        var day = list.slice(k, j), open = !dayFold[d];
+        html += '<button type="button" class="lg-day" data-day="' + attr(d) + '" aria-expanded="' + open + '"><span>' + dayLabel(d) + "</span><b>" + sumText(day) + "</b></button>" + (open ? storeRows(day) : "");
+        k = j;
+      }
+      return html;
+    }
+    /* 我家花的：同一張收據（同一筆帳）好幾樣東西時，先收在那家店底下（店名、幾樣、小計），點了才展開 */
+    function storeRows(list) {
+      if (view !== "mine") return each(list, function (r) { return r.html; });
+      var html = "", k = 0;
+      while (k < list.length) {
+        var i = list[k].i, j = k;
+        while (j < list.length && list[j].i === i) j++;
+        var grp = list.slice(k, j);
+        if (grp.length > 1) {
+          var open = !!storeOpen[i];
+          html += '<button type="button" class="lg-store" data-store="' + i + '" aria-expanded="' + open + '"><span class="lg-t">' + items[i].title + '</span><span class="lg-c">' + L.storeItems.replace("{n}", grp.length) + "</span><b>" + sumText(grp) + "</b></button>" +
+            (open ? '<div class="lg-store-rows">' + each(grp, function (r) { return r.html; }) + "</div>" : "");
+        } else html += grp[0].html;
+        k = j;
+      }
       return html;
     }
     /* 照分類：一類一塊，標題旁邊是小計，點標題可以收起來 */
@@ -2478,7 +2499,7 @@
       return each(L.cats.filter(function (k) { return list.some(function (r) { return r.cat === k; }); }), function (k) {
         var mine = list.filter(function (r) { return r.cat === k; }), open = !folded[k];
         return '<button type="button" class="lg-ghead" data-fold="' + attr(k) + '" aria-expanded="' + open + '"><span>' + k + " <small>" + mine.length + "</small></span><b>" + sumText(mine) + "</b></button>" +
-          (open ? each(mine, function (r) { return r.html; }) : "");
+          (open ? storeRows(mine) : "");
       });
     }
     /* 我家花的：這趟旅行我家實際花了多少。每一筆裡我家分到的錢都算，不管是誰先付的（別人墊的也算）。
@@ -2489,16 +2510,28 @@
         var s = shares(it), mine = s[me] || 0;
         if (mine <= 0.005) return;
         var base = { i: i, date: it.date || "", cur: settleCur(it), cat: it.cat, payer: it.payer }, lines = it.lines || [], rows = [], adj = lineAdj(it), used = 0;
-        if (lines.some(function (l) { return l.who === me; })) {
+        var whole = Math.round(it.amount) === it.amount;
+        if (lines.length) {
           lines.forEach(function (l, j) {
             if (l.who !== me) return;
-            var a = adj[j];
-            if (Math.round(it.amount) === it.amount) a = Math.round(a);
+            var a = whole ? Math.round(adj[j]) : adj[j];
             used += a; rows.push({ name: l.name, sub: it.title, amt: a });
           });
-          var rest = mine - used;
+          /* 照比例分到的錢：拆回「大家分」的那幾行，各寫品名和我家分到多少（不然只看得到店名，不知道買了什麼） */
+          var rest = mine - used, sh = [];
+          lines.forEach(function (l, j) { if (l.who === SHARED) sh.push(j); });
+          var tot = sh.reduce(function (t, j) { return t + adj[j]; }, 0);
           if (rest < -0.01) rows = [{ name: it.title, amt: mine }];   /* 手動改過金額，明細對不上：整筆列一行 */
-          else if (rest > 0.01) rows.push({ name: it.title, sub: L.mineShared, amt: rest });
+          else if (rest > 0.01 && sh.length && tot > 0) {
+            var left = rest;
+            sh.forEach(function (j, n) {
+              var a = n === sh.length - 1 ? left : rest * adj[j] / tot;
+              if (whole && n < sh.length - 1) a = Math.round(a);
+              left -= a;
+              rows.push({ name: lines[j].name, sub: it.title + "・" + L.mineSharedTag, amt: a });
+            });
+          } else if (rest > 0.01) rows.push({ name: it.title, sub: L.mineShared, amt: rest });
+          if (!rows.length) rows.push({ name: it.title, amt: mine });
         } else rows.push({ name: it.title, amt: mine });
         var sk = showK(it);
         rows.forEach(function (r) { var o = {}; for (var k0 in base) o[k0] = base[k0]; for (var k1 in r) o[k1] = r[k1]; if (sk !== 1) o.amt = Math.round(o.amt * sk); out.push(o); });
@@ -3326,6 +3359,9 @@
       if (e.target.closest(".lg-add")) { open({}); return; }
       var vb = e.target.closest("[data-view]"), cb = e.target.closest("[data-cat]"), gb = e.target.closest("[data-group]"), fb = e.target.closest("[data-fold]");
       if (fb) { var fk = fb.getAttribute("data-fold"); folded[fk] = !folded[fk]; draw(); return; }
+      var db = e.target.closest("[data-day]"), sb = e.target.closest("[data-store]");
+      if (db) { var dk = db.getAttribute("data-day"); dayFold[dk] = !dayFold[dk]; draw(); return; }
+      if (sb) { var sk = sb.getAttribute("data-store"); storeOpen[sk] = !storeOpen[sk]; draw(); return; }
       if (vb || cb || gb) {
         if (vb) view = vb.getAttribute("data-view");
         else if (gb) group = gb.getAttribute("data-group");

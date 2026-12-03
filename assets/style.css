@@ -1495,8 +1495,21 @@ body.is-cond .tabs-more summary .tic{width:16px;height:16px;}
 .lg-move.is-mine{background:var(--mustard-2);}
 /* 帳目清單：日期分組；一筆三行：品名＋金額、分類·誰付·怎麼分·小圖示、有分到錢的各家 */
 .lg-list{display:flex;flex-direction:column;gap:8px;}
-.lg-day{margin:12px 2px 0;font-size:12.5px;letter-spacing:.06em;color:var(--muted);}
+/* 日期標題：旁邊是那天的小計，點了收起來 */
+.lg-day{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 0;padding:4px 2px;font:inherit;font-size:12.5px;letter-spacing:.06em;color:var(--muted);text-align:left;background:transparent;border:0;cursor:pointer;}
 .lg-day:first-child{margin-top:0;}
+.lg-day > span{flex:1;}
+.lg-day b{font-size:12.5px;letter-spacing:0;color:var(--body);}
+.lg-day::before{content:"▾";margin-right:2px;}
+.lg-day[aria-expanded="false"]::before{content:"▸";}
+/* 我家花的：一家店（一張收據）收成一列，點了展開裡面的東西 */
+.lg-store{display:flex;align-items:baseline;gap:8px;width:100%;padding:11px 14px;font:inherit;text-align:left;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:14px;cursor:pointer;}
+.lg-store .lg-t{flex:1;min-width:0;font-size:15px;font-weight:600;}
+.lg-store b{font-size:16px;white-space:nowrap;}
+.lg-store::before{content:"▸";color:var(--muted);}
+.lg-store[aria-expanded="true"]::before{content:"▾";}
+.lg-store[aria-expanded="true"]{border-bottom-left-radius:4px;border-bottom-right-radius:4px;}
+.lg-store-rows{display:flex;flex-direction:column;gap:6px;margin:-2px 0 4px 14px;padding-left:10px;border-left:2px solid var(--rule);}
 .lg-row{display:flex;flex-direction:column;gap:5px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:14px;padding:11px 14px;cursor:pointer;}
 .lg-rtop{display:flex;align-items:baseline;gap:8px;}
 /* 清單上面：全部帳目／我家花的、分類篩選（旁邊是小計） */

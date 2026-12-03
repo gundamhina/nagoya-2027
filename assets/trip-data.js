@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.42",
+  ver: "v3.43",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -37,7 +37,7 @@ window.TRIP = {
     loading: "讀取帳目中…", loadFail: "帳目讀不到，請稍後再重新整理。", staleAt: "沒有網路，顯示的是這支手機 {t} 存的帳目。", waitFresh: "還在抓最新的帳目（或現在沒有網路），抓到才能記帳或修改，免得蓋掉別人剛記的。", add: "＋ 記一筆", settleTitle: "結算", listTitle: "帳目", empty: "還沒有帳目。按「＋ 記一筆」開始。",
     fam: "家庭", paid: "付了", owe: "該分", net: "差額",
     editBtn: "✏️ 修改", close: "關閉", byWho: "{f} 記的",
-    viewAll: "全部帳目", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分",
+    storeItems: "{n} 樣", viewAll: "全部帳目", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分", mineSharedTag: "大家分",
     minePaid: "我家付的", paidFor: "先墊", expMine: "⬇ 匯出我家花的",
     mineEmpty: "這個分類我家還沒有花錢。", catEmpty: "這個分類還沒有帳。",
     rateLabel: "參考匯率 1 日圓 =", rateUnit: "台幣", rateSaved: "參考匯率改成 {r} 了",
