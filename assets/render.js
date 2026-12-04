@@ -274,7 +274,7 @@
       var label = '<g><text class="cm-n' + (p.kind === "stay" ? " cm-n-stay" : "") + '" x="' + f(tx) + '" y="' + f(ty) + '" text-anchor="' + pos[2] + '">' + p.n + "</text>" +
         (p.sub ? '<text class="cm-s" x="' + f(tx) + '" y="' + f(ty + 20 * Q) + '" text-anchor="' + pos[2] + '">' + p.sub + "</text>" : "") + "</g>";
       var href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.q || p.n);
-      return '<a' + (p.cat ? ' class="cm-c-' + p.cat + '"' : "") + ' href="' + attr(href) + '" target="_blank" rel="noopener noreferrer"><title>' + p.n + "：開 Google 地圖</title>" +
+      return '<a' + (p.cat ? ' class="cm-c-' + p.cat + '"' : "") + ' href="' + attr(href) + '" data-icon="' + attr(p.icon || "") + '" data-n="' + attr(p.n) + '" data-q="' + attr(p.q || p.n) + '" data-sub="' + attr(p.sub || "") + '" target="_blank" rel="noopener noreferrer"><title>' + p.n + "：開 Google 地圖</title>" +
         '<circle class="cm-dot ' + tone + '" cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(24 * Q) + '"/>' + '<g class="cm-ic" transform="translate(' + f(x) + " " + f(y) + ') scale(' + IS + ')">' + (ICON[p.icon] || ICON.dot) + "</g>" + label +
         (badges[p.n] ? '<circle class="cm-no" cx="' + f(x - 22) + '" cy="' + f(y - 22) + '" r="12"/><text class="cm-no-t" x="' + f(x - 22) + '" y="' + f(y - 17) + '" text-anchor="middle">' + badges[p.n] + "</text>" : "") + "</a>";
     });
@@ -290,11 +290,12 @@
     var filters = m.filters ? '<div class="cm-filter" role="radiogroup" aria-label="篩選地點">' + each(m.filters, function (fl, i) {
       return '<label><input type="radio" name="cmf-' + m.id + '" value="' + fl.v + '"' + (i ? "" : " checked") + ">" + fl.t + "</label>";
     }) + "</div>" : "";
-    return '<figure class="citymap' + (m.kind ? " cm-" + m.kind : "") + (m.dense ? " cm-dense" : "") + '">' + filters + '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + attr(m.title + "示意地圖") + '">' +
+    /* data-bb、data-wh：「我在哪」把手機定位換算成圖上的點（跟 xy() 同一套算法） */
+    return '<figure class="citymap' + (m.kind ? " cm-" + m.kind : "") + (m.dense ? " cm-dense" : "") + '" data-bb="' + [s, w, n, e].join(",") + '" data-wh="' + W + "," + H + '">' + filters + '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + attr(m.title + "示意地圖") + '">' +
       areas + wash + roads + lines + waves + rails + trees +
       head + alabels + rings + route + links + rivers + sea + scale + north +
       '<g class="cm-marks">' + marks + "</g></svg>" +
-      '<figcaption><span class="mf-t">' + m.title + "</span>" + steps + "</figcaption></figure>";
+      '<figcaption><span class="mf-t">' + m.title + '<button type="button" class="cm-locate">' + T.mapMe.btn + '</button></span><span class="fine cm-me-st" hidden></span>' + steps + "</figcaption></figure>";
   }
   /* 地點小插圖：以 (0,0) 為中心、約 32px 大。ic＝墨線，其餘 class 是填色 */
   var ICON = {
@@ -547,7 +548,8 @@
       if (T.guest || !FAM || !T.coupons.shopping) return calc ? '<div class="shoprow">' + calc + "</div>" : "";
       var Q = T.fab.desc, A = T.transport.places.around, N = T.coupons.shopping.near;
       var cell = function (ic, t, n) { return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn">' + n + "</span>"; };
-      return '<div class="qrow"><button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
+      return '<div class="qrow"><button type="button" class="qb qb-wide shopmap-go">' + cell("🗺", T.shopMap.btn, T.shopMap.lead) + "</button>" +
+        '<button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
         '<button type="button" class="qb" data-q="shopnear">' + cell("🛒", N.btn, Q.near) + "</button>" +
         '<button type="button" class="qb scan-go">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + "</button>" +
         (T.coupons.fx ? '<a class="qb" href="#coupon">' + cell("🧮", T.fab.calc, Q.calc) + "</a>" : "") + "</div>";
@@ -1726,6 +1728,232 @@
     calc();
   })();
 
+  /* ---------- 示意地圖上的「我在哪」 ----------
+     按地圖下面的「📍 我在哪」：問一次手機位置，換算成圖上的點，畫一個會閃的紅點寫「你在這」；
+     不在這張圖的範圍就寫離圖中心大約多遠。手機之前已經允許過定位的，地圖捲進畫面時自動標（一分鐘最多一次）。
+     位置只在這支手機上算，不會送出去。測試可以用網址 at=緯度,經度 */
+  (function () {
+    var M = T.mapMe, testAt = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+    function where(ok, bad) {
+      if (testAt) { ok(+testAt[1], +testAt[2]); return; }
+      if (!navigator.geolocation) { bad(); return; }
+      navigator.geolocation.getCurrentPosition(function (p) { ok(p.coords.latitude, p.coords.longitude); }, bad, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+    }
+    function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " 公里"; }
+    function mark(fig, lat, lon) {
+      var b = fig.getAttribute("data-bb").split(",").map(Number), wh = fig.getAttribute("data-wh").split(",").map(Number);
+      var s = b[0], w = b[1], n = b[2], e = b[3], cos = Math.cos((s + n) / 2 * Math.PI / 180), K = wh[0] / ((e - w) * cos);
+      var x = (lon - w) * cos * K, y = (n - lat) * K, svg = fig.querySelector("svg"), st = fig.querySelector(".cm-me-st"), old = svg.querySelector(".cm-me");
+      if (old) old.remove();
+      st.hidden = false;
+      if (x < 0 || x > wh[0] || y < 0 || y > wh[1]) {
+        var cl = (s + n) / 2, co = (w + e) / 2, dx = (lon - co) * 111320 * cos, dy = (lat - cl) * 111320;
+        st.textContent = M.out.replace("{d}", far(Math.sqrt(dx * dx + dy * dy)));
+        return;
+      }
+      st.textContent = "";
+      st.hidden = true;
+      var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "cm-me");
+      g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
+      g.innerHTML = '<circle class="cm-me-pulse" r="16"/><circle class="cm-me-dot" r="11"/><text class="cm-me-t" y="-22" text-anchor="middle">' + M.here + "</text>";
+      svg.appendChild(g);
+    }
+    function locate(fig) {
+      var st = fig.querySelector(".cm-me-st");
+      st.hidden = false; st.textContent = M.busy;
+      where(function (lat, lon) { fig._at = Date.now(); mark(fig, lat, lon); }, function () { st.textContent = M.noLoc; });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".cm-locate");
+      if (b) { e.preventDefault(); locate(b.closest(".citymap")); }
+    });
+    /* 已經允許過定位：地圖捲進畫面就自動標 */
+    function auto() {
+      if (!("IntersectionObserver" in window)) return;
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (en) { var f = en.target; if (en.isIntersecting && !(Date.now() - (f._at || 0) < 60000)) { f._at = Date.now(); where(function (lat, lon) { mark(f, lat, lon); }, function () {}); } });
+      }, { threshold: 0.3 });
+      [].forEach.call(document.querySelectorAll(".citymap[data-bb]"), function (f) { io.observe(f); });
+    }
+    if (testAt) auto();
+    else if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "geolocation" }).then(function (r) { if (r.state === "granted") auto(); }, function () {});
+    T.mapMark = mark; T.mapWhere = where; T.mapTestAt = testAt;
+  })();
+
+  /* ---------- 逛街地圖 ----------
+     按「🗺 逛街地圖」：抓位置，自動打開你所在的那一張示意地圖（行程每天的地圖、交通頁的城市圖，有好幾張都包含你時選範圍最小、最詳細的），
+     紅點跟著你走（watchPosition，關掉就停）；走出這張圖、進到另一張的範圍就自動換圖。
+     待購清單裡有東西、地點表裡有座標的店，在圖上標「🛍 店名 要買 N 樣」（我們家要買、還沒買的；沒有就寫全部幾樣），點了跳到那家店的待購清單。
+     附近沒有示意地圖就說一聲，給一顆「附近有什麼」 */
+  (function () {
+    var S = T.shopMap, dlg = null, watch = null, cur = null;
+    function maps() { return (T.itinerary.walkMaps || []).concat(T.transport.cityMaps || []).filter(function (m) { return m && m.bbox; }); }
+    function inside(m, lat, lon) { return lat >= m.bbox[0] && lat <= m.bbox[2] && lon >= m.bbox[1] && lon <= m.bbox[3]; }
+    function pick(lat, lon) {
+      return maps().filter(function (m) { return inside(m, lat, lon); })
+        .sort(function (a, b) { return (a.bbox[2] - a.bbox[0]) * (a.bbox[3] - a.bbox[1]) - (b.bbox[2] - b.bbox[0]) * (b.bbox[3] - b.bbox[1]); })[0] || null;
+    }
+    function shops(fig) {
+      var L = T.shopList ? T.shopList() : null;
+      if (!L) return;
+      var all = {}, mine = {};
+      L.items.forEach(function (x) {
+        var my = x.want.indexOf(L.me) >= 0 && !L.isBought(x);
+        (x.shop || []).forEach(function (s) { all[s] = (all[s] || 0) + 1; if (my) mine[s] = (mine[s] || 0) + 1; });
+      });
+      var b = fig.getAttribute("data-bb").split(",").map(Number), wh = fig.getAttribute("data-wh").split(",").map(Number);
+      var cos = Math.cos((b[0] + b[2]) / 2 * Math.PI / 180), K = wh[0] / ((b[3] - b[1]) * cos), svg = fig.querySelector("svg"), html = "";
+      (T.transport.places.list || []).forEach(function (p) {
+        if (!p.shop || !p.ll || !all[p.shop]) return;
+        var x = (p.ll[1] - b[1]) * cos * K, y = (b[2] - p.ll[0]) * K;
+        if (x < 0 || x > wh[0] || y < 0 || y > wh[1]) return;
+        var t = "🛍 " + p.shop + " " + (mine[p.shop] ? S.buy.replace("{n}", mine[p.shop]) : S.all.replace("{n}", all[p.shop]));
+        html += '<g class="cm-shop' + (mine[p.shop] ? " is-mine" : "") + '" data-shop="' + attr(p.shop) + '" data-mine="' + (mine[p.shop] ? 1 : "") + '" data-q="' + attr(p.q || p.shop) + '" data-xy="' + x.toFixed(1) + " " + y.toFixed(1) + '" transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ')">' +
+          '<circle r="9"/><text y="34" text-anchor="middle">' + attr(t) + "</text></g>";
+      });
+      var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.innerHTML = html;
+      svg.appendChild(g);
+    }
+    /* 縮放、拖曳：改 SVG 的 viewBox。vb 是現在看的範圍（圖上的座標），full 是整張圖；
+       一指拖曳移動、兩指捏合縮放（電腦用滾輪），最多放大 5 倍、最小看全圖。拖過的那一下不算點擊（不會誤開店家）。
+       打開時先放大 2 倍、以你為中心；之後紅點跟著走，但你自己拖過就不再自動置中，按「◎ 回到我」才回來 */
+    var vb = null, full = null, moved = false, follow = true;
+    function setVB() { dlg.querySelector(".sm-map svg").setAttribute("viewBox", [vb.x, vb.y, vb.w, vb.h].map(function (v) { return v.toFixed(1); }).join(" ")); sizeMarks(); }
+    /* 放大時圖示和字不要跟著一樣大：每個地點以自己的位置為中心縮小（放大 2 倍時約 0.65、5 倍時約 0.42），越放大越不會互擋 */
+    function sizeMarks() {
+      var svg = dlg.querySelector(".sm-map svg"), s = Math.max(0.42, Math.min(1, 1.3 / (full.w / vb.w))), k = s.toFixed(3);
+      [].forEach.call(svg.querySelectorAll(".cm-marks > a"), function (a) {
+        var c = a.querySelector(".cm-dot");
+        if (c) a.setAttribute("transform", "translate(" + c.getAttribute("cx") + " " + c.getAttribute("cy") + ") scale(" + k + ") translate(-" + c.getAttribute("cx") + " -" + c.getAttribute("cy") + ")");
+      });
+      [].forEach.call(svg.querySelectorAll(".cm-shop"), function (g) { g.setAttribute("transform", "translate(" + g.getAttribute("data-xy") + ") scale(" + k + ")"); });
+      var me = svg.querySelector(".cm-me"), m = me && /translate\(([-\d.]+) ([-\d.]+)\)/.exec(me.getAttribute("transform"));
+      if (m) me.setAttribute("transform", "translate(" + m[1] + " " + m[2] + ") scale(" + k + ")");
+    }
+    function clampVB() {
+      vb.w = Math.max(full.w / 5, Math.min(full.w, vb.w)); vb.h = vb.w * full.h / full.w;
+      vb.x = Math.max(-vb.w * 0.3, Math.min(full.w - vb.w * 0.7, vb.x)); vb.y = Math.max(-vb.h * 0.3, Math.min(full.h - vb.h * 0.7, vb.y));
+    }
+    function zoomAt(k, cx, cy) { var nw = vb.w / k; vb.x = cx - (cx - vb.x) * nw / vb.w; vb.y = cy - (cy - vb.y) * nw / vb.w; vb.w = nw; clampVB(); setVB(); }
+    function meXY() { var g = dlg.querySelector(".cm-me"), m = g && /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute("transform")); return m ? [+m[1], +m[2]] : null; }
+    function centerMe(z) {
+      var p = meXY();
+      if (!p) return;
+      vb.w = full.w / (z || 2); vb.h = vb.w * full.h / full.w; vb.x = p[0] - vb.w / 2; vb.y = p[1] - vb.h / 2; clampVB(); setVB();
+    }
+    function toSvg(svg, x, y) { var r = svg.getBoundingClientRect(), k = Math.max(vb.w / r.width, vb.h / r.height); return [vb.x + (x - r.left - (r.width - vb.w / k) / 2) * k, vb.y + (y - r.top - (r.height - vb.h / k) / 2) * k, k]; }
+    function pan(svg) {
+      var pts = {}, last = null;
+      svg.addEventListener("pointerdown", function (e) { pts[e.pointerId] = [e.clientX, e.clientY]; last = null; moved = false; });
+      svg.addEventListener("pointermove", function (e) {
+        if (!pts[e.pointerId]) return;
+        var ids = Object.keys(pts), prev = pts[e.pointerId];
+        pts[e.pointerId] = [e.clientX, e.clientY];
+        if (ids.length === 1) {
+          var k = toSvg(svg, 0, 0)[2], dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+          if (Math.abs(dx) + Math.abs(dy) > 0) { vb.x -= dx * k; vb.y -= dy * k; clampVB(); setVB(); }
+          if (Math.abs(dx) + Math.abs(dy) > 2) { moved = true; follow = false; }
+        } else if (ids.length === 2) {
+          var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = toSvg(svg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+          if (last) zoomAt(d / last, c[0], c[1]);
+          last = d; moved = true; follow = false;
+        }
+      });
+      var up = function (e) { delete pts[e.pointerId]; last = null; };
+      svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up); svg.addEventListener("pointerleave", up);
+      svg.addEventListener("wheel", function (e) { e.preventDefault(); var c = toSvg(svg, e.clientX, e.clientY); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, c[0], c[1]); follow = false; }, { passive: false });
+      /* 拖曳結束那一下的點擊不算 */
+      svg.addEventListener("click", function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    }
+    function show(m) {
+      cur = m;
+      /* 分類按鈕換個 name，免得跟頁面上同一張圖的按鈕變成同一組 */
+      dlg.querySelector(".sm-map").innerHTML = cityMap(m).replace(/name="cmf-/g, 'name="smf-');
+      var fig = dlg.querySelector(".citymap"), wh = fig.getAttribute("data-wh").split(",").map(Number);
+      full = { w: wh[0], h: wh[1] }; vb = { x: 0, y: 0, w: wh[0], h: wh[1] }; follow = true;
+      shops(fig);
+      pan(fig.querySelector("svg"));
+      return fig;
+    }
+    function update(lat, lon) {
+      var st = dlg.querySelector(".sm-st");
+      if (!cur || !inside(cur, lat, lon)) {
+        var m = pick(lat, lon);
+        if (!m && !cur) { st.textContent = S.none; dlg.querySelector(".sm-map").innerHTML = ""; return; }
+        if (m) show(m);
+      }
+      st.textContent = "";
+      T.mapMark(dlg.querySelector(".citymap"), lat, lon);
+      if (follow) centerMe(vb && vb.w < full.w ? full.w / vb.w : 2); else sizeMarks();
+    }
+    function stop() { if (watch !== null && navigator.geolocation) navigator.geolocation.clearWatch(watch); watch = null; }
+    /* 點地圖上的地點：先出一張介紹卡（小註、地點表的類型和備註、這張圖行程裡寫的那一步），
+       下面是走路導航（Google 地圖），商店再多一顆看這家店的購物清單（地圖上的店名跟待購清單的店家對得上才有） */
+    var sheet = null;
+    function shopOf(name) {
+      var L = T.shopList ? T.shopList() : null, n = function (x) { return String(x).replace(/訶/g, "軻").replace(/\s/g, "").toLowerCase(); }, k = n(name), out = null;
+      if (!L) return null;
+      L.items.forEach(function (x) { (x.shop || []).forEach(function (s) { var t = n(s); if (!out && t && (k.indexOf(t) >= 0 || t.indexOf(k) >= 0)) out = s; }); });
+      return out;
+    }
+    function ask(name, q, shop, sub, isShop) {
+      shop = shop || (isShop ? shopOf(name) : null);
+      var nn = function (x) { return String(x).replace(/<[^>]+>/g, "").replace(/訶/g, "軻").replace(/\s/g, "").toLowerCase(); }, key = nn(name);
+      var pl = (T.transport.places.list || []).filter(function (p) { var t = nn(p.name); return t && (t === key || t.indexOf(key) >= 0 || key.indexOf(t) >= 0); })[0];
+      var step = ((cur && cur.steps) || []).filter(function (st) { return st.n === name; }).map(function (st) { return st.text; })[0];
+      var info = (sub ? '<p class="sm-sub">' + attr(sub) + "</p>" : "") + (pl && pl.type ? '<p class="fine">' + attr(pl.type) + (pl.city ? "・" + attr(pl.city) : "") + "</p>" : "") +
+        (step ? '<p class="sm-note">' + step + "</p>" : "") +
+        (pl && pl.note && [sub, step].map(nn).indexOf(nn(pl.note)) < 0 ? '<p class="sm-note">' + pl.note + "</p>" : "");   /* 備註跟小註、說明一樣就不重複 */
+      var L = T.shopList ? T.shopList() : null, cnt = 0, mineN = 0;
+      if (L && shop) L.items.forEach(function (x) { if ((x.shop || []).indexOf(shop) >= 0) { cnt++; if (x.want.indexOf(L.me) >= 0 && !L.isBought(x)) mineN++; } });
+      if (!sheet) {
+        sheet = document.createElement("dialog");
+        sheet.className = "teampick smsheet";
+        document.body.appendChild(sheet);
+        sheet.addEventListener("click", function (e) {
+          var go = e.target.closest("[data-go]");
+          if (go && go.getAttribute("data-go") === "list") { sheet.close(); dlg.close(); location.hash = "#shop"; if (T.shopPick) T.shopPick(sheet._shop, sheet._mine); return; }
+          if (go || e.target === sheet || e.target.closest(".sn-x")) sheet.close();
+        });
+      }
+      sheet._shop = shop; sheet._mine = mineN > 0;
+      var nav = "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + encodeURIComponent(q || name);
+      sheet.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + attr(name) + "</h2>" + info + '<div class="sn-list tp-list">' +
+        '<a class="tp-b sn-b" data-go="nav" href="' + attr(nav) + '" target="_blank" rel="noopener"><span class="nm">' + S.nav + '</span></a>' +
+        (shop && cnt ? '<button type="button" class="tp-b sn-b" data-go="list"><span class="nm">' + S.list + '</span><span class="ct">' + (mineN ? S.buy.replace("{n}", mineN) : S.all.replace("{n}", cnt)) + "</span></button>"
+          : isShop ? '<p class="fine">' + S.noList + "</p>" : "") +
+        '</div><button type="button" class="tp-all sn-x">' + S.cancel + "</button></div></div>";
+      if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", "");
+    }
+    function open() {
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.className = "teampick shopmap";
+        dlg.innerHTML = '<div class="tp-in"><h2>' + S.btn + '</h2><div class="sm-map"></div><p class="fine sm-st"></p>' +
+          '<div class="lg-b"><button type="button" class="sm-me">' + S.me + '</button><button type="button" class="sm-around">📍 ' + T.transport.places.around.btn + '</button><button type="button" class="sm-x">' + S.close + "</button></div></div>";
+        document.body.appendChild(dlg);
+        dlg.addEventListener("close", stop);
+        dlg.addEventListener("click", function (e) {
+          var sh = e.target.closest(".cm-shop"), pt = !sh && e.target.closest(".cm-marks a[data-n]");
+          if (sh || pt) { e.preventDefault(); ask(sh ? sh.getAttribute("data-shop") : pt.getAttribute("data-n"), (sh || pt).getAttribute("data-q"), sh ? sh.getAttribute("data-shop") : null, pt ? pt.getAttribute("data-sub") : "", !!sh || (pt && pt.getAttribute("data-icon") === "shop")); return; }
+          if (e.target.closest(".sm-me")) { follow = true; centerMe(2); return; }
+          if (e.target.closest(".sm-around")) { dlg.close(); var a = document.getElementById("shoparound"); if (a) a.click(); return; }
+          if (e.target.closest(".sm-x") || e.target === dlg) dlg.close();
+        });
+      }
+      cur = null;
+      dlg.querySelector(".sm-map").innerHTML = "";
+      dlg.querySelector(".sm-st").textContent = S.locating;
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      var bad = function () { dlg.querySelector(".sm-st").textContent = T.mapMe.noLoc; };
+      if (T.mapTestAt || !navigator.geolocation) { T.mapWhere(update, bad); return; }
+      watch = navigator.geolocation.watchPosition(function (p) { update(p.coords.latitude, p.coords.longitude); }, bad, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+    }
+    document.addEventListener("click", function (e) { if (e.target.closest(".shopmap-go")) open(); });
+  })();
+
   /* ---------- 右下角的浮動按鈕（登入的家人才有，每一頁都看得到） ----------
      按了往上展開：附近有什麼、我在店裡、掃描（收據、退稅單）、計算機；點選項、點外面或按 Esc 就收起來。
      選項沿用原本的 id／name（shoparound、shopnear、scanpick），下面各自的功能照舊接上 */
@@ -1735,6 +1963,7 @@
     var box = document.createElement("div");
     box.className = "fab";
     box.innerHTML = '<div class="fab-menu" id="fab-menu" hidden>' +
+      '<button type="button" class="fab-i shopmap-go">🗺 ' + T.shopMap.btn + "</button>" +
       '<button type="button" class="fab-i" id="shoparound">📍 ' + A.btn + "</button>" +
       '<button type="button" class="fab-i" id="shopnear">🛒 ' + N.btn + "</button>" +
       '<button type="button" class="fab-i scan-go">📷 ' + Lg.scanBtn + "<small>" + Lg.scanSub + "</small></button>" +

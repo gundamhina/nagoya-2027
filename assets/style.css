@@ -1820,3 +1820,35 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 /* 網站風格的下拉選單視窗：分組小標 */
 .selpick-g{margin:10px 0 0;font-size:12px;letter-spacing:.14em;color:var(--salmon-ink);}
 .selpick .sn-b[disabled]{opacity:.4;cursor:default;}
+/* 示意地圖上的「我在哪」：紅點加一圈會擴散的光暈 */
+.citymap .cm-locate{margin-left:10px;font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:2px 10px;cursor:pointer;vertical-align:1px;}
+.cm-me-st{display:block;margin:4px 0 0;}
+.cm-me-st[hidden]{display:none;}
+.cm-me{pointer-events:none;}   /* 站在店門口時紅點會蓋在店家上，不能擋住點擊 */
+.cm-me .cm-me-dot{fill:#e0533d;stroke:#fff;stroke-width:4;}
+.cm-me .cm-me-pulse{fill:#e0533d;opacity:.35;transform-box:fill-box;transform-origin:center;animation:cmme 1.6s ease-out infinite;}
+.cm-me .cm-me-t{font-size:20px;font-weight:700;fill:#e0533d;paint-order:stroke;stroke:#fff;stroke-width:5px;}
+@keyframes cmme{from{transform:scale(1);opacity:.45}to{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cm-me .cm-me-pulse{animation:none;}}
+/* 首頁快捷的逛街地圖：橫跨兩欄 */
+.qb.qb-wide{grid-column:1 / -1;background:var(--mustard-2);}
+/* 逛街地圖視窗：全螢幕，地圖撐滿中間，可以拖曳、縮放；店家標籤可以點 */
+.teampick.shopmap{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;}
+.shopmap .tp-in{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));}
+.shopmap h2{margin:0;font-size:20px;}
+.shopmap .sm-map{flex:1;min-height:0;}
+.shopmap .sm-map .citymap{height:100%;}
+.shopmap .sm-map figcaption{display:none;}
+.shopmap .citymap svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;}
+.shopmap .lg-b{flex-wrap:wrap;margin:0;}
+.shopmap .cm-locate{display:none;}
+.shopmap .sm-st:empty{display:none;}
+.cm-shop{cursor:pointer;}
+.cm-shop circle{fill:var(--mustard);stroke:var(--edge);stroke-width:3;}
+.cm-shop text{font-size:19px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fffdf6;stroke-width:6px;}
+.cm-shop.is-mine circle{fill:#e0533d;}
+.cm-shop.is-mine text{fill:#b9503f;}
+/* 逛街地圖點地點的介紹卡 */
+.smsheet .sm-sub{margin:2px 0 0;font-size:15px;color:var(--ink);}
+.smsheet .sm-note{margin:6px 0 0;font-size:14px;line-height:1.7;color:var(--body);}
+.smsheet .sn-list{margin-top:12px;}

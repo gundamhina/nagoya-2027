@@ -123,10 +123,17 @@ document.addEventListener("alpine:init", function () {
               /* 跳到某一天：停在那排日期選單，看得到選的是哪一天（手機上那天的卡片沒有日期） */
               var pk = t.classList.contains("day") && document.getElementById("daypick");
               if (pk) t = pk.closest(".daypick-row") || pk;
+              /* 手機上換頁動畫結束後會重量頁面高度（頁面短暫變矮，捲動位置會被夾回頂端），圖片、表格也會晚一點撐開：
+                 2 秒內只要目標不在該在的位置就再對準一次；使用者自己滑、捲、按鍵就不再動 */
+              var user = false, stop = function () { user = true; };
+              ["touchstart", "wheel", "keydown"].forEach(function (ev) { window.addEventListener(ev, stop, { once: true, passive: true }); });
+              var land = function () {
+                if (user) return;
+                var top = t.getBoundingClientRect().top, want = parseFloat(getComputedStyle(t).scrollMarginTop) || 0;
+                if (Math.abs(top - want) > 30) t.scrollIntoView({ behavior: "instant" });
+              };
               t.scrollIntoView({ behavior: "instant" });
-              /* 手機上圖片、表格晚一點才撐開，會把目標往下推：之後再對準兩次（使用者自己捲過就不動） */
-              var y0 = window.scrollY;
-              [300, 900].forEach(function (ms) { setTimeout(function () { if (Math.abs(window.scrollY - y0) < 4) { t.scrollIntoView({ behavior: "instant" }); y0 = window.scrollY; } }, ms); });
+              [150, 400, 900, 1500, 2000].forEach(function (ms) { setTimeout(land, ms); });
             });
             return;
           }
