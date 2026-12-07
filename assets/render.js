@@ -911,6 +911,28 @@
       return sec(T.coupons.shopping.title, '<span id="sp-count"></span>', "margin-top:0") + '<div class="sp" id="sp"></div>';
     },
     coupon: function () {
+      /* 退稅的資訊圖卡：三步流程 → 門檻 → 各店手續費 → 退到哪張卡 → 別踩雷 */
+      function taxBoard(t) {
+        if (!t.flow) return "";
+        var mark = { good: "✓", bad: "!", tip: "★" };
+        return '<div class="tx-board"><ol class="tx-flow">' + each(t.flow, function (x, i) {
+            return '<li class="tx-step"><span class="tx-ico" aria-hidden="true">' + x.icon + '</span><span class="tx-no">' + (i + 1) + "・" + x.when + "</span><b>" + x.title + "</b><small>" + x.text + "</small></li>";
+          }) + "</ol>" +
+          '<div class="tx-card tx-gate"><span class="tx-k">' + t.gate.k + '</span><span class="tx-big">' + t.gate.big + "<small>" + t.gate.unit + "</small></span>" +
+          each(t.gate.rows, function (r) { return "<p>" + r + "</p>"; }) + "</div>" +
+          /* 手續費：照退稅公司分組，一組一張小表 */
+          '<div class="tx-card tx-fee"><p class="tx-h">' + t.feeTitle + '</p><div class="tx-grps">' + each(t.fees, function (g) {
+            return '<div class="tx-grp"><p class="tx-co">' + g.co + "<small>" + g.sub + "</small></p><dl>" + each(g.rows, function (r) {
+              return "<div><dt>" + r[0] + "</dt><dd" + (r[1] === "0" ? ' class="is-zero"' : "") + ">" + r[1] + "</dd></div>";
+            }) + "</dl>" + (g.note ? '<p class="tx-gn">' + g.note + "</p>" : "") + "</div>";
+          }) + '</div><p class="tx-note">' + t.feeNote + "</p></div>" +
+          '<div class="tx-card tx-pay"><p class="tx-h">💳 ' + t.payTitle + "</p><ul>" + each(t.pay, function (r) {
+            return '<li class="tx-' + r[0] + '"><span class="tx-m" aria-hidden="true">' + mark[r[0]] + "</span><b>" + r[1] + '</b><span class="tx-d">' + r[2] + "</span></li>";
+          }) + '</ul><p class="tx-note">' + t.payNote + "</p></div>" +
+          '<div class="tx-card tx-warn"><p class="tx-h">⚠️ ' + t.warnTitle + "</p><ul>" + each(t.warns, function (r) {
+            return '<li><span class="tx-ico" aria-hidden="true">' + r[0] + "</span><b>" + r[1] + "</b><small>" + r[2] + "</small></li>";
+          }) + "</ul></div></div>";
+      }
       var c = T.coupons, f = c.fx;
       var fx = f ? sec(f.title, "", "margin-top:0") + '<div class="fx" id="fx">' +
         /* 一件商品一格（下面的互動區塊產生），可以加、刪；合計換成台幣，也拿合計算退稅 */
@@ -924,10 +946,7 @@
         '</div><p class="fine">' + f.note + "</p>" : "";
       /* 退稅：規則、回程那天在機場的順序、機場領現金、官方連結 */
       var t = c.tax, tax = t ? sec(t.title) + '<p class="fine tl-intro">' + t.lead + "</p>" +
-        (t.steps ? sec(t.stepsTitle) + '<div class="ledger">' + each(t.steps, todoRow) + "</div>" : "") +
-        (t.tips ? sec(t.tipsTitle) + '<div class="ledger thin">' + each(t.tips, function (x) {
-          return '<div class="row row-kv"><span class="cell-w">' + x[0] + '</span><span class="cell-b">' + x[1] + "</span></div>";
-        }) + "</div>" : "") +
+        taxBoard(t) +
         sec(t.phrasesTitle) + '<div class="ledger">' + each(t.phrases, say) + '</div><p class="fine">' + t.phrasesNote + "</p>" +
         sec(t.checkTitle) + taxCheck() + '<p class="fine">' + t.checkNote + "</p>" +
         sec(t.cashTitle) + '<div class="ledger">' + each(t.cash, todoRow) + '</div><p class="fine">' + t.cashNote + "</p>" +
@@ -2402,10 +2421,17 @@
       var d = x.added ? new Date(x.added) : null;
       return d && !isNaN(d) ? (d.getMonth() + 1) + "/" + d.getDate() + " " + S.added : "";
     }
+    /* 備註拆成一條一條：遇到換行、「。」「；」就分行（x.note 已經跳脫過，換行是 <br>） */
+    function noteLines(h) {
+      var ls = String(h || "").split(/<br>|。|；/).map(function (l) { return l.trim(); }).filter(Boolean);
+      return ls.length ? '<ul class="sp-note">' + each(ls, function (l) { return "<li>" + l + "</li>"; }) + "</ul>" : "";
+    }
     function card(x) {
       var mine = me && x.want.indexOf(me) >= 0, done = isBought(x), got = x.got || [];
       var want = x.want.length ? S.wantOf + x.want.map(function (f) { return got.indexOf(f) >= 0 ? f + " ✓" : f; }).join("、") + "（" + x.want.length + " " + S.fams + "）" : S.wantNone;
-      var meta = [x.date, (x.shop || []).join("、"), x.price ? S.price + " ¥" + x.price.toLocaleString("ja-JP") : "", x.by ? S.by + "：" + x.by : "", addedOf(x)].filter(Boolean).join(" · ");
+      /* 店家、價格、哪天買是一排小標籤；推薦人、新增日期放卡片底部的淡色小字 */
+      var tags = [(x.shop || []).length ? "🏪 " + x.shop.join("、") : "", x.price ? "💴 ¥" + x.price.toLocaleString("ja-JP") : "", x.date ? "📅 " + x.date : ""].filter(Boolean);
+      var foot = [x.by ? S.by + "：" + x.by : "", addedOf(x)].filter(Boolean).join(" · ");
       var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
         : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
       return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
@@ -2413,8 +2439,8 @@
           attr(JSON.stringify((x.imgs || []).map(function (m) { return m.url; }))) + '">' + ((x.imgs || []).length > 1 ? '<span class="sp-more">+' + (x.imgs.length - 1) + "</span>" : "") + "</span>" : "") +
         '<div class="sp-body"><p class="sp-name">' + x.name + '<span class="sp-cat">' + attr(x.cat) + "</span></p>" +
         (x.ja ? '<p class="sp-ja" lang="ja">' + attr(x.ja) + "</p>" : "") +
-        (meta ? '<p class="sp-meta">' + meta + "</p>" : "") + (x.note ? '<p class="sp-note">' + x.note + "</p>" : "") +
-        '<p class="sp-wants">' + want + '</p><div class="sp-act">' + wantBtn +
+        (tags.length ? '<p class="sp-tags">' + each(tags, function (t) { return '<span class="sp-tag">' + t + "</span>"; }) + "</p>" : "") + noteLines(x.note) +
+        '<p class="sp-wants">' + want + "</p>" + (foot ? '<p class="sp-foot">' + foot + "</p>" : "") + '<div class="sp-act">' + wantBtn +
         '<button type="button" class="sp-staff"' + big(x.ja || plain(x.name), S.staffPre, plain(x.name)) + (x.img ? ' data-big-img="' + attr(x.img) + '"' : "") + ">" + S.staff + " ⤢</button>" +
         (x.url ? '<a class="sp-link" href="' + attr(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="商品頁">↗</a>' : "") +
         (live && me ? '<button type="button" class="sp-editb" data-id="' + attr(x.id) + '">' + S.editBtn + "</button>" : "") +

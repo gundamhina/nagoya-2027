@@ -1335,6 +1335,48 @@ html:has(#map.is-active){overflow-y:hidden;}
 .dtoday{flex:none;align-self:flex-start;margin-top:4px;font:inherit;font-size:13px;color:var(--pastel-ink);background:var(--mustard);border:2px solid var(--edge);border-radius:99px;padding:6px 12px;cursor:pointer;}
 /* 退稅區塊的官方連結 */
 .tax-links{display:flex;flex-wrap:wrap;gap:6px 18px;}
+/* 退稅：資訊圖卡排法（三步流程、門檻、手續費、退到哪張卡、別踩雷） */
+.tx-board{display:grid;gap:14px;margin-top:clamp(16px,2vw,22px);}
+.tx-flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+.tx-step{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 8px 12px;border:var(--line);border-radius:var(--r);background:var(--mustard-2);}
+.tx-step:nth-child(2){background:var(--green-2);}
+.tx-step:nth-child(3){background:var(--sky-2);}
+.tx-step+.tx-step::before{content:"›";position:absolute;left:-15px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:700;color:var(--ink);}
+.tx-ico{font-size:30px;line-height:1.1;}
+.tx-no{font-size:11.5px;color:var(--muted);letter-spacing:.04em;}
+.tx-step b{font-size:15px;line-height:1.35;color:var(--ink);}
+.tx-step small{font-size:12px;line-height:1.5;color:var(--body);}
+.tx-card{border:var(--line);border-radius:var(--r);background:var(--card);padding:14px 16px;}
+.tx-h{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--ink);}
+.tx-gate{background:var(--salmon-2);text-align:center;}
+.tx-k{display:block;font-size:13px;color:var(--salmon-ink);font-weight:700;letter-spacing:.06em;}
+.tx-big{display:block;font-size:42px;line-height:1.15;font-weight:700;color:var(--salmon-ink);font-variant-numeric:tabular-nums;}
+.tx-big small{font-size:15px;margin-left:6px;font-weight:400;color:var(--ink);}
+.tx-gate p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--body);}
+.tx-grps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 28px;}
+.tx-co{margin:0 0 2px;padding:4px 10px;border-radius:10px;background:var(--mustard-2);font-size:14px;font-weight:700;color:var(--ink);}
+.tx-co small{margin-left:8px;font-size:11.5px;font-weight:400;color:var(--muted);}
+.tx-gn{margin:2px 0 0;font-size:12px;color:var(--muted);}
+.tx-fee dl{margin:0;}
+.tx-fee dl div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--rule);}
+.tx-fee dl div:last-child{border-bottom:0;}
+.tx-fee dt{font-size:14px;color:var(--ink);}
+.tx-fee dd{margin:0;font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;}
+.tx-fee dd.is-zero{color:var(--green-ink);}
+.tx-note{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);}
+.tx-pay ul,.tx-warn ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+.tx-pay li{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px;row-gap:2px;padding:10px 12px;border-radius:14px;background:var(--sky-2);}
+.tx-pay li.tx-good{background:var(--green-2);}
+.tx-pay li.tx-bad{background:var(--salmon-2);}
+.tx-pay li.tx-tip{background:var(--mustard-2);}
+.tx-m{grid-row:span 2;width:26px;height:26px;border-radius:50%;border:2px solid var(--edge);background:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ink);}
+.tx-pay b{font-size:15px;line-height:1.4;color:var(--ink);}
+.tx-d{font-size:13px;line-height:1.5;color:var(--body);}
+.tx-warn ul{grid-template-columns:repeat(2,minmax(0,1fr));}
+.tx-warn li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:2px dashed var(--rule);border-radius:14px;}
+.tx-warn .tx-ico{font-size:22px;}
+.tx-warn b{font-size:14px;line-height:1.4;color:var(--ink);}
+.tx-warn small{font-size:12px;line-height:1.45;color:var(--muted);}
 /* 退稅試算（日圓換算卡片的最下面一排） */
 .fx-tax{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:12px;border-top:2px dashed var(--rule);}
 .fx-tax .k{margin:0;}
@@ -1375,7 +1417,14 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-body{flex:1;min-width:0;}
 .sp-name{margin:0;font-size:15.5px;color:var(--ink);}
 .sp-cat{margin-left:6px;font-size:11.5px;padding:1px 8px;border:1.5px solid var(--edge);border-radius:99px;color:var(--body);vertical-align:2px;}
-.sp-ja,.sp-meta,.sp-note,.sp-wants{margin:3px 0 0;font-size:12.5px;line-height:1.55;color:var(--body);}
+.sp-ja,.sp-note,.sp-wants{margin:3px 0 0;font-size:12.5px;line-height:1.55;color:var(--body);}
+.sp-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0 0;}
+.sp-tag{font-size:12px;line-height:1.4;padding:2px 9px;border-radius:99px;background:var(--mustard-2);color:var(--ink);}
+.sp-card.is-mine .sp-tag{background:var(--card);}
+.sp-note{list-style:none;margin-top:6px;padding:0;}
+.sp-note li{position:relative;padding-left:12px;}
+.sp-note li::before{content:"";position:absolute;left:2px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--muted);}
+.sp-foot{margin:4px 0 0;font-size:11.5px;color:var(--muted);}
 .sp-wants{color:var(--salmon-ink);}
 .sp-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;}
 .sp-act button,.sp-act a{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 11px;cursor:pointer;text-decoration:none;}
