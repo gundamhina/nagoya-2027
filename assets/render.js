@@ -394,6 +394,7 @@
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
     if (N.places && N.places.length) T.transport.places.list = N.places;
+    if (N.stores) T.stores = N.stores;   /* 店家總表：哪些店要出現在逛街地圖、我在店裡，上網找分店用的日文名 */
     if (N.shopping) T.coupons.shopping.list = N.shopping;
     if (N.reminders) {
       it.reminders = N.reminders.map(function (r) { return r.text; });
@@ -525,7 +526,8 @@
       night += pin ? '<button type="button" class="tc-pin"' + big(pin[0], "門鎖密碼", d.night) + '><span class="k">門鎖密碼 ⤢</span><b>' + pin[0] + "</b></button>"
         : '<div class="tc-pin"><span class="k">門鎖密碼</span><span class="n miss">' + door + "</span></div>";
     }
-    var links = '<div class="tc-links">' + (d.map ? '<a class="tc-btn" href="#itinerary" data-jump="v2-map-' + d.map + '">' + (rel ? c.mapOf : c.map) + "</a>" : "") +
+    /* 「今天的地圖」打開逛街地圖、停在這天那張圖（有紅點、可以縮放）；行程頁裡的地圖維持原樣 */
+    var links = '<div class="tc-links">' + (d.map ? '<button type="button" class="tc-btn shopmap-go" data-map="' + attr(d.map) + '">' + (rel ? c.mapOf : c.map) + "</button>" : "") +
       '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#map">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
     /* 這一組的最後一天（todayCard 裡的 span 是算時段的函式，不是外面那個 span，所以用 mineDay 判斷） */
     var tax = mineDay(i) && !mineDay(i + 1) ? '<div class="tc-tax"><a class="k" href="#coupon">' + T.coupons.tax.checkTitle + " →</a>" + taxCheck() + "</div>" : "";
@@ -1081,6 +1083,9 @@
   (function () {
     var el = document.getElementById("jst");
     if (!el) return;
+    /* 測試面板模擬時間時，跟今天卡用同一個時間：有 now 就用它，只模擬日期就當作中午 */
+    var q = new URLSearchParams(location.search), simNow = /^(\d{1,2}):(\d{2})$/.exec(q.get("now") || "");
+    if (simNow || q.get("today")) { el.textContent = simNow ? ("0" + simNow[1]).slice(-2) + ":" + simNow[2] : "12:00"; return; }
     function upd() {
       try { el.textContent = new Date().toLocaleTimeString("zh-TW", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }); } catch (e) { return; }
       setTimeout(upd, 60000 - (Date.now() % 60000));
@@ -1794,27 +1799,60 @@
       return maps().filter(function (m) { return inside(m, lat, lon); })
         .sort(function (a, b) { return (a.bbox[2] - a.bbox[0]) * (a.bbox[3] - a.bbox[1]) - (b.bbox[2] - b.bbox[0]) * (b.bbox[3] - b.bbox[1]); })[0] || null;
     }
-    function shops(fig) {
-      var L = T.shopList ? T.shopList() : null;
-      if (!L) return;
-      var all = {}, mine = {};
-      L.items.forEach(function (x) {
+    /* 店家標籤：店家總表勾了「逛街地圖」的店都標（沒有總表時退回待購清單裡有東西的店）。
+       位置先用地點表的分店；這張圖範圍內沒有分店、又勾了「自動找分店」的，一家一家問 OpenStreetMap（一秒一次，同一張圖查過就記住）。
+       有要買的寫「要買 N 樣」（我們家要買、還沒買的標紅），沒有要買的只寫店名 */
+    var osm = {};
+    function shops(fig, m) {
+      var L = T.shopList ? T.shopList() : null, all = {}, mine = {};
+      if (L) L.items.forEach(function (x) {
         var my = x.want.indexOf(L.me) >= 0 && !L.isBought(x);
         (x.shop || []).forEach(function (s) { all[s] = (all[s] || 0) + 1; if (my) mine[s] = (mine[s] || 0) + 1; });
       });
+      var list = T.stores && T.stores.length ? T.stores.filter(function (s) { return s.map; }) : Object.keys(all).map(function (n) { return { name: n, map: true }; });
       var b = fig.getAttribute("data-bb").split(",").map(Number), wh = fig.getAttribute("data-wh").split(",").map(Number);
-      var cos = Math.cos((b[0] + b[2]) / 2 * Math.PI / 180), K = wh[0] / ((b[3] - b[1]) * cos), svg = fig.querySelector("svg"), html = "";
-      (T.transport.places.list || []).forEach(function (p) {
-        if (!p.shop || !p.ll || !all[p.shop]) return;
-        var x = (p.ll[1] - b[1]) * cos * K, y = (b[2] - p.ll[0]) * K;
-        if (x < 0 || x > wh[0] || y < 0 || y > wh[1]) return;
-        var t = "🛍 " + p.shop + " " + (mine[p.shop] ? S.buy.replace("{n}", mine[p.shop]) : S.all.replace("{n}", all[p.shop]));
-        html += '<g class="cm-shop' + (mine[p.shop] ? " is-mine" : "") + '" data-shop="' + attr(p.shop) + '" data-mine="' + (mine[p.shop] ? 1 : "") + '" data-q="' + attr(p.q || p.shop) + '" data-xy="' + x.toFixed(1) + " " + y.toFixed(1) + '" transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ')">' +
-          '<circle r="9"/><text y="34" text-anchor="middle">' + attr(t) + "</text></g>";
-      });
+      var cos = Math.cos((b[0] + b[2]) / 2 * Math.PI / 180), K = wh[0] / ((b[3] - b[1]) * cos), svg = fig.querySelector("svg");
       var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      g.innerHTML = html;
       svg.appendChild(g);
+      function put(name, q, lat, lon, auto) {
+        var x = (lon - b[1]) * cos * K, y = (b[2] - lat) * K;
+        if (x < 0 || x > wh[0] || y < 0 || y > wh[1]) return false;
+        var t = "🛍 " + name + (mine[name] ? " " + S.buy.replace("{n}", mine[name]) : all[name] ? " " + S.all.replace("{n}", all[name]) : "");
+        g.insertAdjacentHTML("beforeend", '<g class="cm-shop' + (mine[name] ? " is-mine" : "") + (auto ? " is-auto" : "") + '" data-shop="' + attr(name) + '" data-mine="' + (mine[name] ? 1 : "") + '" data-q="' + attr(q) + '" data-xy="' + x.toFixed(1) + " " + y.toFixed(1) + '" transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ')">' +
+          '<circle r="9"/><text y="34" text-anchor="middle">' + attr(t) + "</text></g>");
+        return true;
+      }
+      var todo = [];
+      list.forEach(function (st) {
+        var hit = false;
+        (T.transport.places.list || []).forEach(function (p) { if (p.shop === st.name && p.ll && put(st.name, p.q || p.name.replace(/<[^>]+>/g, ""), p.ll[0], p.ll[1], false)) hit = true; });
+        if (!hit && st.auto) todo.push(st);
+      });
+      if (!todo.length) return;
+      var st0 = dlg.querySelector(".sm-st"), i = 0;
+      (function next() {
+        if (cur !== m || !dlg.open) return;
+        if (i >= todo.length) { st0.textContent = ""; return; }
+        var s = todo[i++], key = m.id + "|" + s.name;
+        st0.textContent = S.finding.replace("{i}", i).replace("{n}", todo.length);
+        var done = function (hits) { osm[key] = hits; hits.forEach(function (h) { put(s.name, h[0] + "," + h[1], h[0], h[1], true); }); if (vb) sizeMarks(); };
+        if (osm[key]) { done(osm[key]); next(); return; }
+        /* 先用日文名找；找不到、而且日文名跟店名不一樣（例如 ジーユー／GU），隔一秒再用店名找一次 */
+        var ask = function (q) {
+          return fetch("https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&accept-language=ja&bounded=1&limit=6&viewbox=" + [b[1], b[2], b[3], b[0]].join(",") + "&q=" + encodeURIComponent(q))
+            .then(function (r) { return r.ok ? r.json() : []; }, function () { return []; });
+        };
+        var got = function (j) {
+          var hits = [];
+          (j || []).forEach(function (h) { var a = +h.lat, o = +h.lon; if (!hits.some(function (p) { return Math.abs(p[0] - a) < 0.0004 && Math.abs(p[1] - o) < 0.0005; })) hits.push([a, o]); });
+          return hits.slice(0, 5);
+        };
+        ask(s.ja || s.name).then(function (j) {
+          var hits = got(j);
+          if (hits.length || !s.ja || s.ja === s.name) { done(hits); setTimeout(next, 1100); return; }
+          setTimeout(function () { ask(s.name).then(function (j2) { done(got(j2)); setTimeout(next, 1100); }); }, 1100);
+        });
+      })();
     }
     /* 縮放、拖曳：改 SVG 的 viewBox。vb 是現在看的範圍（圖上的座標），full 是整張圖；
        一指拖曳移動、兩指捏合縮放（電腦用滾輪），最多放大 5 倍、最小看全圖。拖過的那一下不算點擊（不會誤開店家）。
@@ -1873,12 +1911,21 @@
       dlg.querySelector(".sm-map").innerHTML = cityMap(m).replace(/name="cmf-/g, 'name="smf-');
       var fig = dlg.querySelector(".citymap"), wh = fig.getAttribute("data-wh").split(",").map(Number);
       full = { w: wh[0], h: wh[1] }; vb = { x: 0, y: 0, w: wh[0], h: wh[1] }; follow = true;
-      shops(fig);
+      shops(fig, m);
       pan(fig.querySelector("svg"));
       return fig;
     }
+    var pinned = false;   /* 從今天卡打開時固定在那天的圖，不跟著位置換圖 */
     function update(lat, lon) {
       var st = dlg.querySelector(".sm-st");
+      if (pinned && cur) {
+        var fig = dlg.querySelector(".citymap");
+        T.mapMark(fig, lat, lon);
+        var out = fig.querySelector(".cm-me-st");
+        st.textContent = out && !out.hidden ? out.textContent : "";
+        if (inside(cur, lat, lon) && follow) centerMe(vb && vb.w < full.w ? full.w / vb.w : 2); else sizeMarks();
+        return;
+      }
       if (!cur || !inside(cur, lat, lon)) {
         var m = pick(lat, lon);
         if (!m && !cur) { st.textContent = S.none; dlg.querySelector(".sm-map").innerHTML = ""; return; }
@@ -1927,7 +1974,7 @@
         '</div><button type="button" class="tp-all sn-x">' + S.cancel + "</button></div></div>";
       if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", "");
     }
-    function open() {
+    function open(mapId) {
       if (!dlg) {
         dlg = document.createElement("dialog");
         dlg.className = "teampick shopmap";
@@ -1947,11 +1994,14 @@
       dlg.querySelector(".sm-map").innerHTML = "";
       dlg.querySelector(".sm-st").textContent = S.locating;
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      var fixed = mapId ? maps().filter(function (m) { return m.id === mapId; })[0] : null;
+      pinned = !!fixed;
+      if (fixed) show(fixed);
       var bad = function () { dlg.querySelector(".sm-st").textContent = T.mapMe.noLoc; };
       if (T.mapTestAt || !navigator.geolocation) { T.mapWhere(update, bad); return; }
       watch = navigator.geolocation.watchPosition(function (p) { update(p.coords.latitude, p.coords.longitude); }, bad, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
     }
-    document.addEventListener("click", function (e) { if (e.target.closest(".shopmap-go")) open(); });
+    document.addEventListener("click", function (e) { var b = e.target.closest(".shopmap-go"); if (b) open(b.getAttribute("data-map")); });
   })();
 
   /* ---------- 右下角的浮動按鈕（登入的家人才有，每一頁都看得到） ----------
@@ -2021,8 +2071,11 @@
         var my = x.want.indexOf(L.me) >= 0 && !L.isBought(x);
         (x.shop || []).forEach(function (s) { c[s] = (c[s] || 0) + 1; if (my) mine[s] = (mine[s] || 0) + 1; });
       });
+      /* 店家總表：勾了「我在店裡」的店都列（沒有要買的也列），沒勾的拿掉 */
+      (T.stores || []).forEach(function (s) { if (!s.near) delete c[s.name]; else if (!(s.name in c)) c[s.name] = 0; });
       return c;
     }
+    function store(s) { return (T.stores || []).filter(function (x) { return x.name === s; })[0] || null; }
     function draw(status) {
       var c = counts(), list = Object.keys(c).sort(function (a, b) {
         var na = nearby.indexOf(a) >= 0, nb = nearby.indexOf(b) >= 0;
@@ -2032,7 +2085,7 @@
       dlg.querySelector(".sn-list").innerHTML = list.length ? each(list, function (s) {
         var near = nearby.indexOf(s) >= 0;
         return '<button type="button" class="tp-b sn-b' + (near ? " is-mine" : "") + '" data-shop="' + attr(s) + '"><span class="nm">' + s + '</span><span class="ct">' +
-          (mine[s] ? N.mine + " " + mine[s] + " 樣 · " : "") + N.all + " " + c[s] + " 樣" + (near ? " · " + N.here : "") + (s in dist ? " · " + (branch[s] ? branch[s] + " " : "") + "約 " + far(dist[s]) : missed[s] ? " · " + N.missed : "") + "</span></button>";
+          (mine[s] ? N.mine + " " + mine[s] + " 樣 · " : "") + (c[s] ? N.all + " " + c[s] + " 樣" : N.zero) + (near ? " · " + N.here : "") + (s in dist ? " · " + (branch[s] ? branch[s] + " " : "") + "約 " + far(dist[s]) : missed[s] ? " · " + N.missed : "") + "</span></button>";
       }) : '<p class="fine">' + N.none + "</p>";
       dlg.querySelector(".sn-st").textContent = status || "";
     }
@@ -2045,7 +2098,7 @@
     function near(shop, lat, lon) {
       var d = 0.018, box = [lon - d, lat + d, lon + d, lat - d].map(function (v) { return v.toFixed(5); }).join(",");
       /* 語言用網址參數，不要加 Accept-Language 標頭：加了瀏覽器會先送預檢請求，Nominatim 不回，整個查詢就失敗 */
-      return fetch("https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&accept-language=ja&bounded=1&viewbox=" + box + "&limit=10&q=" + encodeURIComponent(N.q[shop] || shop))
+      return fetch("https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&accept-language=ja&bounded=1&viewbox=" + box + "&limit=10&q=" + encodeURIComponent((store(shop) && store(shop).ja) || N.q[shop] || shop))
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
         .then(function (j) { var d = j.map(function (x) { return meters(lat, lon, +x.lat, +x.lon); }); return d.length ? Math.min.apply(null, d) : null; });
     }
@@ -2067,7 +2120,7 @@
           });
           if (s in dist && dist[s] <= 300) nearby.push(s);
         });
-        var todo = Object.keys(counts()).filter(function (s) { return N.skip.indexOf(s) < 0 && !(dist[s] <= 300); });
+        var todo = Object.keys(counts()).filter(function (s) { return N.skip.indexOf(s) < 0 && !(store(s) && !store(s).auto) && !(dist[s] <= 300); });
         function found(s, m) {
           if (m !== null && m <= 2000 && !(m >= dist[s])) { dist[s] = m; delete branch[s]; }
           if (!(s in dist)) missed[s] = 1;

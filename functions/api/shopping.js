@@ -2,7 +2,8 @@
  * 待購清單的後端（Cloudflare Pages Functions，網址 /api/shopping）。
  *
  *   GET  /api/shopping                                              即時讀 Notion「待購清單」，回傳 { items: [...], shops: [...], cats: [...] }
- *                                                                   （items 形狀同 notion-data.js 的 shopping；shops、cats 是「店家」「分類」欄的全部選項，給新增表單選）
+ *                                                                   （items 形狀同 notion-data.js 的 shopping；shops 是「店家」總表的店名、cats 是「分類」欄的選項，給新增表單選）
+ * 店家：以「店家連結」（連到店家總表）為準；寫入時店名換成總表的那一列（總表沒有就新增），舊的「店家」多選欄也照寫一份（過渡期）
  *   POST /api/shopping  { action: "want", pass, family, id, on }    勾或取消「我要買」（改那一列的「要買的家庭」）
  *   POST /api/shopping  { action: "got",  pass, family, id, on }    勾或取消「已買」（改那一列的「已買的家庭」）
  *   POST /api/shopping  { action: "add",  pass, family, item }      新增一樣推薦商品（item.photo 是縮好的照片 { name, type, data: base64 }，存進「圖片檔」）
@@ -20,6 +21,9 @@
  */
 import { SHOP_DB, DATES, rowOf, shopItem, shopItems } from "../../lib/shopping.mjs";
 import { json, notion, queryAll, bare, text, link, rich, readWrite, uploadFile, families } from "../../lib/server.mjs";
+import { loadStores, linkStores, storeIds } from "../../lib/stores.mjs";
+/* 一列（或剛寫完的那一頁）→ 網站的形狀，店名照店家總表 */
+function itemOf(row, stores) { return shopItem(linkStores([row], stores, true)[0]); }
 
 const COL = { want: "要買的家庭", got: "已買的家庭" };
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -27,11 +31,11 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, db] = await Promise.all([queryAll(env, SHOP_DB, rowOf), notion(env, "databases/" + SHOP_DB, "GET")]);
+    const [rows, db, stores] = await Promise.all([queryAll(env, SHOP_DB, rowOf), notion(env, "databases/" + SHOP_DB, "GET"), loadStores(env)]);
     const p = db.properties || {};
-    const shops = p["店家"] && p["店家"].multi_select ? p["店家"].multi_select.options.map((o) => o.name) : [];
+    const shops = stores.length ? stores.map((s) => s.name) : p["店家"] && p["店家"].multi_select ? p["店家"].multi_select.options.map((o) => o.name) : [];
     const cats = p["分類"] && p["分類"].select ? p["分類"].select.options.map((o) => o.name) : [];
-    return json({ items: shopItems(rows), shops, cats });
+    return json({ items: shopItems(linkStores(rows, stores, true)), shops, cats });
   }
   catch (e) { console.error("shopping_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
@@ -52,7 +56,7 @@ export async function onRequestPost({ request, env }) {
       const now = rowOf(page)[col] || [];
       const next = b.on ? (now.indexOf(who) >= 0 ? now : now.concat(who)) : now.filter((f) => f !== who);
       const done = await notion(env, "pages/" + b.id, "PATCH", { properties: { [col]: { multi_select: next.map((n) => ({ name: n })) } } });
-      return json({ item: shopItem(rowOf(done)) });
+      return json({ item: itemOf(rowOf(done), await loadStores(env)) });
     }
     if (b.action === "delete") {
       if (!/^[0-9a-f-]{32,36}$/i.test(String(b.id || ""))) return json({ error: "bad-id" }, 400);
@@ -72,11 +76,14 @@ export async function onRequestPost({ request, env }) {
       }
       const it = b.item || {}, name = text(it.name, 60);
       if (!name) return json({ error: "no-name" }, 400);
+      /* 店家：用頓號、逗號或斜線分開，最多 5 家（Notion 的選項名稱不能有逗號）；換成店家總表的那幾列 */
+      const shopNames = String(it.shop || "").split(/[、,，\/]/).map((s) => text(s, 30)).filter(Boolean).slice(0, 5);
+      const stores = await loadStores(env);
       const props = {
         "品名": { title: rich(name) },
         "日文名": { rich_text: rich(text(it.ja, 80)) },
-        /* 店家是多選：用頓號、逗號或斜線分開，最多 5 家（Notion 的選項名稱不能有逗號） */
-        "店家": { multi_select: String(it.shop || "").split(/[、,，\/]/).map((s) => text(s, 30)).filter(Boolean).slice(0, 5).map((n) => ({ name: n })) },
+        "店家連結": { relation: await storeIds(env, shopNames, stores) },
+        "店家": { multi_select: shopNames.map((n) => ({ name: n })) },
         "備註": { rich_text: rich(text(it.note, 100)) },
         "推薦人": { rich_text: rich(b.family) },
         /* 分類：選現有的或新增；Notion 遇到沒有的名稱會自動加成新選項（名稱不能有逗號） */
@@ -127,7 +134,7 @@ export async function onRequestPost({ request, env }) {
           page = await notion(env, "pages/" + b.id, "PATCH", { properties: props });
         }
       }
-      return json({ item: shopItem(rowOf(page)) });
+      return json({ item: itemOf(rowOf(page), stores) });
     }
     return json({ error: "bad-action" }, 400);
   } catch (e) {

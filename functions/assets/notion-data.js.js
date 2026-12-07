@@ -20,7 +20,10 @@ function js(body, from) {
 
 async function live(env) {
   const t = {};
-  await Promise.all(Object.keys(DB).map(async (k) => { t[k] = await queryAll(env, DB[k], rowOf); }));
+  /* 店家總表讀不到（例如連線金鑰還沒開這張表的權限）就當作沒有，其他表照常；其他表讀不到才整份改用備用檔 */
+  await Promise.all(Object.keys(DB).map(async (k) => {
+    t[k] = await queryAll(env, DB[k], rowOf).catch((e) => { if (k !== "stores") throw e; console.warn("notion_stores_read_failed", e.message); return []; });
+  }));
   return format(build(t));
 }
 

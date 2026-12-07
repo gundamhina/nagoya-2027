@@ -1853,3 +1853,5 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .smsheet .sm-sub{margin:2px 0 0;font-size:15px;color:var(--ink);}
 .smsheet .sm-note{margin:6px 0 0;font-size:14px;line-height:1.7;color:var(--body);}
 .smsheet .sn-list{margin-top:12px;}
+/* 自動上網找到的分店：虛線圈，看得出不是地點表排過的 */
+.cm-shop.is-auto circle{stroke-dasharray:4 3;}
