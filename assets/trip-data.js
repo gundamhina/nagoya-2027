@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.55",
+  ver: "v3.56",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -340,7 +340,7 @@ window.TRIP = {
           "Outlet 長島": "ジャズドリーム長島", "3COINS": "スリーコインズ", "大須商店街": "大須商店街" }
       }, price: "參考價", addPhoto: "照片上傳中…", photoPick: "📷 拍照或選照片", photoAgain: "📷 換一張", photoDrop: "不要照片", photoMore: "📷 再加照片", photoDel: "刪掉這張照片", delItem: "刪除這樣商品", delItemAsk: "確定刪除這樣商品？（會移到 Notion 的垃圾桶，30 天內可以救回）", delPhotoAsk: "確定刪掉這張照片？（存檔後才會真的刪）", delNewAsk: "不要這張照片？", editBtn: "✏️ 編輯", recBtn: "💴 記帳", editTitle: "修改商品", editSave: "存檔", editCancel: "取消", aiTip: "先拍照：會自動看包裝，幫你填好品名、日文名和分類，填錯可以再改。", aiBusy: "🔍 正在看照片，自動填品名…", aiDone: "已自動填好，請確認一下再送出。", aiNone: "看不出是什麼商品，請自己填。", photoFail: "照片讀不出來，換一張再試。",
       wantBtn: "我要買", wantOf: "要買：", wantNone: "還沒有人要買", fams: "家",
-      staff: "給店員看", staffPre: "こちらの商品を探しています。", bought: "已買", by: "推薦",
+      staff: "給店員看", staffPre: "こちらの商品を探しています。", bought: "已買", by: "推薦", added: "新增",
       pickFam: "要按「我要買」或推薦商品，先在右上角選你們家。",
       pass: "家庭密碼", passHint: "家庭密碼在 LINE 群組問，輸入一次就會記在這支手機上。", passOk: "確定", passWrong: "密碼不對，再輸入一次。",
       fail: "沒有存成功，請稍後再試。",

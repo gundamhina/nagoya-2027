@@ -1360,39 +1360,11 @@
         map = window.L.map(mapEl, { zoomControl: false, attributionControl: false, scrollWheelZoom: true });
         /* 出處和縮放鈕都放右上角：左上角會被桌機的側欄擋住，右下角會被手機的抽屜擋住 */
         window.L.control.attribution({ position: "topright", prefix: false }).addTo(map);
-        /* 底圖：右上角的選單切換，記在這支手機上。國土地理院（日本官方，免費、不用金鑰）三種＋OpenStreetMap，預設淡色 */
+        /* 底圖：OpenStreetMap */
         var OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
-        var GSI = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>';
-        var TILES = {
-          "gsi-pale": ["淡色", "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom: 18, attribution: GSI }],
-          "gsi-std": ["標準", "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", { maxZoom: 18, attribution: GSI }],
-          "gsi-photo": ["空照", "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", { maxZoom: 18, attribution: GSI }],
-          osm: ["OSM", "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM }]
-        };
-        var tileKey = "gsi-pale", tile = null;
-        try { if (TILES[localStorage.getItem("nagoya2027.tiles")]) tileKey = localStorage.getItem("nagoya2027.tiles"); } catch (e) {}
-        function useTiles(k) {
-          if (tile) map.removeLayer(tile);
-          tile = window.L.tileLayer(TILES[k][1], TILES[k][2]).addTo(map);
-          tile.bringToBack();
-          mapEl.setAttribute("data-t", k);
-          [].forEach.call(mapEl.querySelectorAll(".mp-tiles button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-k") === k); });
-          try { localStorage.setItem("nagoya2027.tiles", k); } catch (e) {}
-        }
-        var Pick = window.L.Control.extend({ options: { position: "topright" }, onAdd: function () {
-          /* 跟城市、類型按鈕同一套的膠囊按鈕 */
-          var d = window.L.DomUtil.create("div", "mp-tiles");
-          d.setAttribute("role", "group");
-          d.setAttribute("aria-label", "底圖");
-          d.innerHTML = Object.keys(TILES).map(function (k) { return '<button type="button" data-k="' + k + '"' + (k === "osm" ? ' title="OpenStreetMap"' : "") + ">" + TILES[k][0] + "</button>"; }).join("");
-          window.L.DomEvent.disableClickPropagation(d);
-          d.addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) useTiles(b.getAttribute("data-k")); });
-          return d;
-        } });
-        /* 右上角由上往下：出處、底圖、縮放鈕 */
-        new Pick().addTo(map);
+        window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM }).addTo(map);
+        /* 右上角由上往下：出處、縮放鈕 */
         window.L.control.zoom({ position: "topright" }).addTo(map);
-        useTiles(tileKey);
         layer = window.L.layerGroup().addTo(map);
         map.setView([35.9, 136.9], 8);
         filter();
@@ -1594,7 +1566,7 @@
       var loc = box.querySelector(".loc"), loc2 = box.querySelector(".loc2"), at = qs.get("at") || "";
       loc.value = at; if (at && loc.value !== at) { loc.value = "custom"; loc2.hidden = false; loc2.value = at; }
       loc.addEventListener("change", function () { loc2.hidden = loc.value !== "custom"; });
-      /* 在地圖上選位置：跳出一張地圖（跟地圖頁同一套 Leaflet 和國土地理院底圖），點一下就把座標填進「自訂座標」 */
+      /* 在地圖上選位置：跳出一張地圖（跟地圖頁同一套 Leaflet 和 OpenStreetMap 底圖），點一下就把座標填進「自訂座標」 */
       box.querySelector(".dbg-mappick").addEventListener("click", function () {
         var dlg = document.createElement("dialog"), picked = null, mk = null;
         dlg.className = "teampick dbg-mapdlg";
@@ -1610,7 +1582,7 @@
         });
         function draw() {
           var c = (loc2.value || loc.value || "35.17089,136.88163").split(","), m = window.L.map(dlg.querySelector(".dbg-map"), { attributionControl: false }).setView([+c[0] || 35.17089, +c[1] || 136.88163], 15);
-          window.L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(m);
+          window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(m);
           m.on("click", function (e) {
             picked = e.latlng.lat.toFixed(5) + "," + e.latlng.lng.toFixed(5);
             if (mk) mk.setLatLng(e.latlng); else mk = window.L.circleMarker(e.latlng, { radius: 9, color: "#3e3a39", weight: 3, fillColor: "#f2c86b", fillOpacity: 1 }).addTo(m);
@@ -2425,10 +2397,15 @@
     function plain(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
     /* 已買：有後端時存在 Notion「已買的家庭」（家人都看得到）；沒有後端時退回只記在這支手機上 */
     function isBought(x) { return live && me ? (x.got || []).indexOf(me) >= 0 : !!bought[x.id]; }
+    /* 「12/7 新增」：用 Notion 的建立時間，照手機的時區算日期 */
+    function addedOf(x) {
+      var d = x.added ? new Date(x.added) : null;
+      return d && !isNaN(d) ? (d.getMonth() + 1) + "/" + d.getDate() + " " + S.added : "";
+    }
     function card(x) {
       var mine = me && x.want.indexOf(me) >= 0, done = isBought(x), got = x.got || [];
       var want = x.want.length ? S.wantOf + x.want.map(function (f) { return got.indexOf(f) >= 0 ? f + " ✓" : f; }).join("、") + "（" + x.want.length + " " + S.fams + "）" : S.wantNone;
-      var meta = [x.date, (x.shop || []).join("、"), x.price ? S.price + " ¥" + x.price.toLocaleString("ja-JP") : "", x.by ? S.by + "：" + x.by : ""].filter(Boolean).join(" · ");
+      var meta = [x.date, (x.shop || []).join("、"), x.price ? S.price + " ¥" + x.price.toLocaleString("ja-JP") : "", x.by ? S.by + "：" + x.by : "", addedOf(x)].filter(Boolean).join(" · ");
       var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
         : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
       return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
@@ -2642,9 +2619,9 @@
     }
     function put(it) {
       var k = items.map(function (x) { return x.id; }).indexOf(it.id);
-      if (k >= 0) items[k] = it; else items.push(it);
+      if (k >= 0) items[k] = it; else items.unshift(it);
     }
-    /* 剛新增的那樣：被篩選擋掉就把篩選清掉，畫好後捲到那張卡（新的排在最後，就在表單上面）並閃一下 */
+    /* 剛新增的那樣：被篩選擋掉就把篩選清掉，畫好後捲到那張卡（新的排在最上面）並閃一下 */
     function showNew(x) {
       put(x);
       if (!passes(x)) { cats = []; shops = []; mineOnly = false; hideBought = false; }

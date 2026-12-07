@@ -1241,11 +1241,6 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-map .leaflet-tile-pane{filter:saturate(.55) sepia(.12) brightness(1.03);}
 :root[data-theme="dark"] .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-map .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) saturate(.35) brightness(.95);}}
-/* 底圖選單；空照圖不套淡化與深色模式的反轉濾鏡 */
-.pl-map[data-t="gsi-photo"] .leaflet-tile-pane{filter:none !important;}
-.mp-tiles{display:flex;gap:2px;padding:3px;background:var(--card);border:2px solid var(--edge);border-radius:99px;}
-.mp-tiles button{font-family:var(--round);font-size:12.5px;line-height:1.2;color:var(--ink);background:none;border:0;border-radius:99px;padding:4px 10px;cursor:pointer;}
-.mp-tiles button[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
 /* 縮放鈕也換成同一套：粗框圓角、網站的底色與字色 */
 .pl-map .leaflet-control-zoom.leaflet-bar{border:2px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:none;}
 .pl-map .leaflet-control-zoom a{width:32px;height:32px;line-height:30px;color:var(--ink);background:var(--card);border-bottom:2px solid var(--edge);font-family:var(--round);}
