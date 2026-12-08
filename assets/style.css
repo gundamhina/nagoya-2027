@@ -1284,6 +1284,8 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-grp .gn{font-size:11px;padding:0 8px;border:2px solid var(--rule);border-radius:99px;color:var(--body);}
 .pl-grp > summary .pl-ds{margin-left:auto;}
 .pl-grp .pl-row{margin-left:18px;border-bottom:0;border-top:2px dotted var(--rule);}
+.pl-grp.is-one > summary{display:none;}
+.pl-grp.is-one .pl-row{margin-left:0;border-top:0;}
 .pm-line{stroke:#b9503f;}
 /* 地點地圖上的「你在這」：紅點白框，蓋在其他點上面 */
 .pm-me span{display:block;width:100%;height:100%;border-radius:50%;background:#d9483b;border:3px solid #fffefb;box-sizing:border-box;box-shadow:0 0 0 2px #d9483b55;}

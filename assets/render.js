@@ -1385,6 +1385,11 @@
         var c = g.querySelectorAll(".pl-row:not([hidden])").length;
         g.hidden = !c;
         g.querySelector(".gn").textContent = U.branches.replace("{n}", c);
+        /* 畫面裡只剩一間：不收折，直接列那一間；之後變回兩間以上，回到原本開或關 */
+        if ((c === 1) !== g.classList.contains("is-one")) {
+          if (c === 1) { g.setAttribute("data-was", g.open ? "1" : ""); g.classList.add("is-one"); g.open = true; }
+          else { g.classList.remove("is-one"); g.open = g.getAttribute("data-was") === "1"; }
+        }
       });
       vt.textContent = a < b ? U.inView.replace("{a}", a).replace("{b}", b) : "";
       allB.hidden = a >= b;
@@ -1527,7 +1532,7 @@
     /* 展開一組分店：地圖拉到那幾家 */
     list.addEventListener("toggle", function (e) {
       var g = e.target;
-      if (!map || !g.classList || !g.classList.contains("pl-grp") || !g.open) return;
+      if (!map || !g.classList || !g.classList.contains("pl-grp") || !g.open || g.classList.contains("is-one")) return;
       var pts = [].map.call(g.querySelectorAll(".pl-row"), function (r) { return P.list[+r.getAttribute("data-i")].ll; }).filter(Boolean);
       if (pts.length) { var r = fitPad(); r.maxZoom = 16; map.fitBounds(pts, r); }
     }, true);
