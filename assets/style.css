@@ -1987,3 +1987,68 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .smsheet .sn-list{margin-top:12px;}
 /* 自動上網找到的分店：虛線圈，看得出不是地點表排過的 */
 .cm-shop.is-auto circle{stroke-dasharray:4 3;}
+
+/* 行程頁：當天路線地圖（時間軸下面）：地圖＋一排「1 地點 → 步行約 N 分 2 地點」 */
+.droute{max-width:720px;margin:2px 0 16px;border:2.5px solid var(--edge);border-radius:16px;overflow:hidden;background:var(--card);}
+.droute-map{height:clamp(200px,34vw,280px);background:var(--wash);}
+.dr-list{list-style:none;margin:0;padding:12px 14px 2px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;}
+.dr-list li{display:flex;align-items:center;gap:10px;}
+.dr-leg{font-size:12px;letter-spacing:.04em;color:var(--muted);}
+.dr-leg::before{content:"→ ";}
+.dr-n{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;}
+.dr-n b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--card);font:600 12px/1 var(--round);flex:none;}
+.droute .fine{margin:8px 0 0;padding:0 14px 12px;}
+
+/* 行程頁：匯出 PDF 行程表。按鈕、選項小視窗；#pbook 只在列印時出現，這時頁面其他東西全部藏起來 */
+.pdf-row{display:flex;justify-content:flex-end;margin:0 0 6px;}
+.pdf-open{font:inherit;font-size:13px;letter-spacing:.06em;padding:8px 14px;border:2px solid var(--edge);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;}
+.pdfdlg{border:2.5px solid var(--edge);border-radius:18px;background:var(--card);color:var(--ink);padding:18px 20px;width:min(92vw,420px);}
+.pdfdlg::backdrop{background:rgba(30,28,25,.45);}
+.pdfdlg h3{margin:0 0 10px;font-size:17px;}
+.pdfdlg fieldset{border:0;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px;}
+.pdfdlg legend{font-weight:700;font-size:13px;margin-bottom:4px;color:var(--muted);}
+.pdf-o{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px;}
+.pdf-o input{width:18px;height:18px;accent-color:var(--mark);}
+.pdf-b{display:flex;justify-content:flex-end;gap:10px;margin-top:12px;}
+.pdf-b button{font:inherit;font-size:14px;padding:9px 16px;border-radius:999px;border:2px solid var(--edge);background:var(--card);color:var(--ink);cursor:pointer;}
+.pdf-b .pdf-go{background:var(--ink);color:var(--card);}
+#pbook{display:none;}
+@media print{
+  @page{size:A4;margin:14mm 13mm;}
+  body.is-pbook > *:not(#pbook){display:none!important;}
+  body.is-pbook{background:#fff!important;padding:0!important;}
+  body.is-pbook #pbook{display:block;color:#222;font-size:10.5pt;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #pbook h1,#pbook h2{color:#222;margin:0;}
+  #pbook .pb-cover{break-after:page;text-align:center;padding-top:30mm;}
+  #pbook .pb-cover img{width:100%;max-height:105mm;object-fit:cover;border-radius:6mm;}
+  #pbook .pb-cover h1{font-size:30pt;letter-spacing:.12em;margin-top:12mm;}
+  #pbook .pb-dates{font-size:14pt;letter-spacing:.06em;margin:4mm 0 2mm;}
+  #pbook .pb-team{margin-top:10mm;font-size:12pt;color:#555;}
+  #pbook .pb-sum{break-after:page;}
+  #pbook .pb-sum h2{font-size:16pt;margin-bottom:5mm;}
+  #pbook .pb-sum table{width:100%;border-collapse:collapse;}
+  #pbook .pb-sum th,#pbook .pb-sum td{text-align:left;vertical-align:top;padding:2.2mm 2mm;border-bottom:.3mm solid #ccc;}
+  #pbook .pb-sum th{white-space:nowrap;width:24mm;}
+  #pbook.is-one .pb-day{break-before:page;}
+  #pbook.is-one .pb-cover + .pb-day,#pbook.is-one .pb-sum + .pb-day,#pbook.is-one .pb-day:first-child{break-before:auto;}
+  #pbook.is-compact .pb-day{break-inside:avoid;padding:5mm 0;border-bottom:.4mm solid #bbb;}
+  #pbook .pb-day header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2mm 5mm;border-bottom:.6mm solid #222;padding-bottom:2mm;margin-bottom:3mm;}
+  #pbook .pb-d{font-weight:700;}
+  #pbook .pb-day h2{font-size:15pt;}
+  #pbook .pb-crew{color:#555;}
+  #pbook .pb-body{display:flex;gap:6mm;align-items:flex-start;}
+  #pbook .pb-main{flex:1;min-width:0;}
+  #pbook .pb-plan{list-style:none;margin:0 0 3mm;padding:0;}
+  #pbook .pb-plan li{display:grid;grid-template-columns:22mm 1fr;gap:3mm;padding:1.2mm 0;border-bottom:.2mm dotted #bbb;}
+  #pbook .pb-plan li.is-off{color:#888;}
+  #pbook .pb-t{font-weight:700;}
+  #pbook .pb-route{margin:0 0 3mm;}
+  #pbook .pb-route b{margin-right:2mm;}
+  #pbook .pb-detail p{margin:0 0 2mm;}
+  #pbook .pb-night{margin:2mm 0 0;color:#444;}
+  #pbook a{color:inherit;text-decoration:none;}
+  #pbook .plink{display:none;}
+  #pbook .pb-qr{margin:0;width:27mm;text-align:center;flex:none;}
+  #pbook .pb-qr svg{width:27mm;height:27mm;display:block;}
+  #pbook .pb-qr figcaption{font-size:7.5pt;color:#555;line-height:1.4;margin-top:1mm;}
+}

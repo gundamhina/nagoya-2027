@@ -60,6 +60,53 @@
   function plink(p) {
     return p.url && /^https?:\/\//i.test(p.url) ? ' <a class="plink" href="' + attr(p.url) + '" target="_blank" rel="noopener noreferrer" aria-label="開啟參考連結">↗</a>' : "";
   }
+  /* 行程頁當天的路線：時間軸各項「地點」欄連到的點照順序排，連續同一個點只算一次 */
+  function dstops(d) {
+    var out = [];
+    (d.plan || []).forEach(function (p) {
+      (p.at || []).forEach(function (s) { if (!out.length || out[out.length - 1].n !== s.n) out.push(s); });
+    });
+    return out;
+  }
+  function km(a, b) {
+    var r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r;
+    return Math.sqrt(x * x + y * y) * 6371;
+  }
+  /* 站與站之間用直線距離估：1.5 公里內當作走路（繞路算 1.3 倍、每分鐘 80 公尺），再遠只寫公里數。
+     地圖本身等那一天出現在畫面上才畫（下面「當天路線地圖」） */
+  function droute(d) {
+    var s = dstops(d), R = T.itinerary.route, walk = true;
+    if (s.length < 2) return "";
+    var rows = each(s, function (x, i) {
+      var leg = "";
+      if (i) {
+        var k = km(s[i - 1].ll, x.ll);
+        if (k > 1.5) walk = false;
+        leg = '<span class="dr-leg">' + (k <= 1.5 ? R.walk.replace("{n}", Math.max(1, Math.round(k * 1300 / 80))) : R.far.replace("{n}", k < 10 ? k.toFixed(1) : Math.round(k))) + "</span>";
+      }
+      return "<li>" + leg + '<span class="dr-n"><b>' + (i + 1) + "</b>" + x.n + "</span></li>";
+    });
+    var q = s.map(function (x) { return encodeURIComponent(x.q); });
+    var url = "https://www.google.com/maps/dir/?api=1&travelmode=" + (walk ? "walking" : "driving") + "&origin=" + q[0] + "&destination=" + q[q.length - 1] +
+      (q.length > 2 ? "&waypoints=" + q.slice(1, -1).join("%7C") : "");
+    return '<div class="droute"><div class="droute-map" data-ll="' + attr(JSON.stringify(s.map(function (x) { return x.ll; }))) + '" role="img" aria-label="' + attr(R.title) + '"></div>' +
+      '<ol class="dr-list">' + rows + '</ol><p class="fine">' + R.note + ' <a class="inline-link" href="' + attr(url) + '" target="_blank" rel="noopener noreferrer">' + R.nav + " ↗</a></p></div>";
+  }
+  /* Leaflet 只載一次：地點地圖和行程頁的路線地圖共用，載好之後依序跑排隊的 cb */
+  var leafQ = null;
+  function leaflet(cb) {
+    if (window.L) return cb();
+    if (leafQ) return leafQ.push(cb);
+    leafQ = [cb];
+    var css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "assets/leaflet/leaflet.css?" + T.ver;
+    document.head.appendChild(css);
+    var js = document.createElement("script");
+    js.src = "assets/leaflet/leaflet.js?" + T.ver;
+    js.onload = function () { leafQ.forEach(function (f) { f(); }); };
+    document.body.appendChild(js);
+  }
   /* 一句日文一列（[日文, 中文, 平假名讀音]）：點句子放大，🔊 用手機內建語音念，☆ 收藏（記在這支手機上，nagoya2027.saystar） */
   function sayStars() {
     try { return JSON.parse(localStorage.getItem("nagoya2027.saystar")) || []; } catch (e) { return []; }
@@ -421,7 +468,7 @@
       for (var n in d) out[n] = d[n];
       out.crew = gids(d.crew) || [];
       out.pending = d.pending ? gid(d.pending) : null;
-      out.plan = d.plan.map(function (p) { return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null }; });
+      out.plan = d.plan.map(function (p) { return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null, at: p.at || null }; });
       return out;
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
@@ -811,7 +858,7 @@
         return '<div class="day' + (d.date === first ? " is-on" : "") + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">' + (i + 1) + "日目</span></div>" +
           '<div class="body"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + '</span><span class="crew">' +
           each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" +
-          (mineDay(i) ? "" : '<span class="offnote">' + it.team.off + "</span>") + plan(d) + flatten(d.detail) +
+          (mineDay(i) ? "" : '<span class="offnote">' + it.team.off + "</span>") + plan(d) + droute(d) + flatten(d.detail) +
           '<div class="day-f"><span>當晚：' + d.night + "</span>" + each(chips, function (c) { return '<span class="warnc">' + c + "</span>"; }) + "</div></div>" +
           (d.map ? '<div class="day-map" id="v2-map-' + d.map + '">' + cityMap(it.walkMaps.filter(function (w) { return w.id === d.map; })[0]) + "</div>" : "") + "</div>";
       });
@@ -829,7 +876,7 @@
             '<div class="sum-s">' + (d.stay ? '<span class="cell">' + d.stay + "</span>" + crew(d.crew) +
               (d.pending ? '<span class="cell-s warnc">' + group(d.pending).tag + " 住宿未定</span>" : "") : '<span class="cell-s">—</span>') + "</div></div>";
         }) + "</div>";
-      return periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
+      return '<div class="pdf-row"><button type="button" class="pdf-open">' + it.pdf.btn + "</button></div>" + periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
         '</p><a href="#people" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + fold(it.tickets, function (t) { return myWho(t.who); }, todoRow, '<div class="ledger">', "</div>") +
@@ -1558,13 +1605,7 @@
       top0();
       if (map || loading) { if (map) map.invalidateSize(); return; }
       loading = true;
-      var css = document.createElement("link");
-      css.rel = "stylesheet";
-      css.href = "assets/leaflet/leaflet.css?" + T.ver;
-      document.head.appendChild(css);
-      var js = document.createElement("script");
-      js.src = "assets/leaflet/leaflet.js?" + T.ver;
-      js.onload = function () {
+      leaflet(function () {
         map = window.L.map(mapEl, { zoomControl: false, attributionControl: false, scrollWheelZoom: true });
         /* 出處和縮放鈕都放右上角：左上角會被桌機的側欄擋住，右下角會被手機的抽屜擋住 */
         window.L.control.attribution({ position: "topright", prefix: false }).addTo(map);
@@ -1580,8 +1621,7 @@
         filter();
         top0();
         autoLocate();
-      };
-      document.body.appendChild(js);
+      });
     }
     tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (b) showCity(b.getAttribute("data-city")); });
     types.addEventListener("click", function (e) { var b = e.target.closest("[data-type]"); if (b) { type = b.getAttribute("data-type"); filter(); } });
@@ -2598,6 +2638,111 @@
       var b = e.target.closest("[data-pick]");
       if (b) T.showDay(b.getAttribute("data-pick"));
     });
+    /* 網址帶 ?d=3-15 就直接切到那一天（PDF 行程表上的 QR code 用） */
+    var qd = new URLSearchParams(location.search).get("d");
+    if (qd && document.getElementById("v2-day-" + qd)) T.showDay("v2-day-" + qd);
+  })();
+
+  /* ---------- 行程頁：當天路線地圖 ----------
+     那一天第一次出現在畫面上才載入 Leaflet 畫：照順序編號、虛線連起來，縮放到剛好看得到全部的點。
+     手機上單指拖不動地圖（免得捲頁面時被地圖吃掉），兩指縮放或按右上角＋－ */
+  (function () {
+    var els = document.querySelectorAll(".droute-map");
+    if (!els.length || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        leaflet(function () { draw(e.target); });
+      });
+    });
+    [].forEach.call(els, function (el) { io.observe(el); });
+    function draw(el) {
+      var L = window.L, ll = JSON.parse(el.getAttribute("data-ll")), coarse = window.matchMedia("(pointer:coarse)").matches;
+      var m = L.map(el, { zoomControl: false, attributionControl: false, scrollWheelZoom: false, dragging: !coarse, tap: false });
+      L.control.attribution({ position: "bottomright", prefix: false }).addTo(m);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' }).addTo(m);
+      L.control.zoom({ position: "topright" }).addTo(m);
+      L.polyline(ll, { className: "pm-line", weight: 3, dashArray: "6 7", interactive: false }).addTo(m);
+      ll.forEach(function (p, i) {
+        L.marker(p, { icon: L.divIcon({ className: "pm is-on", html: "<span>" + (i + 1) + "</span>", iconSize: [28, 28] }), keyboard: false, interactive: false }).addTo(m);
+      });
+      m.fitBounds(ll, { padding: [30, 30], maxZoom: 16 });
+    }
+  })();
+
+  /* ---------- 行程頁：匯出 PDF 行程表 ----------
+     「🖨 匯出 PDF 行程表」開一個小視窗選版型、要印哪些、哪幾天；按「產生 PDF」在頁面最後面組一份只在列印時出現的 #pbook，
+     叫出瀏覽器的列印（目的地選「另存為 PDF」）。每天的 QR code 用 assets/qrgen.js（第一次才載入），網址 ?d=3-15#itinerary 打開就是那一天。 */
+  (function () {
+    var btn = document.querySelector(".pdf-open");
+    if (!btn) return;
+    var it = T.itinerary, L = it.pdf, dlg = null;
+    function opt(name, val, label, on, type) {
+      return '<label class="pdf-o"><input type="' + (type || "checkbox") + '" name="' + name + '" value="' + val + '"' + (on ? " checked" : "") + "> " + label + "</label>";
+    }
+    function open() {
+      if (!dlg) {
+        dlg = document.createElement("dialog");
+        dlg.className = "pdfdlg";
+        dlg.innerHTML = '<form method="dialog"><h3>' + L.title + "</h3>" +
+          "<fieldset><legend>" + L.layout + "</legend>" + opt("lay", "one", L.one, true, "radio") + opt("lay", "compact", L.compact, false, "radio") + "</fieldset>" +
+          "<fieldset><legend>" + L.parts + "</legend>" + ["cover", "summary", "plan", "route", "detail", "qr"].map(function (k) { return opt("part", k, L[k], true); }).join("") + "</fieldset>" +
+          (ME ? "<fieldset><legend>" + L.range + "</legend>" + opt("range", "mine", L.mine, true, "radio") + opt("range", "all", L.all, false, "radio") + "</fieldset>" : "") +
+          '<p class="fine">' + L.hint + '</p><div class="pdf-b"><button value="cancel" class="pdf-x">' + L.cancel + '</button><button value="go" class="pdf-go">' + L.go + "</button></div></form>";
+        document.body.appendChild(dlg);
+        dlg.addEventListener("close", function () { if (dlg.returnValue === "go") make(); });
+      }
+      dlg.returnValue = "";
+      dlg.showModal();
+    }
+    function make() {
+      var f = dlg.querySelector("form"), parts = {};
+      [].forEach.call(f.querySelectorAll('[name="part"]:checked'), function (x) { parts[x.value] = true; });
+      var lay = f.querySelector('[name="lay"]:checked').value, mine = !!f.querySelector('[name="range"][value="mine"]:checked');
+      function go() { build(lay, parts, mine); }
+      if (parts.qr && !window.qrSvg) {
+        var s = document.createElement("script");
+        s.src = "assets/qrgen.js?" + T.ver;
+        s.onload = go;
+        s.onerror = function () { parts.qr = false; go(); };
+        document.body.appendChild(s);
+      } else go();
+    }
+    function build(lay, parts, mine) {
+      var H = T.overview.hero, base = location.origin + location.pathname;
+      var days = it.days.map(function (d, i) { return { d: d, i: i }; }).filter(function (x) { return !mine || mineDay(x.i); });
+      var html = (parts.cover ? '<section class="pb-cover"><img src="assets/hero-art.svg" alt=""><h1>' + H.title + '</h1><p class="pb-dates">' + H.dates + "</p><p>" + H.line + "</p>" +
+          (ME ? '<p class="pb-team">' + ME.name + "</p>" : "") + "</section>" : "") +
+        (parts.summary ? '<section class="pb-sum"><h2>' + L.summary + "</h2><table><tbody>" + each(days, function (x) {
+          var d = x.d;
+          return "<tr><th>" + d.date + "（" + d.wd + "）</th><td>" + d.title + (d.choice ? " " + d.choice : "") + "</td><td>" + (d.stay || "—") + "</td></tr>";
+        }) + "</tbody></table></section>" : "") +
+        each(days, function (x) {
+          var d = x.d, s = dstops(d);
+          return '<section class="pb-day"><header><span class="pb-d">' + d.date + "（" + d.wd + "）・" + (x.i + 1) + "日目</span><h2>" + d.title + (d.choice ? " " + d.choice : "") + "</h2>" +
+            '<span class="pb-crew">' + d.crew.map(function (c) { return group(c).tag; }).join("・") + "</span></header>" +
+            '<div class="pb-body"><div class="pb-main">' +
+            (parts.plan && d.plan && d.plan.length ? '<ol class="pb-plan">' + each(d.plan, function (p) {
+              return "<li" + (mineItem(p, d) ? "" : ' class="is-off"') + '><span class="pb-t">' + (p.t || "") + "</span><span>" + p.text + (p.way ? "（" + it.ways[p.way] + "）" : "") + "</span></li>";
+            }) + "</ol>" : "") +
+            (parts.route && s.length > 1 ? '<p class="pb-route"><b>' + it.route.title + "</b>" + each(s, function (y, k) { return (k ? " → " : "　") + (k + 1) + ". " + y.n; }) + "</p>" : "") +
+            (parts.detail && d.detail ? '<div class="pb-detail">' + d.detail + "</div>" : "") +
+            '<p class="pb-night">' + L.stay + "：" + d.night + "</p></div>" +
+            (parts.qr && window.qrSvg ? '<figure class="pb-qr">' + window.qrSvg(base + "?d=" + d.date.replace("/", "-") + "#itinerary") + "<figcaption>" + L.qrNote + "</figcaption></figure>" : "") +
+            "</div></section>";
+        });
+      var box = document.getElementById("pbook");
+      if (!box) { box = document.createElement("div"); box.id = "pbook"; document.body.appendChild(box); }
+      box.className = lay === "one" ? "is-one" : "is-compact";
+      box.innerHTML = html;
+      document.body.classList.add("is-pbook");
+      /* 封面插畫載好再叫列印，不然 PDF 裡會是空白 */
+      var img = box.querySelector("img");
+      if (img && !img.complete) img.onload = img.onerror = function () { window.print(); }; else window.print();
+    }
+    window.addEventListener("afterprint", function () { document.body.classList.remove("is-pbook"); });
+    btn.addEventListener("click", function () { document.body.classList.remove("is-pbook"); open(); });
   })();
 
   /* ---------- 待購清單 ----------

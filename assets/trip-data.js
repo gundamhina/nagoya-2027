@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-13",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.63",
+  ver: "v3.64",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -184,6 +184,13 @@ window.TRIP = {
                  night: "今晚住", nightOf: "當晚住", map: "今天的地圖", mapOf: "這天的地圖", full: "看今天完整行程", fullOf: "看這天完整行程", route: "地點地圖", sos: "緊急電話",
                  off: "今天不在你們這組的行程裡", taxi: "給司機看的地址" },
     planNote: "時間軸只列已經確定的時間；沒寫時間的還沒定。",
+    /* 當天路線地圖：時間軸「地點」欄有連到兩個以上的點才出現。{n} 換成數字 */
+    /* 匯出 PDF 行程表（行程頁最上面的按鈕） */
+    pdf: { btn: "🖨 匯出 PDF 行程表", title: "匯出 PDF 行程表", layout: "版型", one: "每天一頁", compact: "接著排（省紙）", parts: "要印哪些",
+           cover: "封面插畫", summary: "行程總表", plan: "時間軸", route: "當天路線", detail: "每天的說明", qr: "每天附 QR code（掃了直接開那一天）",
+           range: "哪幾天", mine: "只有我們這組的日子", all: "全部的日子", go: "產生 PDF", cancel: "取消", stay: "當晚", qrNote: "掃描看當天最新行程",
+           hint: "按「產生 PDF」會跳出列印視窗，目的地選「另存為 PDF」。iPhone：分享 → 列印 → 再按一次分享存檔；Android：列印 → 儲存為 PDF。" },
+    route: { title: "當天路線地圖", walk: "步行約 {n} 分", far: "直線約 {n} 公里", note: "時間、距離用直線估算，實際以導航為準。", nav: "用 Google 地圖看路線" },
     /* 選家庭：第一次進站會問，之後記在手機上。選了哪一家，就知道是哪一組（people.families 的 group）、坐哪台車（people.cars 的 families） */
     team: { title: "你是哪一家？", text: "選了之後，倒數和行程會以你們那一組為主，名古屋的租車也會標出你們那台；別組的行程會變淡，還是看得到。之後可以從頁首換。",
             all: "先看全部", allShort: "全部", mine: "你們這組", myFam: "你們家", myCar: "你們這台", others: "不是你們這組的", whole: "全團", off: "這天不在你們這組的行程裡",

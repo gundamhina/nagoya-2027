@@ -32,9 +32,8 @@ async function geocode(q) {
 export async function onRequestGet({ env }) {
   if (!env.NOTION_TOKEN) return json({ error: "not-configured" }, 503);
   try {
-    const [rows, db, stores] = await Promise.all([queryAll(env, PLACE_DB, rowOf), notion(env, "databases/" + PLACE_DB, "GET"), loadStores(env)]);
-    const col = db.properties && db.properties["店家"];
-    return json({ items: placeItems(linkStores(rows, stores, false)), shops: stores.length ? stores.map((s) => s.name) : col && col.select ? col.select.options.map((o) => o.name) : [] });
+    const [rows, stores] = await Promise.all([queryAll(env, PLACE_DB, rowOf), loadStores(env)]);
+    return json({ items: placeItems(linkStores(rows, stores, false)), shops: stores.map((s) => s.name) });
   }
   catch (e) { console.error("places_list_failed", e.message); return json({ error: "notion" }, 502); }
 }
@@ -59,7 +58,7 @@ export async function onRequestPost({ request, env }) {
     if (ll) props["座標"] = { rich_text: rich(ll.join(",")) };
     const shop = text(String(it.shop || "").replace(/[,，]/g, " "), 30);
     const stores = shop ? await loadStores(env) : [];
-    if (shop) { props["店家"] = { select: { name: shop } }; props["店家連結"] = { relation: await storeIds(env, [shop], stores) }; }
+    if (shop) props["店家連結"] = { relation: await storeIds(env, [shop], stores) };
     const page = await notion(env, "pages", "POST", { parent: { database_id: PLACE_DB }, properties: props });
     return json({ item: placeItem(linkStores([rowOf(page)], stores, false)[0]) });
   } catch (e) {

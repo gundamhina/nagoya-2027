@@ -3,7 +3,7 @@
  *
  *   GET  /api/shopping                                              即時讀 Notion「待購清單」，回傳 { items: [...], shops: [...], cats: [...] }
  *                                                                   （items 形狀同 notion-data.js 的 shopping；shops 是「店家」總表的店名、cats 是「分類」欄的選項，給新增表單選）
- * 店家：以「店家連結」（連到店家總表）為準；寫入時店名換成總表的那一列（總表沒有就新增），舊的「店家」多選欄也照寫一份（過渡期）
+ * 店家：「店家連結」（連到店家總表）；寫入時店名換成總表的那一列（總表沒有就新增）
  *   POST /api/shopping  { action: "want", pass, family, id, on }    勾或取消「我要買」（改那一列的「要買的家庭」）
  *   POST /api/shopping  { action: "got",  pass, family, id, on }    勾或取消「已買」（改那一列的「已買的家庭」）
  *   POST /api/shopping  { action: "add",  pass, family, item }      新增一樣推薦商品（item.photo 是縮好的照片 { name, type, data: base64 }，存進「圖片檔」）
@@ -33,7 +33,7 @@ export async function onRequestGet({ env }) {
   try {
     const [rows, db, stores] = await Promise.all([queryAll(env, SHOP_DB, rowOf), notion(env, "databases/" + SHOP_DB, "GET"), loadStores(env)]);
     const p = db.properties || {};
-    const shops = stores.length ? stores.map((s) => s.name) : p["店家"] && p["店家"].multi_select ? p["店家"].multi_select.options.map((o) => o.name) : [];
+    const shops = stores.map((s) => s.name);
     const cats = p["分類"] && p["分類"].select ? p["分類"].select.options.map((o) => o.name) : [];
     return json({ items: shopItems(linkStores(rows, stores, true)), shops, cats });
   }
@@ -83,7 +83,6 @@ export async function onRequestPost({ request, env }) {
         "品名": { title: rich(name) },
         "日文名": { rich_text: rich(text(it.ja, 80)) },
         "店家連結": { relation: await storeIds(env, shopNames, stores) },
-        "店家": { multi_select: shopNames.map((n) => ({ name: n })) },
         "備註": { rich_text: rich(text(it.note, 100)) },
         "推薦人": { rich_text: rich(b.family) },
         /* 分類：選現有的或新增；Notion 遇到沒有的名稱會自動加成新選項（名稱不能有逗號） */
