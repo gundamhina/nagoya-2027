@@ -648,6 +648,15 @@ body.is-cond .tabs a .n{display:none;}
 @media (hover:hover) and (pointer:fine){.row-say:hover b,.row-say:hover::after{color:var(--mark);}}
 .say-k{margin-top:clamp(22px,2.6vw,30px);font-family:var(--mincho);font-size:15px;letter-spacing:.2em;color:var(--mark);}
 .say-k+.ledger{margin-top:10px;}
+/* 一句一列（外框是 .row，跟著列表的分隔線和漸入）：句子（點了放大）、🔊 念出來、☆ 收藏 */
+.say-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;}
+.say-row .row-say{border-bottom:0;align-items:center;}
+#v2-say{scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
+.say-kana{display:block;font-size:12.5px;letter-spacing:.04em;}
+.say-b{width:44px;height:44px;font:inherit;font-size:19px;line-height:1;color:var(--muted);background:none;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;padding:0;}
+.say-star[aria-pressed="true"]{color:var(--mark);}
+.say-b:active{background:var(--rule);}
+.say-none{margin:0;padding:14px 0;}
 /* 給司機看的地址 */
 .big-btn{font:inherit;font-family:var(--mincho);font-size:21px;font-weight:500;color:inherit;background:none;border:0;border-bottom:1px solid var(--mark);
   padding:0 0 6px;text-align:left;cursor:pointer;display:block;}
@@ -928,6 +937,7 @@ body.is-cond .head-bar{box-shadow:0 2.5px 0 var(--edge);}
 /* 緊急：日文句子、地址、放大卡 */
 .row-say b{font-weight:700;}
 .row-say::after{color:var(--salmon-ink);}
+.say-star{color:var(--salmon-ink);}
 .say-k{display:inline-block;font-family:var(--round);font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--salmon-ink);
   background:var(--salmon-2);border:2px solid var(--salmon);border-radius:99px;padding:3px 13px;}
 .big-btn{font-family:var(--round);font-weight:700;font-size:15px;background:var(--mustard);color:var(--pastel-ink);border:var(--line);border-radius:99px;padding:8px 18px;width:fit-content;}
@@ -1413,6 +1423,43 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tx-warn .tx-ico{font-size:22px;}
 .tx-warn b{font-size:14px;line-height:1.4;color:var(--ink);}
 .tx-warn small{font-size:12px;line-height:1.45;color:var(--muted);}
+/* 中部機場這樣走：一步一張卡，左邊插圖、右邊「粗體標籤＋短句」 */
+.air{list-style:none;margin:clamp(16px,2vw,22px) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;}
+.air-c{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border:var(--line);border-radius:var(--r);background:var(--card);}
+.air-c:nth-child(1){background:var(--sky-2);}
+.air-c:nth-child(2){background:var(--green-2);}
+.air-c:nth-child(3){background:var(--mustard-2);}
+.air-c:nth-child(4){background:var(--salmon-2);}
+.air-pic{width:96px;height:96px;display:block;}
+.air-tx{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.air-no{font-size:11.5px;color:var(--muted);letter-spacing:.04em;}
+.air-tx>b{font-size:16px;line-height:1.35;color:var(--ink);margin-bottom:2px;}
+.air-tx p{margin:0;display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:6px;font-size:13px;line-height:1.55;color:var(--body);}
+.air-tx p b{font-size:12.5px;color:var(--ink);}
+.air-ph{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.air-ph a{font-size:12.5px;color:var(--ink);text-decoration:none;background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 11px;}
+.air-ph a:active{background:var(--mustard);}
+.ap-o{stroke:var(--edge);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;}
+.ap-n{fill:none;}
+/* 插圖裡的東西是實物的顏色，深色模式也不換（白色機台還是白的） */
+.ap-w{fill:#fffefb;}
+.ap-b{fill:#3f73bd;}
+.ap-s{fill:#e2f1f8;}
+.ap-p{fill:#2f6b4f;}
+.ap-g{fill:var(--gold);}
+.ap-gr{fill:#b9daa5;}
+.ap-rd{fill:#c9543f;}
+.ap-sky{fill:#a8d3e6;}
+.ap-m{fill:#f6d27a;}
+.ap-sa{fill:#f2a497;}
+.ap-y{fill:#b9daa5;}
+.ap-dk,.ap-dot,.ap-q{fill:#3e3a39;}
+.ap-sh{fill:var(--rule);}
+.ap-t{font:700 7.5px var(--round);fill:#fff;letter-spacing:.06em;}
+.ap-tb{font-size:9.5px;}
+.ap-l{font:700 11px var(--round);fill:#3e3a39;}
+.ap-lo{fill:var(--ink);}
+.ap-tk{font-size:5.4px;letter-spacing:0;}
 /* 退稅試算（日圓換算卡片的最下面一排） */
 .fx-tax{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:12px;border-top:2px dashed var(--rule);}
 .fx-tax .k{margin:0;}
@@ -1529,6 +1576,8 @@ body.has-fab{padding-bottom:84px;}
 .qb .qi{grid-row:1 / span 2;font-size:24px;line-height:1;}
 .qb .qt{font-size:15px;letter-spacing:.02em;}
 .qb .qn{font-size:12px;line-height:1.4;color:var(--muted);}
+/* 單出來的最後一格（例如多了「日文」）佔滿一整排 */
+.qrow > .qb:last-child:nth-child(even){grid-column:1 / -1;}
 .shopcalc .sn-n{font-size:12.5px;color:var(--muted);}
 .sn-b{grid-template-columns:1fr;}
 .sn-b .ct{grid-column:1;}   /* 店名、說明上下兩行（.tp-b .ct 預設放第 2 欄會多擠出一欄） */

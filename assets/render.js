@@ -60,9 +60,25 @@
   function plink(p) {
     return p.url && /^https?:\/\//i.test(p.url) ? ' <a class="plink" href="' + attr(p.url) + '" target="_blank" rel="noopener noreferrer" aria-label="開啟參考連結">↗</a>' : "";
   }
-  /* 一句日文一列，點一下放大 */
+  /* 一句日文一列（[日文, 中文, 平假名讀音]）：點句子放大，🔊 用手機內建語音念，☆ 收藏（記在這支手機上，nagoya2027.saystar） */
+  function sayStars() {
+    try { return JSON.parse(localStorage.getItem("nagoya2027.saystar")) || []; } catch (e) { return []; }
+  }
   function say(p) {
-    return '<button type="button" class="row row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br><span>" + p[1] + "</span></span></button>";
+    var E = T.emergency, on = sayStars().indexOf(p[0]) >= 0;
+    return '<div class="row say-row"><button type="button" class="row-say"' + big(p[0], "", p[1]) + '><span class="cell-t"><b lang="ja">' + p[0] + "</b><br>" +
+      (p[2] && p[2] !== p[0] ? '<span class="say-kana" lang="ja">' + p[2] + "</span>" : "") + "<span>" + p[1] + "</span></span></button>" +
+      ("speechSynthesis" in window ? '<button type="button" class="say-b" data-tts="' + attr(p[0]) + '" aria-label="' + attr(E.saySpeak) + '">🔊</button>' : "") +
+      '<button type="button" class="say-b say-star" data-star="' + attr(p[0]) + '" aria-pressed="' + on + '" aria-label="' + attr(E.sayStar) + '">' + (on ? "★" : "☆") + "</button></div>";
+  }
+  /* 收藏的句子：照收藏的順序，從緊急頁、購物頁所有句子裡找 */
+  function sayFav() {
+    var E = T.emergency, all = {};
+    [E.phrases, (T.coupons.tax || {}).phrases].concat((E.phraseGroups || []).map(function (g) { return g.list; })).forEach(function (l) {
+      (l || []).forEach(function (p) { if (!all[p[0]]) all[p[0]] = p; });
+    });
+    var list = sayStars().map(function (j) { return all[j]; }).filter(Boolean);
+    return list.length ? each(list, say) : '<p class="fine say-none">' + E.sayFavNone + "</p>";
   }
   /* 待購、帳目的即時資料：先拿手機上存的那份馬上畫（onData(j, 存的時間)），同時上網抓最新的，抓到就存起來再畫一次（onData(j, 0)）。
      抓不到時 onFail(錯誤, 有沒有存的那份)。存在跟 sw.js 同一個快取（nagoya2027），登出時會一起清掉 */
@@ -570,7 +586,8 @@
         '<button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
         '<button type="button" class="qb" data-q="shopnear">' + cell("🛒", N.btn, Q.near) + "</button>" +
         '<button type="button" class="qb scan-go">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + "</button>" +
-        (T.coupons.fx ? '<a class="qb" href="#coupon">' + cell("🧮", T.fab.calc, Q.calc) + "</a>" : "") + "</div>";
+        (T.coupons.fx ? '<a class="qb" href="#coupon">' + cell("🧮", T.fab.calc, Q.calc) + "</a>" : "") +
+        '<a class="qb" href="#emergency" data-jump="v2-say">' + cell("🗣", T.fab.say, Q.say) + "</a></div>";
     },
     install: function () {
       var I = T.install;
@@ -912,9 +929,10 @@
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
         sec(e.phrasesTitle, e.phrasesNote) + '<div class="ledger">' + each(e.phrases, say) + "</div>" +
-        (e.phraseGroups ? sec(e.phraseGroupsTitle, e.phraseGroupsNote) + each(e.phraseGroups, function (g) {
+        (e.phraseGroups ? '<div id="v2-say">' + sec(e.phraseGroupsTitle, e.phraseGroupsNote) +
+          '<div class="say-k">' + e.sayFav + '</div><div class="ledger thin" id="say-fav">' + sayFav() + "</div>" + each(e.phraseGroups, function (g) {
           return '<div class="say-k">' + g.t + '</div><div class="ledger thin">' + each(g.list, say) + "</div>";
-        }) : "") + '<p class="fine">' + each(e.links, function (l) {
+        }) + "</div>" : "") + '<p class="fine">' + each(e.links, function (l) {
           return '<a href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer" style="margin-right:18px;border-bottom:1px solid var(--rule)">' + l.text + "</a>";
         }) + "</p>";
     },
@@ -928,6 +946,48 @@
       return sec(T.coupons.shopping.title, '<span id="sp-count"></span>', "margin-top:0") + '<div class="sp" id="sp"></div>';
     },
     coupon: function () {
+      /* 中部機場這樣走：每一步一張卡，左邊插圖（照中部機場官網的照片畫，顏色用 CSS 變數，深色模式跟著換），右邊短句 */
+      var AIRPIC = {
+        /* 海關自助機：藍色柱子寫 TAX REFUND、白色機頭斜螢幕、護照放在掃描台上 */
+        kiosk: '<ellipse class="ap-sh" cx="60" cy="112" rx="34" ry="5"/><rect class="ap-o ap-w" x="40" y="104" width="40" height="8" rx="3"/>' +
+          '<rect class="ap-o ap-b" x="48" y="58" width="24" height="48" rx="3"/><text class="ap-t ap-tk" transform="translate(63 105) rotate(-90)">TAX REFUND</text>' +
+          '<rect class="ap-o ap-w" x="28" y="16" width="64" height="38" rx="5"/><rect class="ap-o ap-s" x="35" y="22" width="50" height="25" rx="3"/>' +
+          '<rect class="ap-o ap-w" x="34" y="54" width="52" height="9" rx="3"/>' +
+          '<g transform="rotate(-12 64 48)"><rect class="ap-o ap-p" x="54" y="38" width="20" height="26" rx="3"/><circle class="ap-g" cx="64" cy="49" r="4.5"/></g>',
+        /* 判定畫面：左邊 GREEN 打勾，右邊 RED 驚嘆號 */
+        judge: '<rect class="ap-o ap-w" x="6" y="26" width="50" height="50" rx="5"/><rect class="ap-gr" x="7.5" y="27.5" width="47" height="12" rx="3.5"/>' +
+          '<path class="ap-o ap-n" d="M19 57l8 8 15-17"/><text class="ap-l ap-lo" x="31" y="94" text-anchor="middle">GREEN</text>' +
+          '<rect class="ap-o ap-w" x="64" y="26" width="50" height="50" rx="5"/><rect class="ap-rd" x="65.5" y="27.5" width="47" height="12" rx="3.5"/>' +
+          '<path class="ap-o ap-n" d="M89 47v13"/><circle class="ap-dot" cx="89" cy="67" r="2.6"/><text class="ap-l ap-lo" x="89" y="94" text-anchor="middle">RED</text>',
+        /* 報到櫃檯：上面招牌、櫃檯、行李箱放上輸送帶 */
+        counter: '<rect class="ap-o ap-sky" x="16" y="12" width="88" height="18" rx="4"/><text class="ap-l" x="60" y="25" text-anchor="middle">CHECK-IN</text>' +
+          '<rect class="ap-o ap-m" x="10" y="60" width="58" height="46" rx="4"/><rect class="ap-o ap-w" x="22" y="48" width="24" height="12" rx="2"/>' +
+          '<rect class="ap-o ap-w" x="68" y="98" width="44" height="9" rx="3"/>' +
+          '<path class="ap-o ap-n" d="M84 56v-8h12v8"/><rect class="ap-o ap-sa" x="74" y="56" width="32" height="42" rx="6"/><path class="ap-o ap-n" d="M84 64v26M96 64v26"/>',
+        /* Cash Japan 退稅機：白色機身、藍色螢幕、日圓從出口出來 */
+        cash: '<ellipse class="ap-sh" cx="60" cy="113" rx="32" ry="5"/><rect class="ap-o ap-w" x="32" y="10" width="56" height="102" rx="9"/>' +
+          '<rect class="ap-o ap-b" x="40" y="20" width="40" height="46" rx="3"/><text class="ap-t ap-tb" x="60" y="36" text-anchor="middle">CASH</text><text class="ap-t ap-tb" x="60" y="47" text-anchor="middle">JAPAN</text>' +
+          '<rect class="ap-s" x="45" y="53" width="13" height="6" rx="2"/><rect class="ap-s" x="62" y="53" width="13" height="6" rx="2"/>' +
+          '<rect class="ap-o ap-dk" x="44" y="78" width="32" height="6" rx="2"/>' +
+          '<g transform="rotate(-8 60 92)"><rect class="ap-o ap-y" x="44" y="84" width="34" height="17" rx="2"/><text class="ap-l" x="61" y="97" text-anchor="middle">¥</text></g>',
+        /* 沒退到的：收據上的 QR code、手機上網退到信用卡 */
+        qr: '<path class="ap-o ap-w" d="M12 12h46v84l-6-5-6 5-6-5-6 5-6-5-6 5-5-5-5 5z"/>' +
+          '<path class="ap-o ap-n" d="M20 24h30M20 33h22"/><rect class="ap-o ap-w" x="22" y="46" width="26" height="26" rx="1"/>' +
+          '<path class="ap-q" d="M26 50h7v7h-7zM37 50h7v7h-7zM26 61h7v7h-7zM37 61h3v3h-3zM41 65h3v3h-3z"/>' +
+          '<rect class="ap-o ap-w" x="66" y="34" width="42" height="74" rx="7"/><rect class="ap-o ap-s" x="72" y="44" width="30" height="50" rx="3"/>' +
+          '<rect class="ap-o ap-m" x="76" y="58" width="22" height="15" rx="2"/><path class="ap-o ap-n" d="M76 64h22"/>'
+      };
+      function airGuide(t) {
+        if (!t.air) return "";
+        return '<ol class="air">' + each(t.air, function (x, i) {
+          return '<li class="air-c"><svg class="air-pic" viewBox="0 0 120 120" aria-hidden="true">' + (AIRPIC[x.pic] || "") + "</svg>" +
+            '<div class="air-tx"><span class="air-no">' + (i + 1) + "・" + x.where + "</span><b>" + x.title + "</b>" +
+            each(x.lines, function (l) { return "<p><b>" + l[0] + "</b>" + l[1] + "</p>"; }) +
+            (x.photos ? '<span class="air-ph">' + each(x.photos, function (ph) {
+              return '<a href="' + attr(ph[1]) + '" target="_blank" rel="noopener noreferrer">' + t.airPhoto + ph[0] + " ↗</a>";
+            }) + "</span>" : "") + "</div></li>";
+        }) + '</ol><p class="fine">' + t.airNote + ' <a class="inline-link" href="' + attr(t.airLink.href) + '" target="_blank" rel="noopener noreferrer">' + t.airLink.t + " ↗</a></p>";
+      }
       /* 退稅的資訊圖卡：三步流程 → 門檻 → 各店手續費 → 退到哪張卡 → 別踩雷 */
       function taxBoard(t) {
         if (!t.flow) return "";
@@ -965,6 +1025,7 @@
       var t = c.tax, tax = t ? sec(t.title) + '<p class="fine tl-intro">' + t.lead + "</p>" +
         taxBoard(t) +
         sec(t.phrasesTitle) + '<div class="ledger">' + each(t.phrases, say) + '</div><p class="fine">' + t.phrasesNote + "</p>" +
+        (t.air ? sec(t.airTitle) + airGuide(t) : "") +
         sec(t.checkTitle) + taxCheck() + '<p class="fine">' + t.checkNote + "</p>" +
         sec(t.cashTitle) + '<div class="ledger">' + each(t.cash, todoRow) + '</div><p class="fine">' + t.cashNote + "</p>" +
         '<p class="fine tax-links">' + each(t.links, function (l) { return '<a class="inline-link" href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer">' + l.t + " ↗</a>"; }) + "</p>" : "";
@@ -2148,7 +2209,8 @@
       '<button type="button" class="fab-i" id="shoparound">📍 ' + A.btn + "</button>" +
       '<button type="button" class="fab-i" id="shopnear">🛒 ' + N.btn + "</button>" +
       '<button type="button" class="fab-i scan-go">📷 ' + Lg.scanBtn + "<small>" + Lg.scanSub + "</small></button>" +
-      (T.coupons.fx ? '<a class="fab-i" href="#coupon">🧮 ' + Fb.calc + "</a>" : "") + "</div>" +
+      (T.coupons.fx ? '<a class="fab-i" href="#coupon">🧮 ' + Fb.calc + "</a>" : "") +
+      '<a class="fab-i" href="#emergency" data-jump="v2-say">🗣 ' + Fb.say + "</a></div>" +
       '<button type="button" class="fab-b" aria-expanded="false" aria-controls="fab-menu" aria-label="' + attr(Fb.label) + '"><span aria-hidden="true">＋</span></button>';
     document.body.appendChild(box);
     document.body.classList.add("has-fab");
@@ -4423,6 +4485,35 @@
       if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
     });
   })();
+
+  /* ---------- 日文句子的 🔊、☆ ----------
+     🔊：手機內建語音念日文（有日文語音就用日文語音），＿＿念成停頓。
+     ☆：收藏記在這支手機上；同一句在不同地方的星星一起換，緊急頁上面的「收藏」重畫 */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-tts]");
+    if (t) {
+      var S = window.speechSynthesis;
+      S.cancel();
+      var u = new SpeechSynthesisUtterance(t.getAttribute("data-tts").replace(/＿+/g, "、").replace(/^、/, ""));
+      u.lang = "ja-JP"; u.rate = 0.85;
+      var v = S.getVoices().filter(function (x) { return /^ja/i.test(x.lang); })[0];
+      if (v) u.voice = v;
+      S.speak(u);
+      return;
+    }
+    var s = e.target.closest("[data-star]");
+    if (!s) return;
+    var j = s.getAttribute("data-star"), list = sayStars(), i = list.indexOf(j);
+    if (i >= 0) list.splice(i, 1); else list.push(j);
+    try { localStorage.setItem("nagoya2027.saystar", JSON.stringify(list)); } catch (x) {}
+    [].forEach.call(document.querySelectorAll("[data-star]"), function (b) {
+      if (b.getAttribute("data-star") !== j) return;
+      b.setAttribute("aria-pressed", i < 0);
+      b.textContent = i < 0 ? "★" : "☆";
+    });
+    var fav = document.getElementById("say-fav");
+    if (fav) fav.innerHTML = sayFav();
+  });
 
   /* ---------- 下拉選單：點開改用網站風格的選單 ----------
      手機點開的清單是系統畫的，網站改不了樣子，所以攔下點擊，改跳出跟「附近有什麼」同一套的卡片視窗：
