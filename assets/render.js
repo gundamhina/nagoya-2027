@@ -1248,6 +1248,7 @@
       sheet.querySelector(".mp-grip").setAttribute("aria-expanded", s !== "peek");
       /* 頁面還藏著（量不到高度）時先不設，等地圖出現在畫面上再設 */
       if (phoneQ.matches && head.offsetHeight) sheet.style.height = heights()[s] + "px"; else if (!phoneQ.matches) sheet.style.height = "";
+      if (map) { calcView(); rows(); }
     }
     head.addEventListener("pointerdown", function (e) {
       if (!phoneQ.matches || e.button > 0 || e.target.closest("[data-city],[data-type],.clr,.go")) return;
@@ -1366,7 +1367,8 @@
     function calcView() {
       if (!map) { viewB = null; return; }
       var s = map.getSize(), x0 = 0, y1 = s.y;
-      if (phoneQ.matches) y1 = s.y - heights().peek;
+      /* 手機扣掉抽屜蓋住的部分；全開時照半開算（拉上來之前看到的那塊） */
+      if (phoneQ.matches) { var hs = heights(); y1 = s.y - Math.min(hs[state] || hs.peek, hs.half); }
       else if (!wrap.classList.contains("is-fold")) x0 = sheet.offsetWidth + 24;
       if (y1 < 60 || s.x - x0 < 60) { x0 = 0; y1 = s.y; }
       viewB = window.L.latLngBounds(map.containerPointToLatLng([x0, 0]), map.containerPointToLatLng([s.x, y1]));
@@ -1386,6 +1388,7 @@
       });
       vt.textContent = a < b ? U.inView.replace("{a}", a).replace("{b}", b) : "";
       allB.hidden = a >= b;
+      if (near) sortList();
     }
     /* 照距離排：手機已經允許定位（或測試網址 at=）就自動排，也可以按「照距離排」；位置只在這支手機上算 */
     function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km"; }
@@ -1400,7 +1403,9 @@
       nearB.textContent = near ? U.nearOn : U.near;
       var key = function (el) {
         if (el.classList.contains("pl-row")) return d[+el.getAttribute("data-i")];
-        return Math.min.apply(null, [].map.call(el.querySelectorAll(".pl-row"), function (r) { return d[+r.getAttribute("data-i")]; }));
+        /* 一組分店：照畫面裡最近的那間算（畫面裡沒有就照全部） */
+        var rs = el.querySelectorAll(".pl-row:not([hidden])");
+        return Math.min.apply(null, [].map.call(rs.length ? rs : el.querySelectorAll(".pl-row"), function (r) { return d[+r.getAttribute("data-i")]; }));
       };
       var setDs = function (el, v) { var s = el.querySelector(".pl-ds"); if (s) s.textContent = near && v < Infinity ? far(v) : ""; };
       var top = [].slice.call(list.children);
