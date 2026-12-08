@@ -29,7 +29,23 @@
   function placeRow(p, i) {
     return '<div class="pl-row" data-i="' + i + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
       '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
-      '<a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
+      '<span class="pl-ds"></span><a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
+  }
+  /* 清單：同一城市、同一個牌子有兩家以上分店的併成一組（按標題展開），其他照原本一列一個 */
+  function brandKey(p) { return p && p.shop ? p.city + "|" + p.shop : ""; }
+  function brandCount(list) { var n = {}; list.forEach(function (p) { var k = brandKey(p); if (k) n[k] = (n[k] || 0) + 1; }); return n; }
+  function placeList(list) {
+    var n = brandCount(list), done = {};
+    return each(list, function (p, i) {
+      var k = brandKey(p);
+      if (!k || n[k] < 2) return placeRow(p, i);
+      if (done[k]) return "";
+      done[k] = 1;
+      var mem = [];
+      list.forEach(function (q, j) { if (brandKey(q) === k) mem.push(j); });
+      return '<details class="pl-grp" data-k="' + attr(k) + '"><summary><span class="gi" aria-hidden="true">🛍</span><span class="nm">' + p.shop + '</span><span class="gn"></span><span class="pl-ds"></span></summary>' +
+        each(mem, function (j) { return placeRow(list[j], j); }) + "</details>";
+    });
   }
   /* 回程那天的退稅清單：購物頁和今天卡共用，打勾狀態記在這支手機上（nagoya2027.taxck），點擊在下面的互動區塊處理 */
   function taxCheck() {
@@ -845,7 +861,8 @@
           return '<button type="button" role="tab" data-city="' + c + '"' + (c === "全部" || myPlace(c) ? "" : ' class="is-off"') + ">" + c + "</button>";
         }) + '</div><div class="pl-city pl-type" role="tablist" aria-label="類型"></div></div>' +
         '<div class="mp-body"><p class="fine mp-lead">' + P.lead + "</p>" +
-        '<div class="pl-list" id="pl-list">' + each(P.list, placeRow) + '</div><p class="fine pl-nomap" hidden></p><p class="fine pl-off">' + P.offline + "</p>" +
+        '<div class="pl-view"><span class="vt"></span><button type="button" class="all" hidden>' + T.placeUi.all + '</button><button type="button" class="near">' + T.placeUi.near + '</button><span class="ns"></span></div>' +
+        '<div class="pl-list" id="pl-list">' + placeList(P.list) + '</div><p class="fine pl-nomap" hidden></p><p class="fine pl-off">' + P.offline + "</p>" +
         '<div class="pl-addbox" id="pl-addbox" hidden></div></div></div></div>';
     },
 
@@ -1201,7 +1218,9 @@
   (function () {
     var list = document.getElementById("pl-list"), mapEl = document.getElementById("pl-map"), sheet = document.getElementById("mp-sheet");
     if (!list || !mapEl || !sheet) return;
-    var P = T.transport.places, picked = [], city, type = "", map = null, layer = null, line = null, marks = {}, loading = false;
+    var P = T.transport.places, U = T.placeUi, picked = [], city, type = "", map = null, layer = null, line = null, marks = {}, loading = false;
+    var viewB = null, me = null, meLayer = null, near = false;
+    var vbox = sheet.querySelector(".pl-view"), vt = vbox.querySelector(".vt"), allB = vbox.querySelector(".all"), nearB = vbox.querySelector(".near"), ns = vbox.querySelector(".ns");
     var tabs = sheet.querySelector(".pl-city"), types = sheet.querySelector(".pl-type"), head = sheet.querySelector(".mp-head"), wrap = sheet.parentNode;
     var selBox = document.getElementById("pl-sel"), cnt = selBox.querySelector(".cnt"), go = selBox.querySelector(".go"), clr = selBox.querySelector(".clr");
     var phoneQ = window.matchMedia("(max-width:700px)");
@@ -1267,9 +1286,15 @@
     });
 
     /* 地圖上的點與泡泡 */
-    function icon(i) {
-      var k = picked.indexOf(i);
-      return window.L.divIcon({ className: "pm" + (k >= 0 ? " is-on" : ""), html: "<span>" + (k >= 0 ? k + 1 : "") + "</span>", iconSize: k >= 0 ? [30, 30] : [18, 18] });
+    /* 點的樣子：照類型上色、放小圖示；同牌子有好幾家的分店畫成小灰點；排進路線的換成編號 */
+    var TY = { "景點": ["sight", "🏯"], "購物": ["shop", "🛍"], "美食": ["food", "🍜"], "住宿": ["stay", "🛏"], "車站": ["st", "🚉"], "停車": ["park", "🅿"] };
+    function ty(t) { return TY[t] || ["etc", "📍"]; }
+    function isBranch(i, n) { var k = brandKey(P.list[i]); return !!k && (n || brandCount(P.list))[k] > 1; }
+    function icon(i, n) {
+      var k = picked.indexOf(i), t = ty(P.list[i].type);
+      if (k >= 0) return window.L.divIcon({ className: "pm is-on", html: "<span>" + (k + 1) + "</span>", iconSize: [30, 30] });
+      if (isBranch(i, n)) return window.L.divIcon({ className: "pm is-br", html: "<span></span>", iconSize: [12, 12] });
+      return window.L.divIcon({ className: "pm t-" + t[0], html: "<span>" + t[1] + "</span>", iconSize: [24, 24] });
     }
     /* 分店：清單上要在這個牌子買的有幾樣（我們家要買、還沒買的另外算） */
     function shopCount(shop) {
@@ -1288,7 +1313,8 @@
     /* 縮放到地點時，避開抽屜（手機在下面、桌機在左邊） */
     function fitPad() {
       var r = { padding: [28, 28], maxZoom: 16 };
-      if (phoneQ.matches) { r.paddingTopLeft = [28, 28]; r.paddingBottomRight = [28, 28 + sheet.offsetHeight]; }
+      /* 抽屜全開時只扣到半開的高度，不然地圖只剩一條、會拉得太遠 */
+      if (phoneQ.matches) { r.paddingTopLeft = [28, 28]; r.paddingBottomRight = [28, 28 + Math.min(sheet.offsetHeight, heights().half)]; }
       else { r.paddingTopLeft = [wrap.classList.contains("is-fold") ? 28 : sheet.offsetWidth + 40, 28]; r.paddingBottomRight = [28, 28]; }
       return r;
     }
@@ -1299,24 +1325,115 @@
     }
     function build(fit) {
       if (!map) return;
-      layer.clearLayers(); marks = {}; line = null;
       var pts = [];
+      P.list.forEach(function (p, i) { if (p.ll && shown(i)) pts.push(p.ll); });
+      if (fit && pts.length) map.fitBounds(pts, fitPad());
+      draw();
+    }
+    /* 畫點：拉遠時，畫面上靠得很近（28px 內）的點合成一顆數字，按了拉近散開；拉到 16 級以上、或排進路線的點不合併 */
+    function draw() {
+      if (!map) return;
+      layer.clearLayers(); marks = {}; line = null;
+      var n = brandCount(P.list), z = map.getZoom(), cells = [], R = 28;
       P.list.forEach(function (p, i) {
         if (!p.ll || !shown(i)) return;
-        var m = window.L.marker(p.ll, { icon: icon(i), keyboard: false, title: plain(p.name) });
-        m.bindPopup(function () { return bubble(i); }, { closeButton: false, offset: [0, -4], autoPanPaddingTopLeft: [16, 16] });
-        /* 抽屜拉開時點地圖上的點，先收起抽屜，泡泡才不會被擋住 */
-        m.on("click", function () { if (phoneQ.matches && state !== "peek") setState("peek"); });
-        layer.addLayer(m);
-        marks[i] = m;
-        pts.push(p.ll);
+        if (picked.indexOf(i) >= 0 || z >= 16) { addMark(i, n); return; }
+        var pt = map.project(p.ll, z), c = null;
+        for (var k = 0; k < cells.length && !c; k++) if (Math.abs(cells[k].x - pt.x) < R && Math.abs(cells[k].y - pt.y) < R) c = cells[k];
+        if (c) c.m.push(i); else cells.push({ x: pt.x, y: pt.y, m: [i] });
       });
+      cells.forEach(function (c) { if (c.m.length === 1) addMark(c.m[0], n); else addCluster(c.m); });
       drawLine();
-      if (fit && pts.length) map.fitBounds(pts, fitPad());
+    }
+    function addMark(i, n) {
+      var p = P.list[i], m = window.L.marker(p.ll, { icon: icon(i, n), keyboard: false, title: plain(p.name) });
+      m.bindPopup(function () { return bubble(i); }, { closeButton: false, offset: [0, -4], autoPanPaddingTopLeft: [16, 16] });
+      /* 抽屜拉開時點地圖上的點，先收起抽屜，泡泡才不會被擋住 */
+      m.on("click", function () { if (phoneQ.matches && state !== "peek") setState("peek"); });
+      layer.addLayer(m);
+      marks[i] = m;
+    }
+    function addCluster(mem) {
+      var lat = 0, lon = 0, t0 = ty(P.list[mem[0]].type)[0], same = true;
+      mem.forEach(function (i) { lat += P.list[i].ll[0]; lon += P.list[i].ll[1]; if (ty(P.list[i].type)[0] !== t0) same = false; });
+      var m = window.L.marker([lat / mem.length, lon / mem.length], { keyboard: false, title: mem.length + "",
+        icon: window.L.divIcon({ className: "pm pm-c" + (same ? " t-" + t0 : ""), html: "<span>" + mem.length + "</span>", iconSize: [32, 32] }) });
+      m.on("click", function () { var r = fitPad(); r.maxZoom = 17; map.fitBounds(mem.map(function (i) { return P.list[i].ll; }), r); });
+      layer.addLayer(m);
+    }
+    /* 清單跟著地圖：只列畫面裡看得到的點（手機扣掉收起的抽屜、桌機扣掉側欄）；排進路線的一直列著。
+       沒全列出來時頂端寫「畫面內幾個」，按「顯示全部」把地圖拉回看得到全部 */
+    function calcView() {
+      if (!map) { viewB = null; return; }
+      var s = map.getSize(), x0 = 0, y1 = s.y;
+      if (phoneQ.matches) y1 = s.y - heights().peek;
+      else if (!wrap.classList.contains("is-fold")) x0 = sheet.offsetWidth + 24;
+      if (y1 < 60 || s.x - x0 < 60) { x0 = 0; y1 = s.y; }
+      viewB = window.L.latLngBounds(map.containerPointToLatLng([x0, 0]), map.containerPointToLatLng([s.x, y1]));
+    }
+    function inView(i) { var ll = P.list[i].ll; return !viewB || !ll || viewB.contains(ll); }
+    function rows() {
+      var a = 0, b = 0;
+      [].forEach.call(list.querySelectorAll(".pl-row"), function (r) {
+        var i = +r.getAttribute("data-i"), s = shown(i), v = s && (picked.indexOf(i) >= 0 || inView(i));
+        r.hidden = !v;
+        if (s && P.list[i].ll) { b++; if (v) a++; }
+      });
+      [].forEach.call(list.querySelectorAll(".pl-grp"), function (g) {
+        var c = g.querySelectorAll(".pl-row:not([hidden])").length;
+        g.hidden = !c;
+        g.querySelector(".gn").textContent = U.branches.replace("{n}", c);
+      });
+      vt.textContent = a < b ? U.inView.replace("{a}", a).replace("{b}", b) : "";
+      allB.hidden = a >= b;
+    }
+    /* 照距離排：手機已經允許定位（或測試網址 at=）就自動排，也可以按「照距離排」；位置只在這支手機上算 */
+    function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km"; }
+    function dist(ll) { if (!me || !ll) return Infinity; var c = Math.cos(me[0] * Math.PI / 180), dx = (ll[1] - me[1]) * 111320 * c, dy = (ll[0] - me[0]) * 111320; return Math.sqrt(dx * dx + dy * dy); }
+    function sortList() {
+      if (!me) return;
+      var d = {}, best = Infinity;
+      P.list.forEach(function (p, i) { d[i] = dist(p.ll); if (inCity(i) && d[i] < best) best = d[i]; });
+      /* 離這個城市的地點都超過 30 公里（例如還在台灣）就不排，照原本順序 */
+      near = best < 30000;
+      ns.textContent = near ? "" : U.nearFar;
+      nearB.textContent = near ? U.nearOn : U.near;
+      var key = function (el) {
+        if (el.classList.contains("pl-row")) return d[+el.getAttribute("data-i")];
+        return Math.min.apply(null, [].map.call(el.querySelectorAll(".pl-row"), function (r) { return d[+r.getAttribute("data-i")]; }));
+      };
+      var setDs = function (el, v) { var s = el.querySelector(".pl-ds"); if (s) s.textContent = near && v < Infinity ? far(v) : ""; };
+      var top = [].slice.call(list.children);
+      top.forEach(function (el) {
+        if (!el.classList.contains("pl-grp")) { setDs(el, key(el)); return; }
+        setDs(el.querySelector("summary"), key(el));
+        [].forEach.call(el.querySelectorAll(".pl-row"), function (r) { setDs(r, d[+r.getAttribute("data-i")]); });
+      });
+      if (!near) return;
+      top.sort(function (a, b) { return key(a) - key(b); }).forEach(function (el) { list.appendChild(el); });
+      [].forEach.call(list.querySelectorAll(".pl-grp"), function (g) {
+        [].slice.call(g.querySelectorAll(".pl-row")).sort(function (a, b) { return d[+a.getAttribute("data-i")] - d[+b.getAttribute("data-i")]; }).forEach(function (r) { g.appendChild(r); });
+      });
+    }
+    function meMark() {
+      if (!map || !me) return;
+      if (!meLayer) meLayer = window.L.layerGroup().addTo(map);
+      meLayer.clearLayers();
+      meLayer.addLayer(window.L.marker(me, { icon: window.L.divIcon({ className: "pm-me", html: "<span></span>", iconSize: [18, 18] }), interactive: false, keyboard: false, zIndexOffset: 1000 }));
+    }
+    function locate(ask) {
+      if (!T.mapWhere) return;
+      if (ask) ns.textContent = U.nearBusy;
+      T.mapWhere(function (lat, lon) { me = [lat, lon]; ns.textContent = ""; meMark(); sortList(); },
+        function () { if (ask) ns.textContent = U.nearFail; });
+    }
+    function autoLocate() {
+      if (T.mapTestAt) { locate(false); return; }
+      if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "geolocation" }).then(function (r) { if (r.state === "granted") locate(false); }, function () {});
     }
     /* 已選有變：清單編號、抽屜頂端的順序、點的樣子、虛線、開著的泡泡 */
     function refresh() {
-      [].forEach.call(list.children, function (r) { r.hidden = !shown(+r.getAttribute("data-i")); });
+      rows();
       [].forEach.call(list.querySelectorAll(".pl-pick"), function (b) {
         var k = picked.indexOf(+b.getAttribute("data-i"));
         b.setAttribute("aria-pressed", k >= 0);
@@ -1339,7 +1456,7 @@
       var k = picked.indexOf(i);
       if (k >= 0) picked.splice(k, 1); else if (picked.length < 10) picked.push(i);
       /* 有類型篩選時，拿掉的點可能要從地圖上消失，整個重畫，再把剛才的泡泡打開 */
-      if (type && map) { build(false); if (marks[i]) marks[i].openPopup(); }
+      if (map) { draw(); if (marks[i]) marks[i].openPopup(); }
       refresh();
     }
     function filter(fit) {
@@ -1358,8 +1475,9 @@
       var ts = [];
       P.list.forEach(function (p, i) { if (inCity(i) && p.type && ts.indexOf(p.type) < 0) ts.push(p.type); });
       if (ts.indexOf(type) < 0) type = "";
-      types.innerHTML = ts.length > 1 ? each([""].concat(ts), function (t) { return '<button type="button" role="tab" data-type="' + attr(t) + '">' + (t || P.allTypes) + "</button>"; }) : "";
+      types.innerHTML = ts.length > 1 ? each([""].concat(ts), function (t) { return '<button type="button" role="tab" data-type="' + attr(t) + '">' + (t ? '<i class="pl-sw t-' + ty(t)[0] + '" aria-hidden="true">' + ty(t)[1] + "</i>" + t : P.allTypes) + "</button>"; }) : "";
       filter();
+      sortList();
     }
     /* 第一次載入 Leaflet 和它的樣式；已經載入過就重量大小 */
     /* 網址是 #map 時，瀏覽器會自己捲到 id="map" 那一段（頁首底下），而這頁鎖住不能捲，要捲回頂端 */
@@ -1386,8 +1504,11 @@
         window.L.control.zoom({ position: "topright" }).addTo(map);
         layer = window.L.layerGroup().addTo(map);
         map.setView([35.9, 136.9], 8);
+        map.on("zoomend", draw);
+        map.on("moveend", function () { calcView(); rows(); });
         filter();
         top0();
+        autoLocate();
       };
       document.body.appendChild(js);
     }
@@ -1395,7 +1516,16 @@
     types.addEventListener("click", function (e) { var b = e.target.closest("[data-type]"); if (b) { type = b.getAttribute("data-type"); filter(); } });
     list.addEventListener("click", function (e) { var b = e.target.closest(".pl-pick"); if (b) toggle(+b.getAttribute("data-i")); });
     mapEl.addEventListener("click", function (e) { var b = e.target.closest(".pp-add"); if (b) toggle(+b.getAttribute("data-i")); });
-    clr.addEventListener("click", function () { picked = []; if (type && map) build(false); refresh(); });
+    clr.addEventListener("click", function () { picked = []; if (map) draw(); refresh(); });
+    allB.addEventListener("click", function () { build(true); });
+    nearB.addEventListener("click", function () { locate(true); });
+    /* 展開一組分店：地圖拉到那幾家 */
+    list.addEventListener("toggle", function (e) {
+      var g = e.target;
+      if (!map || !g.classList || !g.classList.contains("pl-grp") || !g.open) return;
+      var pts = [].map.call(g.querySelectorAll(".pl-row"), function (r) { return P.list[+r.getAttribute("data-i")].ll; }).filter(Boolean);
+      if (pts.length) { var r = fitPad(); r.maxZoom = 16; map.fitBounds(pts, r); }
+    }, true);
     /* 桌機：側欄可以收起來，地圖整個露出來；左上角留一顆「地點清單」打開 */
     sheet.querySelector(".mp-fold").addEventListener("click", function () { wrap.classList.add("is-fold"); });
     wrap.querySelector(".mp-open").addEventListener("click", function () { wrap.classList.remove("is-fold"); });
@@ -1411,7 +1541,7 @@
        新增的地點寫進 Notion「地點」表，密碼跟待購清單共用（nagoya2027.pass）。 */
     var addBox = document.getElementById("pl-addbox"), placeShops = [];
     function relist(keepCity) {
-      list.innerHTML = each(P.list, placeRow);
+      list.innerHTML = placeList(P.list);
       picked = [];
       showCity(keepCity);
     }
@@ -2407,7 +2537,7 @@
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideBought = false, pending = null, msg = "", savedAt = 0, stale = false;
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideBought = false, hideNobody = false, pending = null, msg = "", savedAt = 0, stale = false;
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -2432,11 +2562,12 @@
       /* 店家、價格、哪天買是一排小標籤；推薦人、新增日期放卡片底部的淡色小字 */
       var tags = [(x.shop || []).length ? "🏪 " + x.shop.join("、") : "", x.price ? "💴 ¥" + x.price.toLocaleString("ja-JP") : "", x.date ? "📅 " + x.date : ""].filter(Boolean);
       var foot = [x.by ? S.by + "：" + x.by : "", addedOf(x)].filter(Boolean).join(" · ");
+      var zl = JSON.stringify((x.imgs || []).map(function (m) { return m.url; })), many = (x.imgs || []).length > 1;
       var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
         : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
       return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
-        (x.img ? '<span class="sp-imgw"><img class="sp-img" src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-zoom="" data-zoom-list="' +
-          attr(JSON.stringify((x.imgs || []).map(function (m) { return m.url; }))) + '">' + ((x.imgs || []).length > 1 ? '<span class="sp-more">+' + (x.imgs.length - 1) + "</span>" : "") + "</span>" : "") +
+        (x.img ? '<span class="sp-imgw' + (many ? " is-many" : "") + '"><img class="sp-img" src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-zoom="" data-zoom-list="' + attr(zl) + '">' +
+          (many ? '<span class="sp-more" role="button" data-zoom="' + attr(x.img) + '" data-zoom-list="' + attr(zl) + '">' + S.morePics.replace("{n}", x.imgs.length) + "</span>" : "") + "</span>" : "") +
         '<div class="sp-body"><p class="sp-name">' + x.name + '<span class="sp-cat">' + attr(x.cat) + "</span></p>" +
         (x.ja ? '<p class="sp-ja" lang="ja">' + attr(x.ja) + "</p>" : "") +
         (tags.length ? '<p class="sp-tags">' + each(tags, function (t) { return '<span class="sp-tag">' + t + "</span>"; }) + "</p>" : "") + noteLines(x.note) +
@@ -2600,9 +2731,10 @@
       items.forEach(function (x) { (x.shop || []).forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); }); });
       return out;
     }
-    /* 這一樣有沒有被目前的篩選（分類、店家、我們家要買的、藏起已買）擋掉 */
+    /* 這一樣有沒有被目前的篩選（分類、店家、我們家要買的、藏起已買、藏起沒人要買的）擋掉 */
     function passes(x) {
       if (hideBought && isBought(x)) return false;
+      if (hideNobody && !x.want.length) return false;
       if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
       if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
       return !cats.length || cats.indexOf(x.cat) >= 0;
@@ -2617,7 +2749,8 @@
       box.innerHTML = (stale && savedAt ? '<p class="sp-msg">' + S.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
         (items.length ? '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" : "") +
-          '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label></div>" +
+          '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label>" +
+          '<label class="sp-hide"><input type="checkbox" data-t="nobody"' + (hideNobody ? " checked" : "") + ">" + S.hideNobody + "</label></div>" +
           '<div class="pl-city sp-filter"><span class="sp-flab">' + S.catLabel + '</span><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
           each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" +
           (haveShops.length ? '<div class="pl-city sp-filter"><span class="sp-flab">' + S.shopLabel + '</span><button type="button" data-s="" aria-pressed="' + !shops.length + '">' + S.all + "</button>" +
@@ -2650,7 +2783,7 @@
     /* 剛新增的那樣：被篩選擋掉就把篩選清掉，畫好後捲到那張卡（新的排在最上面）並閃一下 */
     function showNew(x) {
       put(x);
-      if (!passes(x)) { cats = []; shops = []; mineOnly = false; hideBought = false; }
+      if (!passes(x)) { cats = []; shops = []; mineOnly = false; hideBought = false; hideNobody = false; }
       msg = S.addDone; setTimeout(function () { msg = ""; }, 3000);
       setTimeout(function () {
         var b = box.querySelector('.sp-bought[data-id="' + x.id + '"]'), c = b && b.closest(".sp-card");
@@ -2699,7 +2832,7 @@
     box.addEventListener("change", function (e) {
       if (e.target.name === "photo") { photoChange(e.target); return; }
       var k = e.target.getAttribute("data-t");
-      if (k === "mine") mineOnly = e.target.checked; else if (k === "bought") hideBought = e.target.checked; else return;
+      if (k === "mine") mineOnly = e.target.checked; else if (k === "bought") hideBought = e.target.checked; else if (k === "nobody") hideNobody = e.target.checked; else return;
       draw();
     });
     box.addEventListener("submit", function (e) {
@@ -2734,7 +2867,7 @@
         .catch(function (x) { console.warn("shop_got_failed", x.message); });
     };
     T.shopPick = function (shop, onlyMine) {
-      cats = []; shops = [shop]; mineOnly = !!onlyMine; hideBought = !!onlyMine; draw();
+      cats = []; shops = [shop]; mineOnly = !!onlyMine; hideBought = !!onlyMine; hideNobody = false; draw();
       setTimeout(function () { var r = box.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top - 120, behavior: "smooth" }); }, 350);
     };
     /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */

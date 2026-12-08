@@ -1207,7 +1207,7 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pl-pick .no{grid-area:no;width:26px;height:26px;display:grid;place-items:center;border:2.5px solid var(--edge);border-radius:50%;font-size:13px;background:var(--card);}
 .pl-pick[aria-pressed="true"] .no{background:var(--mustard);color:var(--pastel-ink);}
 .pl-pick .nm{grid-area:nm;font-size:16px;}
-.pl-pick .ty{grid-area:ty;justify-self:start;font-size:11px;padding:0 8px;border:2px solid var(--rule);border-radius:99px;color:var(--body);}
+.pl-pick .ty{grid-area:ty;justify-self:start;white-space:nowrap;font-size:11px;padding:0 8px;border:2px solid var(--rule);border-radius:99px;color:var(--body);}
 .pl-pick .nt{grid-area:nt;font-size:12.5px;color:var(--muted);}
 .pl-go{flex:none;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--edge);border-radius:50%;font-size:14px;color:var(--ink);background:var(--card);}
 /* ── 測試面板（連點頁尾版號五下）── */
@@ -1251,8 +1251,42 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 /* 地圖上的點 */
 .pm{display:grid;place-items:center;}
 .pm span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fffefb;border:2.5px solid #3e3a39;box-sizing:border-box;font:13px/1 var(--round);color:#3e3a39;}
-.pm.is-on span{background:#f6d27a;border-width:3px;}
+.pm span{font-size:12px;}
+.pm.pm-c span{font-size:13.5px;font-weight:700;box-shadow:0 0 0 4px rgba(255,254,251,.7);}
+/* 類型顏色：地圖上的點、類型篩選鈕上的小圓點共用 */
+.pm.t-sight span,.pl-sw.t-sight{background:#bfe3c6;}
+.pm.t-shop span,.pl-sw.t-shop{background:#f7da8f;}
+.pm.t-food span,.pl-sw.t-food{background:#f5bba8;}
+.pm.t-stay span,.pl-sw.t-stay{background:#d6c8ee;}
+.pm.t-st span,.pl-sw.t-st{background:#bcdaf0;}
+.pm.t-park span,.pl-sw.t-park{background:#dcd8d2;}
+.pm.is-br span{background:#bdb7af;border-width:2px;}
+.pm.is-on span{background:#3e3a39;color:#fffefb;border-width:3px;font-size:13px;}
+.pl-sw{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:4px;border:1.5px solid #3e3a39;border-radius:50%;font-size:9.5px;font-style:normal;line-height:1;vertical-align:-3px;background:#fffefb;}
+/* 清單上方：畫面內幾個、顯示全部、照距離排 */
+.pl-view{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;font-size:12.5px;color:var(--body);}
+.pl-view button{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:2px 10px;cursor:pointer;}
+.pl-view button[hidden]{display:none;}
+.pl-view .ns{color:var(--muted);}
+.pl-view .vt:empty,.pl-view .ns:empty{display:none;}
+.pl-ds{flex:none;font-size:12px;color:var(--muted);white-space:nowrap;}
+.pl-ds:empty{display:none;}
+/* 同牌子的分店併成一組 */
+.pl-grp{border-bottom:2px dashed var(--rule);}
+.pl-grp:last-child{border-bottom:0;}
+.pl-grp[hidden]{display:none;}
+.pl-grp > summary{display:flex;align-items:center;gap:8px;padding:10px 4px;cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none;}
+.pl-grp > summary::-webkit-details-marker{display:none;}
+.pl-grp > summary::after{content:"▾";flex:none;width:34px;text-align:center;color:var(--muted);transition:transform .2s;}
+.pl-grp[open] > summary::after{transform:rotate(180deg);}
+.pl-grp .gi{flex:none;width:26px;height:26px;display:grid;place-items:center;border:2.5px solid var(--edge);border-radius:50%;font-size:12px;background:#bdb7af;}
+.pl-grp .nm{font-size:16px;}
+.pl-grp .gn{font-size:11px;padding:0 8px;border:2px solid var(--rule);border-radius:99px;color:var(--body);}
+.pl-grp > summary .pl-ds{margin-left:auto;}
+.pl-grp .pl-row{margin-left:18px;border-bottom:0;border-top:2px dotted var(--rule);}
 .pm-line{stroke:#b9503f;}
+/* 地點地圖上的「你在這」：紅點白框，蓋在其他點上面 */
+.pm-me span{display:block;width:100%;height:100%;border-radius:50%;background:#d9483b;border:3px solid #fffefb;box-sizing:border-box;box-shadow:0 0 0 2px #d9483b55;}
 .leaflet-tooltip{font-family:var(--round);font-size:12.5px;border:2px solid #3e3a39;border-radius:10px;box-shadow:none;}
 /* 已選的地點與導航連結 */
 .pl-sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px;padding:10px 14px;border:var(--line);border-radius:16px;background:var(--mustard-2);}
@@ -1800,8 +1834,11 @@ body.is-cond .tabs-more{display:none;}
 [data-zoom]{cursor:zoom-in;}
 .lg-r{padding:0 2px;}
 .bigcard.is-zoom .bc-img{max-width:min(92vw,900px);max-height:82vh;}
-.sp-imgw{position:relative;display:block;}
-.sp-more{position:absolute;right:6px;bottom:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:99px;padding:1px 7px;pointer-events:none;}
+.sp-imgw{position:relative;display:block;flex:none;}
+.sp-imgw.is-many{padding:0 6px 0 0;}
+.sp-imgw.is-many::before{content:"";position:absolute;top:6px;left:6px;width:76px;height:76px;box-sizing:border-box;border:2px solid var(--rule);border-radius:10px;background:#fff;}
+.sp-imgw.is-many .sp-img{position:relative;display:block;}
+.sp-more{display:block;width:82px;margin-top:10px;font-size:12px;line-height:1.35;font-weight:700;text-align:center;color:var(--ink);white-space:pre-line;cursor:pointer;}
 .sp-thumbs{display:flex;flex-wrap:wrap;gap:8px;}
 .sp-new{display:contents;}
 .sp-th{position:relative;display:inline-block;}
