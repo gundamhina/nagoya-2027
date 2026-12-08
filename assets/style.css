@@ -1196,7 +1196,7 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 /* 類型篩選：比城市頁籤小一號 */
 .pl-type{margin-top:8px;}
 .pl-type:empty{display:none;}
-.pl-type button{font-size:12.5px;padding:2px 12px;border-width:1.5px;}
+.pl-type button{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 12px;border-width:1.5px;}
 .pl-type button[aria-selected="true"]{background:var(--sky);}
 .pl-list{display:flex;flex-direction:column;margin-top:12px;border:var(--line);border-radius:var(--r);background:var(--card);padding:4px 10px;}
 .pl-row{display:flex;align-items:center;gap:6px;border-bottom:2px dashed var(--rule);}
@@ -1262,7 +1262,7 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .pm.t-park span,.pl-sw.t-park{background:#dcd8d2;}
 .pm.is-br span{background:#bdb7af;border-width:2px;}
 .pm.is-on span{background:#3e3a39;color:#fffefb;border-width:3px;font-size:13px;}
-.pl-sw{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:4px;border:1.5px solid #3e3a39;border-radius:50%;font-size:9.5px;font-style:normal;line-height:1;vertical-align:-3px;background:#fffefb;}
+.pl-sw{display:inline-grid;place-items:center;flex:none;width:17px;height:17px;border:1.5px solid #3e3a39;border-radius:50%;font-size:9.5px;font-style:normal;line-height:1;background:#fffefb;}
 /* 清單上方：畫面內幾個、顯示全部、照距離排 */
 .pl-view{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;font-size:12.5px;color:var(--body);}
 .pl-view button{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:2px 10px;cursor:pointer;}
