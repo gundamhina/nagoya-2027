@@ -887,7 +887,7 @@
     /* 交通頁最上面的動線示意圖：不照比例，只表達先後順序與進出的機場。地名、日期取自 overview.route */
     "route-art": function () {
       var r = T.overview.route, P = [
-        { x: 82,  y: 168, ic: "plane",   n: "小松機場", s: "3/13 · 3/14 抵達" },
+        { x: 82,  y: 168, ic: "plane",   n: "小松機場", s: "3/14 抵達" },
         { x: 235, y: 92,  ic: "lantern", n: r[0].place, s: r[0].when },
         { x: 478, y: 60,  ic: "street",  n: r[1].place, s: r[1].when },
         { x: 398, y: 186, ic: "gassho",  n: r[2].place, s: r[2].when },

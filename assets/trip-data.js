@@ -6,9 +6,9 @@
  * 字串可含簡單 HTML（<b>、<br>、<p>、<h3>、<ul><li>）。未確認的資訊照寫「待確認／未定」，不要補值。
  */
 window.TRIP = {
-  start: "2027-03-13",
+  start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.64",
+  ver: "v3.65",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -131,8 +131,8 @@ window.TRIP = {
   groups: [
     { id: "spring",  places: ["金澤", "高山", "合掌村", "名古屋"], tag: "春", name: "悠旅", label: "【春】悠旅", count: "11 人 · 7 大 4 小", people: "11 人",
       period: "3/14–3/23", range: "3/14–3/23 · 北陸＋名古屋", brief: "11 人 · 北陸＋名古屋" },
-    { id: "village", places: ["金澤", "高山"], tag: "鄉", name: "小聚", label: "【鄉】小聚", count: "3 人 · 2 大 1 小", people: "3 人",
-      period: "3/13–3/17", range: "3/13–3/17 · 北陸", brief: "3 人 · 僅北陸段" },
+    { id: "village", places: ["金澤", "高山", "合掌村", "名古屋"], tag: "鄉", name: "小聚", label: "【鄉】小聚", count: "3 人 · 2 大 1 小", people: "3 人",
+      period: "3/14–3/20", range: "3/14–3/20 · 北陸＋名古屋", brief: "3 人 · 北陸＋名古屋" },
     { id: "meet",    places: ["名古屋"], tag: "祈", name: "相逢", label: "【祈】相逢", count: "1 人 · 1 大 0 小", people: "1 人",
       period: "3/16–3/23", range: "3/16–3/23 · 名古屋", brief: "1 人 · 名古屋" }
   ],
@@ -142,12 +142,12 @@ window.TRIP = {
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */
-    hero: { title: "北陸・名古屋", dates: "2027.03.13（六）— 03.23（二）", line: "從金澤的町家，到名古屋的街角。",
+    hero: { title: "北陸・名古屋", dates: "2027.03.14（日）— 03.23（二）", line: "從金澤的町家，到名古屋的街角。",
             
-            countFrom: { time: "06:35", note: "距離 3/13 小聚 06:35 桃園起飛" },
+            countFrom: { time: "06:35", note: "距離 3/14 小聚 06:35 桃園起飛" },
             /* 封面插畫上的即時天氣查哪裡：照順序排，from 是從哪天開始改查這個地方（沒寫就是一開始）。
-               team 是選了組別時固定查哪裡：小聚只在北陸、相逢只在名古屋 */
-            weather: { places: [{ name: "金澤", ll: [36.578, 136.648] }, { name: "名古屋", ll: [35.17, 136.882], from: "2027-03-17" }], team: { village: "金澤", meet: "名古屋" } } },
+               team 是選了組別時固定查哪裡：相逢只在名古屋（小聚 3/17 起跟著悠旅到名古屋，照預設走） */
+            weather: { places: [{ name: "金澤", ll: [36.578, 136.648] }, { name: "名古屋", ll: [35.17, 136.882], from: "2027-03-17" }], team: { meet: "名古屋" } } },
     lead: "",
   },
 
@@ -197,13 +197,13 @@ window.TRIP = {
             /* 網站在 Cloudflare 上（有後端）時，選家庭要輸入家庭密碼；密碼跟待購清單、新增地點共用 */
             passFor: "輸入家庭密碼", back: "← 換一家" },
     /* 每天的內容在家人登入後才載入（Notion 與私人資料）；這裡只有日期，給倒數和沒登入時用 */
-    days: [{ date: "3/13", wd: "六", crew: [], plan: [] }, { date: "3/14", wd: "日", crew: [], plan: [] }, { date: "3/15", wd: "一", crew: [], plan: [] }, { date: "3/16", wd: "二", crew: [], plan: [] }, { date: "3/17", wd: "三", crew: [], plan: [] }, { date: "3/18", wd: "四", crew: [], plan: [] }, { date: "3/19", wd: "五", crew: [], plan: [] }, { date: "3/20", wd: "六", crew: [], plan: [] }, { date: "3/21", wd: "日", crew: [], plan: [] }, { date: "3/22", wd: "一", crew: [], plan: [] }, { date: "3/23", wd: "二", crew: [], plan: [] }],
+    days: [{ date: "3/14", wd: "日", crew: [], plan: [] }, { date: "3/15", wd: "一", crew: [], plan: [] }, { date: "3/16", wd: "二", crew: [], plan: [] }, { date: "3/17", wd: "三", crew: [], plan: [] }, { date: "3/18", wd: "四", crew: [], plan: [] }, { date: "3/19", wd: "五", crew: [], plan: [] }, { date: "3/20", wd: "六", crew: [], plan: [] }, { date: "3/21", wd: "日", crew: [], plan: [] }, { date: "3/22", wd: "一", crew: [], plan: [] }, { date: "3/23", wd: "二", crew: [], plan: [] }],
     ticketsTitle: "門票",
     remindersTitle: "出發前一起確認",
     /* 小孩集章：每天一個字，依當天去的地方 */
     stampsTitle: "小孩集章",
     stampsNote: "每天晚上讓小孩點一下，蓋當天的章；再點一次會取消。記在這支手機上，換手機或清除資料就會不見。",
-    stamps: { "3/13": "着", "3/14": "金", "3/15": "飛", "3/16": "茶", "3/17": "掌", "3/18": "樂",
+    stamps: { "3/14": "金", "3/15": "飛", "3/16": "茶", "3/17": "掌", "3/18": "樂",
               "3/19": "榮", "3/20": "遊", "3/21": "港", "3/22": "買", "3/23": "帰" }
   },
 
@@ -509,7 +509,7 @@ window.TRIP = {
     lead: "三月的北陸還在冬天的尾巴。先看氣溫決定行李，再把清單一項一項打勾。",
     source: "気象庁 平年值 1991–2020",
     weather: [
-      { place: "金澤",   ll: [36.578, 136.648], tag: "3/13 — 3/17", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=170010", hi: "11.6°", lo: "3.4°",  note: "月均溫 7.3℃ · 月降水約 120mm。雨雪都多，旬間由 5℃ 升到 9℃。" },
+      { place: "金澤",   ll: [36.578, 136.648], tag: "3/14 — 3/17", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=170010", hi: "11.6°", lo: "3.4°",  note: "月均溫 7.3℃ · 月降水約 120mm。雨雪都多，旬間由 5℃ 升到 9℃。" },
       { place: "高山",   ll: [36.146, 137.252], tag: "3/15 一日遊",  fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=210020", hi: "9.8°",  lo: "−1.6°", note: "月均溫 3.4℃ · 月降雪約 29cm，最深積雪約 18cm。當冬天準備。" },
       { place: "名古屋", ll: [35.17, 136.882], tag: "3/17 — 3/23", fc: "https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=230010", hi: "14.5°", lo: "4.6°",  note: "月均溫 9.2℃ · 月降水約 116mm。全程最暖的一段。" }
     ],
