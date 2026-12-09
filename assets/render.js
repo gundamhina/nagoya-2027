@@ -28,7 +28,7 @@
   /* 地點地圖清單的一列（第 i 個地點） */
   function placeRow(p, i) {
     return '<div class="pl-row" data-i="' + i + '"><button type="button" class="pl-pick" data-i="' + i + '" aria-pressed="false"><span class="no" aria-hidden="true"></span>' +
-      '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
+      '<span class="nm">' + p.name + '</span><span class="ty">' + p.type + (p.alt ? ' <i class="alt">' + T.placeUi.alt + "</i>" : "") + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") + "</button>" +
       '<span class="pl-ds"></span><a class="pl-go" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看' + attr(p.name) + '">↗</a></div>';
   }
   /* 清單：同一城市、同一個牌子有兩家以上分店的併成一組（按標題展開），其他照原本一列一個 */
@@ -1340,7 +1340,8 @@
     } else city = ME ? (ME.places.filter(function (p) { return cities.indexOf(p) >= 0; })[0] || "全部") : "全部";
     function plain(h) { return h.replace(/<[^>]+>/g, ""); }
     function inCity(i) { return city === "全部" || P.list[i].city === city; }
-    function shown(i) { return inCity(i) && (!type || P.list[i].type === type || picked.indexOf(i) >= 0); }
+    /* 類型篩選多一個「備選」（type 是 "@alt"）：只看 Notion 勾了「備選」的地點 */
+    function shown(i) { var p = P.list[i]; return inCity(i) && (!type || (type === "@alt" ? p.alt : p.type === type) || picked.indexOf(i) >= 0); }
     function navUrl() {
       var q = picked.map(function (i) { return encodeURIComponent(P.list[i].q); });
       var u = "https://www.google.com/maps/dir/?api=1&travelmode=" + (city === "名古屋" ? "driving" : "walking") + "&destination=" + q.pop();
@@ -1403,7 +1404,7 @@
       var k = picked.indexOf(i), t = ty(P.list[i].type);
       if (k >= 0) return window.L.divIcon({ className: "pm is-on", html: "<span>" + (k + 1) + "</span>", iconSize: [30, 30] });
       if (isBranch(i, n)) return window.L.divIcon({ className: "pm is-br", html: "<span></span>", iconSize: [12, 12] });
-      return window.L.divIcon({ className: "pm t-" + t[0], html: "<span>" + t[1] + "</span>", iconSize: [24, 24] });
+      return window.L.divIcon({ className: "pm t-" + t[0] + (P.list[i].alt ? " is-alt" : ""), html: "<span>" + t[1] + "</span>", iconSize: [24, 24] });
     }
     /* 分店：清單上要在這個牌子買的有幾樣（我們家要買、還沒買的另外算） */
     function shopCount(shop) {
@@ -1414,7 +1415,7 @@
     }
     function bubble(i) {
       var p = P.list[i], on = picked.indexOf(i) >= 0, c = shopCount(p.shop), M = T.mapPick;
-      return '<div class="pp"><b>' + p.name + '</b><span class="ty">' + p.city + " · " + p.type + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") +
+      return '<div class="pp"><b>' + p.name + '</b><span class="ty">' + p.city + " · " + p.type + (p.alt ? ' <i class="alt">' + U.alt + "</i>" : "") + "</span>" + (p.note ? '<span class="nt">' + p.note + "</span>" : "") +
         (c && c.n ? '<button type="button" class="pp-shop" data-shopgo="' + attr(p.shop) + '" data-my="' + c.my + '">' + M.shopGo + " " + (c.my ? M.shopMine + " " + c.my + " 樣 · " : "") + M.shopAll + " " + c.n + " 樣 →</button>" : "") +
         '<span class="pp-b"><button type="button" class="pp-add' + (on ? " is-on" : "") + '" data-i="' + i + '">' + (on ? P.remove : P.add) + "</button>" +
         '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '" target="_blank" rel="noopener noreferrer">' + P.gmap + "</a></span></div>";
@@ -1592,8 +1593,13 @@
       picked = picked.filter(inCity);
       var ts = [];
       P.list.forEach(function (p, i) { if (inCity(i) && p.type && ts.indexOf(p.type) < 0) ts.push(p.type); });
+      /* 這個城市有勾備選的地點，最後多一顆「備選」 */
+      if (P.list.some(function (p, i) { return inCity(i) && p.alt; })) ts.push("@alt");
       if (ts.indexOf(type) < 0) type = "";
-      types.innerHTML = ts.length > 1 ? each([""].concat(ts), function (t) { return '<button type="button" role="tab" data-type="' + attr(t) + '">' + (t ? '<i class="pl-sw t-' + ty(t)[0] + '" aria-hidden="true">' + ty(t)[1] + "</i>" + t : P.allTypes) + "</button>"; }) : "";
+      types.innerHTML = ts.length > 1 ? each([""].concat(ts), function (t) {
+        var lab = t === "@alt" ? '<i class="pl-sw is-alt" aria-hidden="true">☆</i>' + U.alt : t ? '<i class="pl-sw t-' + ty(t)[0] + '" aria-hidden="true">' + ty(t)[1] + "</i>" + t : P.allTypes;
+        return '<button type="button" role="tab" data-type="' + attr(t) + '">' + lab + "</button>";
+      }) : "";
       filter();
       sortList();
     }
