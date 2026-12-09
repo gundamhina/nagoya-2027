@@ -550,23 +550,13 @@
     T.itinerary.days.forEach(function (d, i) { if (d.date === key) T.today = { date: d.date, wd: d.wd, title: d.title, n: dayNo(i), id: "v2-day-" + d.date.replace("/", "-") }; });
   })();
 
-  /* 今天卡的內容：第 i 天。旅途中放在首頁最上面，打開網站一個畫面看完當天要的東西；左右箭頭、日期選單可以切到明天或任何一天。
-     只有真的今天才照日本現在的時間標「現在」「下一個」，過去的變淡（模擬時用網址的 now，沒帶就當作中午）。
-     選了家庭時只列自己這組的項目；那天不在自己這組行程裡就只留一行說明。 */
-  function todayCard(i) {
-    var c = T.itinerary.todayCard, it = T.itinerary, d = it.days[i], ti = it.days.map(function (x) { return x.date; }).indexOf(T.today.date), rel = i - ti;
-    var n = dayNo(i), id = "v2-day-" + d.date.replace("/", "-");
-    var label = rel === 0 ? c.today : rel === 1 ? c.tomorrow : rel === -1 ? c.yesterday : d.date + "（" + d.wd + "）";
-    var head = '<div class="tc-h"><button type="button" class="tc-nav" data-tc="' + (i - 1) + '"' + (i ? "" : " disabled") + ' aria-label="前一天">‹</button>' +
-      '<span class="k' + (rel ? " is-other" : "") + '">' + label + (n ? " · " + n + "日目" : "") + "</span>" +
-      '<select class="tc-pick" aria-label="選日期">' + each(it.days, function (x, k) { return '<option value="' + k + '"' + (k === i ? " selected" : "") + ">" + x.date + "（" + x.wd + "）</option>"; }) + "</select>" +
-      '<button type="button" class="tc-nav" data-tc="' + (i + 1) + '"' + (i < it.days.length - 1 ? "" : " disabled") + ' aria-label="後一天">›</button>' +
-      (rel ? '<button type="button" class="tc-back" data-tc="' + ti + '">' + c.back + "</button>" : "") + "</div>" +
-      '<a class="tc-t" href="#itinerary" data-jump="' + id + '">' + d.title + (d.choice ? " " + d.choice : "") + "</a>";
-    if (ME && !n) return '<div class="tc-in is-off">' + head + '<p class="tc-off">' + c.off + "</p></div>";
+  /* 某一天的行程清單（今天卡、逛街地圖共用）。today 為真（真的今天）才照日本現在的時間標「現在」「下一個」，過去的變淡
+     （模擬時用網址的 now，沒帶就當作中午）。選了家庭時只列自己這組的項目，一項都沒有就回空字串 */
+  function dayPlan(d, today) {
+    var c = T.itinerary.todayCard, it = T.itinerary;
     /* 日本現在幾分（從 0 點算）；不是今天就不標 */
     var mins = -1;
-    if (!rel) {
+    if (today) {
       var q = new URLSearchParams(location.search), simNow = /^(\d{1,2}):(\d{2})$/.exec(q.get("now") || "");
       mins = 720;
       if (simNow) mins = +simNow[1] * 60 + +simNow[2];
@@ -588,12 +578,28 @@
       if (r[0] <= mins && mins <= r[1]) now = k;
       if (next < 0 && r[0] > mins) next = k;
     });
-    var list = items.length ? '<ol class="tc-plan">' + each(items, function (p, k) {
+    return items.length ? '<ol class="tc-plan">' + each(items, function (p, k) {
       var r = span(p), st = k === now ? "now" : k === next ? "next" : mins >= 0 && r && r[1] < mins ? "done" : "";
       return '<li class="' + (st ? "is-" + st : "") + (p.t ? "" : " no-t") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' +
         (st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "") + p.text + plink(p) +
         (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span></li>";
     }) + "</ol>" : "";
+  }
+
+  /* 今天卡的內容：第 i 天。旅途中放在首頁最上面，打開網站一個畫面看完當天要的東西；左右箭頭、日期選單可以切到明天或任何一天。
+     行程清單見 dayPlan。那天不在自己這組行程裡就只留一行說明。 */
+  function todayCard(i) {
+    var c = T.itinerary.todayCard, it = T.itinerary, d = it.days[i], ti = it.days.map(function (x) { return x.date; }).indexOf(T.today.date), rel = i - ti;
+    var n = dayNo(i), id = "v2-day-" + d.date.replace("/", "-");
+    var label = rel === 0 ? c.today : rel === 1 ? c.tomorrow : rel === -1 ? c.yesterday : d.date + "（" + d.wd + "）";
+    var head = '<div class="tc-h"><button type="button" class="tc-nav" data-tc="' + (i - 1) + '"' + (i ? "" : " disabled") + ' aria-label="前一天">‹</button>' +
+      '<span class="k' + (rel ? " is-other" : "") + '">' + label + (n ? " · " + n + "日目" : "") + "</span>" +
+      '<select class="tc-pick" aria-label="選日期">' + each(it.days, function (x, k) { return '<option value="' + k + '"' + (k === i ? " selected" : "") + ">" + x.date + "（" + x.wd + "）</option>"; }) + "</select>" +
+      '<button type="button" class="tc-nav" data-tc="' + (i + 1) + '"' + (i < it.days.length - 1 ? "" : " disabled") + ' aria-label="後一天">›</button>' +
+      (rel ? '<button type="button" class="tc-back" data-tc="' + ti + '">' + c.back + "</button>" : "") + "</div>" +
+      '<a class="tc-t" href="#itinerary" data-jump="' + id + '">' + d.title + (d.choice ? " " + d.choice : "") + "</a>";
+    if (ME && !n) return '<div class="tc-in is-off">' + head + '<p class="tc-off">' + c.off + "</p></div>";
+    var list = dayPlan(d, !rel);
     /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」 */
     var stayKey = /金澤/.test(d.night) ? "kanazawa" : /名古屋/.test(d.night) ? "nagoya" : null, a = stayKey && taxi(stayKey);
     var night = d.night ? '<div class="tc-night"><span class="k">' + (rel ? c.nightOf : c.night) + '</span><span class="v">' + d.night + "</span>" +
@@ -608,7 +614,7 @@
     /* 「今天的地圖」打開逛街地圖、停在這天那張圖（有紅點、可以縮放）；行程頁裡的地圖維持原樣 */
     var links = '<div class="tc-links">' + (d.map ? '<button type="button" class="tc-btn shopmap-go" data-map="' + attr(d.map) + '">' + (rel ? c.mapOf : c.map) + "</button>" : "") +
       '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#map">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
-    /* 這一組的最後一天（todayCard 裡的 span 是算時段的函式，不是外面那個 span，所以用 mineDay 判斷） */
+    /* 這一組的最後一天 */
     var tax = mineDay(i) && !mineDay(i + 1) ? '<div class="tc-tax"><a class="k" href="#coupon">' + T.coupons.tax.checkTitle + " →</a>" + taxCheck() + "</div>" : "";
     return '<div class="tc-in' + (rel ? " is-other" : "") + '">' + head + list + tax + night + links + "</div>";
   }
@@ -885,12 +891,17 @@
         if (d.choice) chips.push("二擇一");
         if (d.extra) chips.push(d.extra);
         if (d.pending) chips.push(group(d.pending).tag + " 住宿未定");
+        /* 同一天有路線地圖又有手繪示意圖：合成一個地圖框，上面切換「路線｜逛街」，預設路線；只有一種就照舊 */
+        var route = droute(d), walk = d.map ? cityMap(it.walkMaps.filter(function (w) { return w.id === d.map; })[0]) : "", both = route;
+        if (route && walk) both = '<div class="mapsw" id="v2-map-' + d.map + '"><div class="pl-city mapsw-tabs" role="tablist">' +
+          '<button type="button" role="tab" aria-selected="true" data-msw="r">' + it.route.tabRoute + '</button><button type="button" role="tab" aria-selected="false" data-msw="w">' + it.route.tabWalk + "</button></div>" +
+          '<div class="mapsw-p" data-p="r">' + route + '</div><div class="mapsw-p day-map" data-p="w" hidden>' + walk + "</div></div>";
         return '<div class="day' + (d.date === first ? " is-on" : "") + (T.today && T.today.date === d.date ? " is-today" : "") + '" id="v2-day-' + d.date.replace("/", "-") + '"><div class="side"><span class="d">' + d.date + '</span><span class="w">' + d.wd + '</span><span class="dn">' + (i + 1) + "日目</span></div>" +
           '<div class="body"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + '</span><span class="crew">' +
           each(d.crew, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span></div>" +
-          (mineDay(i) ? "" : '<span class="offnote">' + it.team.off + "</span>") + plan(d) + droute(d) + flatten(d.detail) +
+          (mineDay(i) ? "" : '<span class="offnote">' + it.team.off + "</span>") + plan(d) + both + flatten(d.detail) +
           '<div class="day-f"><span>當晚：' + d.night + "</span>" + each(chips, function (c) { return '<span class="warnc">' + c + "</span>"; }) + "</div></div>" +
-          (d.map ? '<div class="day-map" id="v2-map-' + d.map + '">' + cityMap(it.walkMaps.filter(function (w) { return w.id === d.map; })[0]) + "</div>" : "") + "</div>";
+          (walk && !both ? '<div class="day-map" id="v2-map-' + d.map + '">' + walk + "</div>" : "") + "</div>";
       });
       function crew(ids) { return '<span class="crew">' + each(ids, function (c) { return '<span class="g-' + c + '">' + group(c).tag + "</span>"; }) + "</span>"; }
       var periods = '<div class="groups" style="margin-top:0">' + each(T.groups, function (g) {
@@ -953,7 +964,7 @@
         '<div class="pl-sel" id="pl-sel"><span class="cnt"></span><button type="button" class="clr" hidden>' + P.clear + '</button><a class="go" target="_blank" rel="noopener noreferrer" hidden>' + P.nav + "</a></div>" +
         '<div class="pl-city" role="tablist">' + each(["全部"].concat(cities), function (c) {
           return '<button type="button" role="tab" data-city="' + c + '"' + (c === "全部" || myPlace(c) ? "" : ' class="is-off"') + ">" + c + "</button>";
-        }) + '</div><div class="pl-city pl-type" role="tablist" aria-label="類型"></div></div>' +
+        }) + '</div><div class="pl-city pl-type" role="tablist" aria-label="類型"></div><div class="pl-city pl-day" role="tablist" aria-label="日期" hidden></div></div>' +
         '<div class="mp-body"><p class="fine mp-lead">' + P.lead + "</p>" +
         '<div class="pl-view"><span class="vt"></span><button type="button" class="all" hidden>' + T.placeUi.all + '</button><button type="button" class="near">' + T.placeUi.near + '</button><span class="ns"></span></div>' +
         '<div class="pl-list" id="pl-list">' + placeList(P.list) + '</div><p class="fine pl-nomap" hidden></p><p class="fine pl-off">' + P.offline + "</p>" +
@@ -1370,8 +1381,33 @@
     } else city = ME ? (ME.places.filter(function (p) { return cities.indexOf(p) >= 0; })[0] || "全部") : "全部";
     function plain(h) { return h.replace(/<[^>]+>/g, ""); }
     function inCity(i) { return city === "全部" || P.list[i].city === city; }
+    /* 日期篩選：Notion 時間軸的「地點」欄連到哪幾個地點，那天就顯示那幾個（照名稱對）；"@none" 是還沒排進任何一天的。
+       選了日期城市就回到「全部」（一天可能跨城市），選城市日期就回到全部日期。旅途中預設選今天 */
+    var dayRow = sheet.querySelector(".pl-day"), byDay = {}, anyDay = {}, day = "";
+    T.itinerary.days.forEach(function (d) {
+      (d.plan || []).forEach(function (p) { (p.at || []).forEach(function (a) { (byDay[d.date] = byDay[d.date] || {})[a.n] = 1; anyDay[a.n] = 1; }); });
+    });
+    if (Object.keys(anyDay).length) {
+      dayRow.hidden = false;
+      dayRow.innerHTML = each((T.today ? ["@today"] : []).concat([""], T.itinerary.days.map(function (d) { return d.date; }), ["@none"]), function (k, n) {
+        var lab = k === "@today" ? U.today : k === "" ? U.allDays : k === "@none" ? U.noDay : k, i = T.itinerary.days.map(function (d) { return d.date; }).indexOf(k);
+        return '<button type="button" role="tab" data-pday="' + k + '"' + (i >= 0 && !mineDay(i) ? ' class="is-off"' : "") + ">" + lab + "</button>";
+      });
+      if (T.today) { day = T.today.date; city = "全部"; }
+    }
+    function markDay() {
+      var cur = T.today && day === T.today.date ? "@today" : day;
+      [].forEach.call(dayRow.children, function (b) { b.setAttribute("aria-selected", b.getAttribute("data-pday") === cur); });
+      seen(dayRow);
+    }
+    /* 手機上篩選列是一行左右划：選中的那顆捲到看得到（置中） */
+    function seen(row) {
+      var b = row.querySelector('[aria-selected="true"]');
+      if (b && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2);
+    }
+    function onDay(i) { var n = P.list[i].name; return !day || (day === "@none" ? !anyDay[n] : !!(byDay[day] || {})[n]); }
     /* 類型篩選多一個「備選」（type 是 "@alt"）：只看 Notion 勾了「備選」的地點 */
-    function shown(i) { var p = P.list[i]; return inCity(i) && (!type || (type === "@alt" ? p.alt : p.type === type) || picked.indexOf(i) >= 0); }
+    function shown(i) { var p = P.list[i]; return inCity(i) && ((onDay(i) && (!type || (type === "@alt" ? p.alt : p.type === type))) || picked.indexOf(i) >= 0); }
     function navUrl() {
       var q = picked.map(function (i) { return encodeURIComponent(P.list[i].q); });
       var u = "https://www.google.com/maps/dir/?api=1&travelmode=" + (city === "名古屋" ? "driving" : "walking") + "&destination=" + q.pop();
@@ -1390,7 +1426,7 @@
       if (map) { calcView(); rows(); }
     }
     head.addEventListener("pointerdown", function (e) {
-      if (!phoneQ.matches || e.button > 0 || e.target.closest("[data-city],[data-type],.clr,.go")) return;
+      if (!phoneQ.matches || e.button > 0 || e.target.closest(".pl-city,.clr,.go")) return;
       /* 抓住 pointer 之後 pointerup 的 target 會變成整塊頂端，所以按下時就記住是不是按在橫槓上 */
       drag = { y: e.clientY, h: sheet.offsetHeight, moved: false, grip: !!e.target.closest(".mp-grip") };
       head.setPointerCapture(e.pointerId);
@@ -1610,6 +1646,7 @@
     }
     function filter(fit) {
       [].forEach.call(types.children, function (b) { b.setAttribute("aria-selected", b.getAttribute("data-type") === type); });
+      [tabs, types].forEach(seen);
       var miss = P.list.filter(function (p, i) { return shown(i) && !p.ll; }).map(function (p) { return p.name; });
       var note = sheet.querySelector(".pl-nomap");
       note.hidden = !miss.length;
@@ -1659,7 +1696,14 @@
         autoLocate();
       });
     }
-    tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (b) showCity(b.getAttribute("data-city")); });
+    tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-city]"); if (b) { day = ""; markDay(); showCity(b.getAttribute("data-city")); } });
+    dayRow.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pday]"); if (!b) return;
+      var k = b.getAttribute("data-pday");
+      day = k === "@today" ? T.today.date : k;
+      markDay();
+      if (day && city !== "全部") showCity("全部"); else filter();
+    });
     types.addEventListener("click", function (e) { var b = e.target.closest("[data-type]"); if (b) { type = b.getAttribute("data-type"); filter(); } });
     list.addEventListener("click", function (e) { var b = e.target.closest(".pl-pick"); if (b) toggle(+b.getAttribute("data-i")); });
     mapEl.addEventListener("click", function (e) { var b = e.target.closest(".pp-add"); if (b) toggle(+b.getAttribute("data-i")); });
@@ -1683,6 +1727,7 @@
       new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) initMap(); }).observe(mapEl);
     } else initMap();
     showCity(city);
+    markDay();
 
     /* 即時資料＋新增地點：只有網站在 Cloudflare 上（有 /api/places）才會出現。
        新增的地點寫進 Notion「地點」表，密碼跟待購清單共用（nagoya2027.pass）。 */
@@ -2173,8 +2218,21 @@
       /* 拖曳結束那一下的點擊不算 */
       svg.addEventListener("click", function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     }
+    /* 地圖下面的當天行程：從今天卡或行程頁打開某天的圖（pinned），列那一天；跟著位置自動換圖時列今天
+       （金澤抵達那張圖的範圍也包住金澤市區，3/16 在市區時不能列成 3/14）。都沒有就收掉 */
+    function plan(m) {
+      var days = T.itinerary.days, mapDay = days.filter(function (d) { return d.map === m.id; })[0],
+        today = T.today && days.filter(function (d) { return d.date === T.today.date; })[0],
+        d = pinned ? mapDay || today : today || mapDay, box = dlg.querySelector(".sm-plan"),
+        html = d ? dayPlan(d, !!today && d === today) : "";
+      box.hidden = !html;
+      if (!html) return;
+      box.querySelector("summary").textContent = S.plan + "・" + (d === today ? T.itinerary.todayCard.today + " " : "") + d.date + "（" + d.wd + "）" + d.title;
+      box.querySelector(".sm-pl").innerHTML = html;
+    }
     function show(m) {
       cur = m;
+      plan(m);
       /* 分類按鈕換個 name，免得跟頁面上同一張圖的按鈕變成同一組 */
       dlg.querySelector(".sm-map").innerHTML = cityMap(m).replace(/name="cmf-/g, 'name="smf-');
       var fig = dlg.querySelector(".citymap"), wh = fig.getAttribute("data-wh").split(",").map(Number);
@@ -2247,6 +2305,7 @@
         dlg = document.createElement("dialog");
         dlg.className = "teampick shopmap";
         dlg.innerHTML = '<div class="tp-in"><h2>' + S.btn + '</h2><div class="sm-map"></div><p class="fine sm-st"></p>' +
+          '<details class="sm-plan" open hidden><summary></summary><div class="sm-pl"></div></details>' +
           '<div class="lg-b"><button type="button" class="sm-me">' + S.me + '</button><button type="button" class="sm-around">📍 ' + T.transport.places.around.btn + '</button><button type="button" class="sm-x">' + S.close + "</button></div></div>";
         document.body.appendChild(dlg);
         dlg.addEventListener("close", stop);
@@ -2260,6 +2319,7 @@
       }
       cur = null;
       dlg.querySelector(".sm-map").innerHTML = "";
+      dlg.querySelector(".sm-plan").hidden = true;
       dlg.querySelector(".sm-st").textContent = S.locating;
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
       var fixed = mapId ? maps().filter(function (m) { return m.id === mapId; })[0] : null;
@@ -2709,6 +2769,20 @@
         L.marker(p, { icon: L.divIcon({ className: "pm is-on", html: "<span>" + (i + 1) + "</span>", iconSize: [28, 28], iconAnchor: near ? [36, 2] : [14, 14] }), keyboard: false, interactive: false }).addTo(m);
       });
     }
+  })();
+
+  /* 行程頁的地圖框切換「路線｜逛街」。從別處跳到這張示意圖（data-jump="v2-map-…"）就先切到逛街 */
+  (function () {
+    function pick(box, k) {
+      [].forEach.call(box.querySelectorAll("[data-msw]"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-msw") === k)); });
+      [].forEach.call(box.querySelectorAll(".mapsw-p"), function (p) { p.hidden = p.getAttribute("data-p") !== k; });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-msw]");
+      if (b) return pick(b.closest(".mapsw"), b.getAttribute("data-msw"));
+      var j = e.target.closest('[data-jump^="v2-map-"]'), box = j && document.getElementById(j.getAttribute("data-jump"));
+      if (box && box.classList.contains("mapsw")) pick(box, "w");
+    }, true);
   })();
 
   /* ---------- 行程頁：匯出 PDF 行程表 ----------

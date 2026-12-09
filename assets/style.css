@@ -591,7 +591,12 @@ body.is-cond .tabs a .n{display:none;}
 .cm-steps li::before{content:counter(st);flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mark);color:#fff;font-size:11px;font-weight:700;line-height:1;}
 .cm-steps .tm{flex:none;font-family:var(--mincho);color:var(--ink);min-width:88px;}
 
-.day-map{scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
+.day-map,.mapsw{scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
+/* 路線地圖＋手繪示意圖合在一個框：上面一排切換 */
+.mapsw{max-width:720px;}
+.mapsw .mapsw-tabs{margin:0 0 8px;}
+.mapsw .mapsw-p.day-map{margin-top:0;}
+.mapsw .droute{margin-bottom:0;}
 .mapchip{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--mark);border:1px solid var(--mark);padding:2px 7px;white-space:nowrap;}
 @media (hover:hover) and (pointer:fine){.mapchip:hover{background:var(--mark);color:var(--on-dark);}}
 .walklinks{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 28px;margin-top:clamp(18px,2.4vw,26px);}
@@ -1209,6 +1214,9 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 /* 類型篩選：比城市頁籤小一號 */
 .pl-type{margin-top:8px;}
 .pl-type:empty{display:none;}
+.pl-day{margin-top:8px;}
+.pl-day button{font-size:12.5px;padding:2px 11px;border-width:1.5px;}
+.pl-day button[aria-selected="true"]{background:var(--sky);}
 .pl-type button{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 12px;border-width:1.5px;}
 .pl-type button[aria-selected="true"]{background:var(--sky);}
 .pl-list{display:flex;flex-direction:column;margin-top:12px;border:var(--line);border-radius:var(--r);background:var(--card);padding:4px 10px;}
@@ -1353,7 +1361,15 @@ html:has(#map.is-active){overflow-y:hidden;}
 .mp-head .pl-city{margin-top:10px;gap:6px;}
 .mp-head .pl-city button{padding:3px 10px;font-size:13px;}
 .mp-head .pl-type button{padding:2px 9px;font-size:12px;}
-.mp-head .pl-type{margin-top:6px;}
+.mp-head .pl-type,.mp-head .pl-day{margin-top:6px;}
+.mp-head .pl-day button{padding:2px 9px;font-size:12px;}
+/* 手機：城市、類型、日期各一行，左右划；右邊淡出表示後面還有，最後留一段空白讓最後一顆能捲出淡出區、不被右下角的＋蓋住 */
+@media(max-width:700px){
+  .mp-head .pl-city{position:relative;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent);}
+  .mp-head .pl-city::-webkit-scrollbar{display:none;}
+  .mp-head .pl-city::after{content:"";flex:0 0 76px;}
+  .mp-head .pl-city button{flex:none;}
+}
 .mp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;padding:4px 14px 18px;border-top:2px dashed var(--rule);}
 .mp-sheet[data-s="peek"] .mp-body{visibility:hidden;}
 .mp-lead{margin:10px 0 0;font-size:12.5px;line-height:1.6;}
@@ -1982,6 +1998,11 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .shopmap .lg-b{flex-wrap:wrap;margin:0;}
 .shopmap .cm-locate{display:none;}
 .shopmap .sm-st:empty{display:none;}
+/* 地圖下面的當天行程：可以收起來，展開時最多佔畫面三分之一高、裡面自己捲 */
+.shopmap .sm-plan{flex:none;border:2px solid var(--edge);border-radius:14px;background:var(--card);}
+.shopmap .sm-plan summary{cursor:pointer;padding:8px 12px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shopmap .sm-pl{max-height:33dvh;overflow-y:auto;padding:0 4px 6px;}
+.shopmap .sm-pl .tc-plan li{padding:5px 8px;}
 .cm-shop{cursor:pointer;}
 .cm-shop circle{fill:var(--mustard);stroke:var(--edge);stroke-width:3;}
 .cm-shop text{font-size:19px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fffdf6;stroke-width:6px;}

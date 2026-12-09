@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.68",
+  ver: "v3.69",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -115,7 +115,7 @@ window.TRIP = {
   /* 地圖頁「＋ 新增地點」的「在地圖上點位置」（地點的其他文字在私人資料裡） */
   /* 地點地圖的清單：跟著地圖範圍、照距離排、分店併成一組 */
   placeUi: { inView: "畫面內 {a} 個，共 {b} 個", all: "顯示全部", near: "📍 照距離排", nearOn: "📍 已照距離排", nearBusy: "抓位置中…",
-    nearFail: "抓不到位置，打開手機定位再試一次。", nearFar: "離這些地點太遠，先照原本順序。", branches: "{n} 家", alt: "備選" },
+    nearFail: "抓不到位置，打開手機定位再試一次。", nearFar: "離這些地點太遠，先照原本順序。", branches: "{n} 家", alt: "備選", today: "今天", allDays: "全部日期", noDay: "沒排" },
   mapPick: { btn: "📍 在地圖上點位置", hint: "點地圖上的位置（再按一次按鈕取消）", done: "已選：", noMap: "地圖還沒載入，等一下再按。",
              shopLabel: "店家（哪個牌子的分店）", shopNone: "不是店", shopGo: "🛒 待購", shopMine: "我們家", shopAll: "共" },
 
@@ -154,7 +154,7 @@ window.TRIP = {
   people: { families: [] },
 
   /* 逛街地圖：自動打開所在的示意地圖、紅點跟著走、標出要買的店 */
-  shopMap: { btn: "逛街地圖", lead: "自動打開你在的那張圖，紅點跟著走、標出要買的店", locating: "找位置中…", none: "這附近沒有逛街地圖（只有金澤、名古屋、榮、高山、白川鄉）。可以改看「附近有什麼」。",
+  shopMap: { btn: "逛街地圖", plan: "當天行程", lead: "自動打開你在的那張圖，紅點跟著走、標出要買的店", locating: "找位置中…", none: "這附近沒有逛街地圖（只有金澤、名古屋、榮、高山、白川鄉）。可以改看「附近有什麼」。",
     buy: "要買 {n} 樣", all: "共 {n} 樣", close: "關閉", me: "◎ 回到我",
     nav: "🗺 走路導航（Google 地圖）", list: "🛍 看這家店的購物清單", noList: "待購清單裡沒有這家店要買的。", cancel: "取消", finding: "正在找附近的分店…（{i}/{n}）" },
   /* 示意地圖上的「我在哪」 */
@@ -190,7 +190,7 @@ window.TRIP = {
            cover: "封面插畫", summary: "行程總表", plan: "時間軸", route: "當天路線", detail: "每天的說明", qr: "每天附 QR code（掃了直接開那一天）",
            range: "哪幾天", mine: "只有我們這組的日子", all: "全部的日子", go: "產生 PDF", cancel: "取消", stay: "當晚", qrNote: "掃描看當天最新行程",
            hint: "按「產生 PDF」會跳出列印視窗，目的地選「另存為 PDF」。iPhone：分享 → 列印 → 再按一次分享存檔；Android：列印 → 儲存為 PDF。" },
-    route: { title: "當天路線地圖", walk: "步行約 {n} 分", far: "直線約 {n} 公里", note: "時間、距離用直線估算，實際以導航為準。", nav: "用 Google 地圖看路線" },
+    route: { title: "當天路線地圖", tabRoute: "路線", tabWalk: "逛街", walk: "步行約 {n} 分", far: "直線約 {n} 公里", note: "時間、距離用直線估算，實際以導航為準。", nav: "用 Google 地圖看路線" },
     /* 選家庭：第一次進站會問，之後記在手機上。選了哪一家，就知道是哪一組（people.families 的 group）、坐哪台車（people.cars 的 families） */
     team: { title: "你是哪一家？", text: "選了之後，倒數和行程會以你們那一組為主，名古屋的租車也會標出你們那台；別組的行程會變淡，還是看得到。之後可以從頁首換。",
             all: "先看全部", allShort: "全部", mine: "你們這組", myFam: "你們家", myCar: "你們這台", others: "不是你們這組的", whole: "全團", off: "這天不在你們這組的行程裡",

@@ -145,10 +145,10 @@ document.addEventListener("alpine:init", function () {
           }
         });
 
-        /* 手機：手指按在會橫向捲的內容（時間軸表格）上時，看表格捲到哪。
+        /* 手機：手指按在會橫向捲的內容（時間軸表格、地點地圖抽屜的篩選列）上時，看表格捲到哪。
            還沒到邊：鎖住分頁軌道，這一下只能捲表格，不會中途誤切頁。
            已在最左或最右：不鎖，再往外滑一次就切頁，看完表格自然接到隔壁頁。 */
-        var HSCROLL = ".tl-scroll";
+        var HSCROLL = ".tl-scroll, .mp-head .pl-city";
         var unlockTimer = null;
         function lockTrack(on) {
           document.body.classList.toggle("track-lock", on);
