@@ -717,23 +717,53 @@
         return '<div class="tl-flight"><span class="k">' + f.date + " " + f.label + '</span><span class="rt">' + f.from[0] + " " + f.from[1] + " → " + f.to[0] + " " + f.to[1] +
           '</span><span class="tm"><span>' + f.from[2] + '</span><span>→ ' + f.to[2] + "</span></span>" + (f.note ? '<span class="nt">' + f.note + "</span>" : "") + "</div>";
       }
-      var rows = each(T.groups, function (g) {
-        return '<tr' + (T.team && T.team !== g.id ? ' class="is-off"' : "") + '><th scope="row"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="rg">' + g.period + "<br>" + g.count + "</span></th>" +
-          each(t.timeline[g.id], function (c) {
-            var span = c.span > 1 ? ' colspan="' + c.span + '"' : "";
-            if (c.kind === "empty") return "<td" + span + ' class="tl-empty" aria-label="非旅行區間"></td>';
-            return "<td" + span + ' class="' + (c.kind === "pending" ? "tl-pending" : "tl-" + g.id) + '">' + each(c.blocks, function (b) {
-              if (b.flight !== undefined) return tlFlight(t.flights[g.id][b.flight]);
-              if (b.unknown) return '<div class="tl-unknown"><b>' + b.unknown + "</b><small>" + b.small + "</small></div>";
-              return (b.strong ? "<b>" + b.strong + "</b>" : "") + (b.small ? "<small>" + b.small + "</small>" : "");
-            }) + "</td>";
-          }) + "</tr>";
+      /* 一天一格，內容照每日行程：組別裡有這一組就寫當天標題和住哪；在這一組的期間內、組別裡沒有，就是未定。
+         當天有這一組的航班就放航班卡，回程那天只放航班。
+         相鄰兩組當天內容一樣（標題、住宿、航班名稱、起訖和時間）就上下併成一格，用中性底色、上面標組別；
+         悠旅擺中間，上面接小聚、下面接相逢，三組怎麼重疊都併得起來 */
+      var days = T.itinerary.days, rg = ["village", "spring", "meet"].map(group).filter(Boolean);
+      function at(date) { for (var i = 0; i < days.length; i++) if (days[i].date === date) return i; return -1; }
+      function cell(g, d, i) {
+        var p = g.period.split("–");
+        if (i < at(p[0]) || i > at(p[1])) return { empty: true };
+        var fl = (t.flights[g.id] || []).filter(function (f) { return f.date === d.date; }), back = fl.some(function (f) { return f.dir === "回程"; }),
+          fk = fl.map(function (f) { return f.label + f.from.join() + ">" + f.to.join(); }).join("|");
+        if (d.crew.indexOf(g.id) < 0) return { cls: fl.length ? "tl-" + g.id : "tl-pending", key: "?" + fk, fl: fl, tbd: true };
+        return { cls: "tl-" + g.id, key: fk + "#" + (back ? "" : [d.title, d.choice, d.stay].join("|")), fl: fl, back: back, d: d };
+      }
+      /* 併起來的格子不放航班備註（例如「跟悠旅同一班」），各組自己的格子才放 */
+      function body(c, note) {
+        var html = each(c.fl, function (f) { var o = {}; for (var k in f) o[k] = f[k]; if (!note) o.note = ""; return tlFlight(o); }), d = c.d,
+          tbd = "<b>未定</b><small>行程／住宿未定</small>";
+        if (c.tbd) return c.fl.length ? html + '<div class="tl-unknown">' + tbd + "</div>" : tbd;
+        return html + (c.back ? "" : "<b>" + d.title + "</b>" + (d.choice ? "<small>" + d.choice + "</small>" : "") + (d.stay ? "<small>住 " + d.stay.split(" · ")[0] + "</small>" : ""));
+      }
+      var grid = rg.map(function (g) { return days.map(function (d, i) { return cell(g, d, i); }); });
+      days.forEach(function (d, i) {
+        for (var r = 0, n; r < grid.length; r += n) {
+          n = 1;
+          if (!grid[r][i].empty) while (r + n < grid.length && !grid[r + n][i].empty && grid[r + n][i].key === grid[r][i].key) n++;
+          grid[r][i].span = n; grid[r][i].who = rg.slice(r, r + n);
+          for (var k = 1; k < n; k++) grid[r + k][i].span = 0;
+        }
+      });
+      function td(c) {
+        if (!c.span) return "";
+        var multi = c.span > 1, off = T.team && !c.who.some(function (g) { return g.id === T.team; }) ? " is-off" : "";
+        if (c.empty) return '<td class="tl-empty' + off + '" aria-label="非旅行區間"></td>';
+        return "<td" + (multi ? ' rowspan="' + c.span + '"' : "") + ' class="' + (multi && c.cls !== "tl-pending" ? "tl-multi" : c.cls) + off + '">' +
+          (multi ? '<span class="tl-who">' + each(c.who, function (g) { return '<span class="kanji g-' + g.id + '">' + g.tag + "</span>"; }) + "</span>" : "") + body(c, !multi) + "</td>";
+      }
+      var rows = each(rg, function (g, r) {
+        return '<tr><th scope="row"' + (T.team && T.team !== g.id ? ' class="is-off"' : "") + '><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="rg">' + g.period + "<br>" + g.count + "</span></th>" +
+          each(grid[r], td) + "</tr>";
       });
       return sec(t.timelineTitle, "", "margin-top:0") + '<p class="fine tl-intro">' + t.timelineIntro + "</p>" +
-        '<div class="tl-legend">' + each(T.groups, function (g) { return '<span><i class="tl-' + g.id + '"></i>' + g.label + "</span>"; }) +
+        '<div class="tl-legend">' + each(rg, function (g) { return '<span><i class="tl-' + g.id + '"></i>' + g.label + "</span>"; }) +
+        '<span><i class="tl-multi"></i>幾組同行</span>' +
         '<span><i class="tl-pending"></i>' + t.pendingLegend + "</span></div>" +
         '<div class="tl-scroll" tabindex="0" role="region" aria-label="三組旅伴的日期、交通與旅行地點"><table class="tl"><caption>' + t.timelineCaption +
-        '</caption><thead><tr><th scope="col">旅伴</th>' + each(t.timelineDates, function (d) { return '<th scope="col">' + d + "</th>"; }) +
+        '</caption><thead><tr><th scope="col">旅伴</th>' + each(days, function (d) { return '<th scope="col">' + d.date + "（" + d.wd + "）</th>"; }) +
         "</tr></thead><tbody>" + rows + '</tbody></table></div><p class="fine">' + t.airportNote + ' <a class="inline-link" href="#people" data-jump="v2-cars">查看租車分組</a></p>';
     },
 

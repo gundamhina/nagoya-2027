@@ -11,7 +11,7 @@
   --mustard:#f6d27a; --mustard-2:#fdf0cd; --salmon:#f2a497; --salmon-2:#fde8e3; --salmon-ink:#b9503f;
   --green:#b9daa5; --green-2:#e8f3df; --green-ink:#4f7a3c; --sky:#a8d3e6; --sky-2:#e2f1f8;
   --g-spring:#cfe6c0; --g-village:#f9e2a8; --g-meet:#ddd0ec;
-  --tl-spring:#e8f3df; --tl-village:#fdf0cd; --tl-meet:#efe7f6; --tl-stripe:#ebe3d6; --dash:#bdb3a6;
+  --tl-spring:#e8f3df; --tl-village:#fdf0cd; --tl-meet:#efe7f6; --tl-multi:#f2ede4; --tl-stripe:#ebe3d6; --dash:#bdb3a6;
   --mincho:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;
   --round:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;
   --line:3px solid var(--edge); --r:20px;
@@ -24,7 +24,7 @@
   --mustard:#e8c268; --mustard-2:#4a3f22; --salmon:#dc9485; --salmon-2:#45302a; --salmon-ink:#f0a08c;
   --green:#a9cd94; --green-2:#2e3a27; --green-ink:#b4d79c; --sky:#8fbdd2; --sky-2:#26323a;
   --g-spring:#b4d6a0; --g-village:#ecd29b; --g-meet:#d6c4e4;
-  --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-stripe:#3d3833; --dash:#6d6458;
+  --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-multi:#302c27; --tl-stripe:#3d3833; --dash:#6d6458;
   --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f1eadf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme:dark){
@@ -35,7 +35,7 @@
     --mustard:#e8c268; --mustard-2:#4a3f22; --salmon:#dc9485; --salmon-2:#45302a; --salmon-ink:#f0a08c;
     --green:#a9cd94; --green-2:#2e3a27; --green-ink:#b4d79c; --sky:#8fbdd2; --sky-2:#26323a;
     --g-spring:#b4d6a0; --g-village:#ecd29b; --g-meet:#d6c4e4;
-    --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-stripe:#3d3833; --dash:#6d6458;
+    --tl-spring:#28321f; --tl-village:#3a3222; --tl-meet:#332b3a; --tl-multi:#302c27; --tl-stripe:#3d3833; --dash:#6d6458;
   --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f1eadf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
@@ -287,6 +287,9 @@ button.tc-pin{cursor:pointer;}
 .tl-spring{background:var(--tl-spring);}
 .tl-village{background:var(--tl-village);}
 .tl-meet{background:var(--tl-meet);}
+.tl-multi{background:var(--tl-multi);}
+.tl-who{display:flex;gap:4px;margin-bottom:10px;}
+.tl-who .kanji{font-family:var(--mincho);font-size:12px;line-height:1;color:var(--pastel-ink);background:var(--chip,var(--dark));border:2px solid var(--edge);border-radius:8px;padding:3px 5px;}
 .tl-pending{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--tl-stripe) 6px 7px);color:var(--muted);outline:1px dashed var(--dash);outline-offset:-4px;}
 .tl-legend i.tl-pending{outline-offset:-1px;}
 .tl-empty{background:transparent;}
@@ -1118,7 +1121,7 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 
 /* ── 別組的內容：變淡、收折 ── */
 /* 小塊的（動線、統計、三組卡片、名單、時間軸、集章）只變淡 */
-.stat.is-off,.group.is-off,.row.is-off,.tl tr.is-off,.stamp.is-off,.linkline.is-off{opacity:.42;}
+.stat.is-off,.group.is-off,.row.is-off,.tl .is-off,.stamp.is-off,.linkline.is-off{opacity:.42;}
 /* 清單和整段的：收進一個預設收起來的區塊，點那一列展開 */
 .fold{margin-top:14px;}
 .fold > summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;color:var(--body);
