@@ -483,6 +483,53 @@
     }
   })(window.TRIP_NOTION);
 
+  /* 人數一律從「旅伴」表算（people.families 每家的組別、大人數、小孩數），不手打：
+     - 文字裡寫 {人:春鄉} → 「14 人」、{人大小:春鄉} → 「14 人（9 大 5 小）」、{大小:春鄉} → 「9 大 5 小」，組別用春、鄉、祈的字。
+     - 組別卡的「11 人 · 7 大 4 小」照這一組算；租車卡的「6 人（4 大 2 小）」照那台車的 families 算。
+     - 每天「當晚」「住宿」只要寫地名（例如「名古屋」），後面的人數照當天組別算：扣掉住宿未定的組、扣掉當天回台的組（期間最後一天）。
+     沒登入（沒有旅伴表）時照 trip-data.js 組別卡原本寫的人數 */
+  (function () {
+    var fams = T.people.families || [];
+    function heads(ids) {
+      var a = 0, k = 0;
+      ids.forEach(function (id) {
+        var g = group(id), f = fams.filter(function (x) { return x.group === id; });
+        if (fams.length) f.forEach(function (x) { a += x.na; k += x.nk; });
+        else if (g) { var m = /(\d+) 大 (\d+) 小/.exec(g.count || ""); if (m) { a += +m[1]; k += +m[2]; } }
+      });
+      return { n: a + k, a: a, k: k };
+    }
+    function ids(tags) { return T.groups.filter(function (g) { return tags.indexOf(g.tag) >= 0; }).map(function (g) { return g.id; }); }
+    function say(h, kind) { return kind === "大小" ? h.a + " 大 " + h.k + " 小" : h.n + " 人" + (kind === "人大小" ? "（" + h.a + " 大 " + h.k + " 小）" : ""); }
+    if (fams.length) T.groups.forEach(function (g) {
+      var h = heads([g.id]), re = /^\d+ 人( · \d+ 大 \d+ 小)?/;
+      g.count = g.count.replace(re, h.n + " 人 · " + h.a + " 大 " + h.k + " 小");
+      ["people", "brief"].forEach(function (x) { if (g[x]) g[x] = g[x].replace(re, h.n + " 人"); });
+    });
+    if (fams.length) (T.people.cars || []).forEach(function (c) {
+      var a = 0, k = 0;
+      fams.forEach(function (f) { if ((c.families || []).indexOf(f.id) >= 0) { a += f.na; k += f.nk; } });
+      if (c.title && a + k) c.title = c.title.replace(/\d+ 人（\d+ 大 \d+ 小）/, say({ n: a + k, a: a, k: k }, "人大小"));
+    });
+    var TOKEN = /\{(人大小|人|大小):([春鄉祈]+)\}/g;
+    (function walk(o) {
+      for (var x in o) {
+        var v = o[x];
+        if (typeof v === "string") { if (v.indexOf("{") >= 0) o[x] = v.replace(TOKEN, function (m, kind, tags) { return say(heads(ids(tags)), kind); }); }
+        else if (v && typeof v === "object") walk(v);
+      }
+    })(T);
+    T.itinerary.days.forEach(function (d) {
+      var place = (d.night || "").split(" · ")[0].trim();
+      if (!place || place === "返台") return;
+      var who = (d.crew || []).filter(function (id) { var g = group(id); return id !== d.pending && !(g && g.period && g.period.split("–")[1] === d.date); });
+      if (!who.length) return;
+      var h = heads(who);
+      d.night = place + " · " + say(h, "人大小");
+      if (d.stay) d.stay = d.stay.split(" · ")[0].trim() + " · " + say(h);
+    });
+  })();
+
   /* 現在的日期。網址加 ?today=2027-03-15 可以模擬旅途中的某一天（測試用） */
   var NOW = (function () {
     var q = /[?&]today=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
