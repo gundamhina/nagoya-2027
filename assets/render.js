@@ -2664,10 +2664,14 @@
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' }).addTo(m);
       L.control.zoom({ position: "topright" }).addTo(m);
       L.polyline(ll, { className: "pm-line", weight: 3, dashArray: "6 7", interactive: false }).addTo(m);
+      /* 右邊多留 64px 給右上角的＋－，圖釘才不會被蓋住；左邊留給錯開的圖釘、下面留給 OpenStreetMap 字樣 */
+      m.fitBounds(ll, { paddingTopLeft: [44, 30], paddingBottomRight: [64, 36], maxZoom: 16 });
+      /* 畫面上跟前面某一站的圖釘距離不到 24px（例如 PARCO 跟寶可夢中心同一棟）就往左下錯開，不然數字疊在一起看不到 */
+      var px = ll.map(function (p) { return m.latLngToContainerPoint(p); });
       ll.forEach(function (p, i) {
-        L.marker(p, { icon: L.divIcon({ className: "pm is-on", html: "<span>" + (i + 1) + "</span>", iconSize: [28, 28] }), keyboard: false, interactive: false }).addTo(m);
+        var near = px.slice(0, i).some(function (q) { return q.distanceTo(px[i]) < 24; });
+        L.marker(p, { icon: L.divIcon({ className: "pm is-on", html: "<span>" + (i + 1) + "</span>", iconSize: [28, 28], iconAnchor: near ? [36, 2] : [14, 14] }), keyboard: false, interactive: false }).addTo(m);
       });
-      m.fitBounds(ll, { padding: [30, 30], maxZoom: 16 });
     }
   })();
 
