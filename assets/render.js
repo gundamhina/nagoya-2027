@@ -521,7 +521,12 @@
     });
     if (fams.length) (T.people.cars || []).forEach(function (c) {
       var a = 0, k = 0;
-      fams.forEach(function (f) { if ((c.families || []).indexOf(f.id) >= 0) { a += f.na; k += f.nk; } });
+      /* 一家拆兩台車時，用 part 寫這台坐了那家的幾大幾小，例如 "part": { "ying": [1, 1] } */
+      fams.forEach(function (f) {
+        if ((c.families || []).indexOf(f.id) < 0) return;
+        var p = (c.part || {})[f.id];
+        a += p ? p[0] : f.na; k += p ? p[1] : f.nk;
+      });
       if (c.title && a + k) c.title = c.title.replace(/\d+ 人（\d+ 大 \d+ 小）/, say({ n: a + k, a: a, k: k }, "人大小"));
     });
     var TOKEN = new RegExp("\\{(人大小|人|大小):([" + T.groups.map(function (g) { return g.tag; }).join("") + "]+)\\}", "g");
@@ -769,12 +774,7 @@
         return '<div class="row row-people' + (myFam(f) ? " is-mine" : "") + offCls(!T.team || f.group === T.team) + '"><span class="no-m">' + (i + 1) + '</span><span class="cell">' + f.adults +
           (myFam(f) ? '<span class="minetag">' + T.itinerary.team.myFam + "</span>" : "") + '</span><span class="cell-s">' +
           (f.kids || "—") + '</span><span class="num">' + f.n + '</span><span class="cell-s g-col">' + group(f.group).label + "</span></div>";
-      }) + '</div><div class="prose plain" style="margin-top:clamp(28px,3.4vw,40px)"><div class="blk"><h3>在哪裡一起旅行？</h3><p>' + p.together + "</p></div></div>" +
-        sec(p.carsTitle, p.carsCount).replace('<div class="sec"', '<div class="sec" id="v2-cars"') +
-        '<div class="groups" style="margin-top:clamp(20px,2.4vw,28px);grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">' + each(p.cars, function (c) {
-          var mine = FAM && (c.families || []).indexOf(FAM.id) >= 0;
-          return '<div class="group' + (mine ? " is-mine" : FAM ? " is-off" : "") + '"><div class="body"><span class="k lab">' + c.title + (mine ? '<span class="minetag">' + T.itinerary.team.myCar + "</span>" : "") + '</span><span class="nm" style="font-size:19px;line-height:1.8">' + c.lines.join("<br>") + "</span></div></div>";
-        }) + '</div><p class="note">' + p.carsNote + "</p>";
+      }) + '</div><div class="prose plain" style="margin-top:clamp(28px,3.4vw,40px)"><div class="blk"><h3>在哪裡一起旅行？</h3><p>' + p.together + "</p></div></div>";
     },
 
     timeline: function () {
@@ -830,13 +830,23 @@
         '<span><i class="tl-pending"></i>' + t.pendingLegend + "</span></div>" +
         '<div class="tl-scroll" tabindex="0" role="region" aria-label="三組旅伴的日期、交通與旅行地點"><table class="tl"><caption>' + t.timelineCaption +
         '</caption><thead><tr><th scope="col">旅伴</th>' + each(days, function (d) { return '<th scope="col">' + d.date + "（" + d.wd + "）</th>"; }) +
-        "</tr></thead><tbody>" + rows + '</tbody></table></div><p class="fine">' + t.airportNote + ' <a class="inline-link" href="#people" data-jump="v2-cars">查看租車分組</a></p>';
+        "</tr></thead><tbody>" + rows + '</tbody></table></div><p class="fine">' + t.airportNote + ' <a class="inline-link" href="#journey" data-jump="v2-cars">查看租車分組</a></p>';
     },
 
     journey: function () {
+      /* 名古屋租車分組（people.cars）：放在交通頁地面交通下面 */
+      function carsHtml() {
+        var p = T.people;
+        if (!p.cars || !p.cars.length) return "";
+        return sec(p.carsTitle, p.carsCount).replace('<div class="sec"', '<div class="sec" id="v2-cars"') +
+          '<div class="groups" style="margin-top:clamp(20px,2.4vw,28px);grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">' + each(p.cars, function (c) {
+            var mine = FAM && (c.families || []).indexOf(FAM.id) >= 0;
+            return '<div class="group' + (mine ? " is-mine" : FAM ? " is-off" : "") + '"><div class="body"><span class="k lab">' + c.title + (mine ? '<span class="minetag">' + T.itinerary.team.myCar + "</span>" : "") + '</span><span class="nm" style="font-size:19px;line-height:1.8">' + c.lines.join("<br>") + "</span></div></div>";
+          }) + '</div><p class="note">' + p.carsNote + "</p>";
+      }
       var t = T.transport;
       return sec("航班") + flightCards() + '<p class="fine">' + t.flightTimeNote + "</p>" +
-        sec("地面交通") + fold(t.ground, function (g) { return myWho(g.who); }, todoRow, '<div class="ledger">', "</div>") +
+        sec("地面交通") + fold(t.ground, function (g) { return myWho(g.who); }, todoRow, '<div class="ledger">', "</div>") + carsHtml() +
         sec(t.mapsTitle) + fold(t.maps, function (m) { return myPlace(m.place); }, function (m) {
           return '<figure class="map-fig"><a href="' + attr(m.src) + '" target="_blank" rel="noopener noreferrer">' +
             '<img src="' + attr(m.src) + '" alt="' + attr(m.file) + '路線圖" loading="lazy" decoding="async"></a>' +
@@ -993,7 +1003,7 @@
         }) + "</div>";
       return '<div class="pdf-row"><button type="button" class="pdf-open">' + it.pdf.btn + "</button></div>" + periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
-        '</p><a href="#people" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
+        '</p><a href="#journey" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + fold(it.tickets, function (t) { return myWho(t.who); }, todoRow, '<div class="ledger">', "</div>") +
         sec(it.remindersTitle, '<span id="td-count"></span>') + '<div class="pack" id="todos"></div>' +
         (it.stamps ? sec(it.stampsTitle, '<span id="st-count"></span>') + '<div class="stamps" id="stamps"></div><p class="fine">' + it.stampsNote + "</p>" : "");
