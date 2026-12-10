@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.70",
+  ver: "v3.71",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -114,7 +114,7 @@ window.TRIP = {
 
   /* 地圖頁「＋ 新增地點」的「在地圖上點位置」（地點的其他文字在私人資料裡） */
   /* 地點地圖的清單：跟著地圖範圍、照距離排、分店併成一組 */
-  placeUi: { inView: "畫面內 {a} 個，共 {b} 個", all: "顯示全部", near: "📍 照距離排", nearOn: "📍 已照距離排", nearBusy: "抓位置中…",
+  placeUi: { drive: ["名古屋"], inView: "畫面內 {a} 個，共 {b} 個", all: "顯示全部", near: "📍 照距離排", nearOn: "📍 已照距離排", nearBusy: "抓位置中…",
     nearFail: "抓不到位置，打開手機定位再試一次。", nearFar: "離這些地點太遠，先照原本順序。", branches: "{n} 家", alt: "備選", today: "今天", allDays: "全部日期", noDay: "沒排" },
   mapPick: { btn: "📍 在地圖上點位置", hint: "點地圖上的位置（再按一次按鈕取消）", done: "已選：", noMap: "地圖還沒載入，等一下再按。",
              shopLabel: "店家（哪個牌子的分店）", shopNone: "不是店", shopGo: "🛒 待購", shopMine: "我們家", shopAll: "共" },
@@ -126,6 +126,9 @@ window.TRIP = {
     logout: "登出", logoutHint: "登出會清掉這支手機上記的密碼和離線資料，要再輸入密碼才看得到行程。",
     errTitle: "暫時讀不到行程資料", errText: "Notion 暫時連不上，過一分鐘再重新整理。"
   },
+
+  /* 時間軸表格由上到下的組別順序（待最久的那組擺中間，三組怎麼重疊都併得起來）；沒寫就照 groups 的順序 */
+  timelineOrder: ["village", "spring", "meet"],
 
   /* ---------- 三組旅伴 ---------- */
   groups: [
@@ -162,7 +165,27 @@ window.TRIP = {
   /* 右下角浮動按鈕 */
   fab: { label: "快捷：逛街地圖、附近有什麼、我在店裡、掃描、計算機、日文", calc: "計算機", say: "日文", scanTitle: "掃描收據或退稅單", camera: "📷 拍照", album: "🖼 從相簿選", cancel: "取消", desc: { near: "這家店要買的", calc: "換台幣、退稅", say: "念出來、給店員看" } },
 
-  transport: { places: { list: [],
+  transport: {
+    /* 交通頁最上面的動線示意圖（不照比例，畫布 800×300）：points 是點的位置、圖示（plane、lantern、street、gassho、castle）、名字 n、日期 s，
+       有 r 的名字和日期改用 overview.route 的第 r 個；lines 是 [起點, 終點, 彎度, "route" 實線或 "link" 虛線]；bg 是背景的海和山，seas 是海的名字。
+       換一趟旅行整塊重寫，刪掉就不畫 */
+    routeArt: {
+      label: "動線示意圖：小松機場、金澤、高山、合掌村、名古屋、中部機場",
+      points: [
+        { x: 82,  y: 168, ic: "plane",   n: "小松機場", s: "3/14 抵達" },
+        { x: 235, y: 92,  ic: "lantern", r: 0 },
+        { x: 478, y: 60,  ic: "street",  r: 1 },
+        { x: 398, y: 186, ic: "gassho",  r: 2 },
+        { x: 585, y: 218, ic: "castle",  r: 3 },
+        { x: 722, y: 142, ic: "plane",   n: "中部機場", s: "3/23 回台" }
+      ],
+      lines: [[0, 1, -24, "route"], [1, 3, 34, "route"], [3, 4, 30, "route"], [4, 5, 30, "route"], [1, 2, -40, "link"]],
+      bg: [{ cls: "cm-area-sea", d: "M0 0 H300 Q230 70 130 78 Q50 86 0 150 Z" }, { cls: "cm-area-sea", d: "M800 300 H640 Q660 262 716 262 Q770 262 800 214 Z" },
+        { cls: "ic cm-f-hill", d: "M300 150 q26 -44 52 0 M338 150 q20 -32 40 0 M500 150 q26 -44 52 0 M540 150 q18 -30 36 0" }],
+      seas: [{ x: 74, y: 48, size: 18, t: "日本海" }, { x: 742, y: 288, size: 15, t: "伊勢灣" }],
+      caption: "不照比例。實線是移動，虛線是 3/15 高山一日往返。"
+    },
+    places: { list: [],
     /* 首頁「附近有什麼」：地點表裡有座標的地點照距離排 */
     around: { btn: "附近有什麼", lead: "排過的地點", title: "附近有什麼", hint: "地點表排過的地方，照距離排；點一下用 Google 地圖走過去。",
       locating: "正在抓位置…", noLoc: "抓不到位置，打開手機定位再試一次。", none: "3 公里內沒有排過的地點。", walk: "走路約 {m} 分", cancel: "關閉" } } },
@@ -467,7 +490,7 @@ window.TRIP = {
       "優惠券折扣不影響退稅，兩者可以疊加。但一張券只能用一種折扣，不能再和店內特價並用。",
       "酒類、菸、遊戲主機、Apple 商品、單品 10 萬日圓以上的商品，多半不在折扣範圍。"
     ],
-    listTitle: "各店優惠券",
+    listTitle: "各店優惠券", whereHead: "名古屋在哪",
     list: [
       { shop: "唐吉訶德", off: "免稅 ＋ 滿 1 萬日圓 5%、滿 3 萬日圓 7%", where: "榮、名古屋站周邊",
         url: "https://livejapan.com/public/operation/coupon/donki/en.html",

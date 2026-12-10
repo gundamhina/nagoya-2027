@@ -7,10 +7,11 @@
  *
  * 那一家還沒有列就新增一列。打包存在「打包」欄，一行一項；集章存在「集章」多選欄。
  */
-import { rowOf, DATES } from "../../lib/shopping.mjs";
+import { IDS } from "../../lib/notion-ids.mjs";
+import { rowOf, isDate } from "../../lib/shopping.mjs";
 import { json, notion, text, rich, readWrite, families } from "../../lib/server.mjs";
 
-const PROGRESS_DB = "429ec1d8dd4481f2b429eea5f48e9b9f";   // 網站資料／家庭進度
+const PROGRESS_DB = IDS.progress;   // 網站資料／家庭進度
 
 async function rowFor(env, family) {
   const j = await notion(env, "databases/" + PROGRESS_DB + "/query", "POST", { filter: { property: "家庭", title: { equals: family } }, page_size: 1 });
@@ -36,7 +37,7 @@ export async function onRequestPost({ request, env }) {
   if (b.kind !== "packing" && b.kind !== "stamps") return json({ error: "bad-kind" }, 400);
   const key = text(b.key, 200);
   if (!b.reset && !key) return json({ error: "no-key" }, 400);
-  if (b.kind === "stamps" && !b.reset && DATES.indexOf(key) < 0) return json({ error: "bad-date" }, 400);
+  if (b.kind === "stamps" && !b.reset && !isDate(key)) return json({ error: "bad-date" }, 400);
   try {
     const page = await rowFor(env, b.family), now = stateOf(page);
     const list = b.reset ? [] : (b.kind === "packing" ? now.packing : now.stamps).filter((k) => k !== key).concat(b.on ? [key] : []);

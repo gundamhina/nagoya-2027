@@ -5,16 +5,22 @@
  *                                                      （items 形狀同 notion-data.js 的 places；shops 是「店家」總表的店名，給新增表單選）
  *   POST /api/places  { action: "add", pass, family, item }   新增一個地點
  *
- * item：name（必填）、city、type（只接受 lib/places.mjs 的選項）、q（地圖搜尋：日文店名或地址）、
+ * item：name（必填）、city（只接受 Notion「城市」欄現有的選項）、type（只接受 lib/places.mjs 的選項）、q（地圖搜尋：日文店名或地址）、
  *       ll（「緯度,經度」或含座標的 Google 地圖網址，選填）、note、shop（哪個牌子的分店，選填；寫進「店家連結」，店家總表沒有就新增一列）。
  * 沒給座標就用地圖搜尋的字問 OpenStreetMap 的 Nominatim 查一次（跟同步程式同一個服務、同一個 User-Agent）；
  * 查不到就留空，之後的定時同步會再試，查到才出現在地圖上。
  * 環境變數同 /api/shopping（NOTION_TOKEN、FAMILY_PASS）。只能新增，不能改或刪別的地點。
  */
 import { rowOf } from "../../lib/shopping.mjs";
-import { PLACE_DB, CITIES, TYPES, parseLL, placeItem, placeItems } from "../../lib/places.mjs";
+import { PLACE_DB, TYPES, parseLL, placeItem, placeItems } from "../../lib/places.mjs";
 import { json, notion, queryAll, text, rich, readWrite } from "../../lib/server.mjs";
 import { loadStores, linkStores, storeIds } from "../../lib/stores.mjs";
+
+/* 「地點」表「城市」欄現有的選項（換一趟旅行改 Notion 的選項就好） */
+async function cities(env) {
+  const db = await notion(env, "databases/" + PLACE_DB, "GET");
+  return ((db.properties["城市"] || {}).select || { options: [] }).options.map((o) => o.name);
+}
 
 async function geocode(q) {
   try {
@@ -44,7 +50,9 @@ export async function onRequestPost({ request, env }) {
   if (b.action !== "add") return json({ error: "bad-action" }, 400);
   const it = b.item || {}, name = text(it.name, 40);
   if (!name) return json({ error: "no-name" }, 400);
-  if (CITIES.indexOf(it.city) < 0) return json({ error: "bad-city" }, 400);
+  let okCity;
+  try { okCity = (await cities(env)).indexOf(it.city) >= 0; } catch (e) { console.error("places_cities_failed", e.message); return json({ error: "notion" }, 502); }
+  if (!okCity) return json({ error: "bad-city" }, 400);
   const q = text(it.q, 100) || name, type = TYPES.indexOf(it.type) >= 0 ? it.type : "景點";
   const ll = parseLL(it.ll) || parseLL(q) || await geocode(q);
   try {

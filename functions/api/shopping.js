@@ -19,7 +19,7 @@
  * 只能改「待購清單」這張表：改之前先確認那一頁的上層是這張表。不能刪除，也不能改其他欄位；
  * 家庭只接受 Notion「旅伴」表的家庭、日期只接受 lib/shopping.mjs 列的那些；分類、店家可以新增。
  */
-import { SHOP_DB, DATES, rowOf, shopItem, shopItems } from "../../lib/shopping.mjs";
+import { SHOP_DB, isDate, rowOf, shopItem, shopItems } from "../../lib/shopping.mjs";
 import { json, notion, queryAll, bare, text, link, rich, readWrite, uploadFile, families } from "../../lib/server.mjs";
 import { loadStores, linkStores, storeIds } from "../../lib/stores.mjs";
 /* 一列（或剛寫完的那一頁）→ 網站的形狀，店名照店家總表 */
@@ -90,7 +90,7 @@ export async function onRequestPost({ request, env }) {
         "要買的家庭": { multi_select: it.want ? [{ name: b.family }] : [] }
       };
       if (edit) { delete props["推薦人"]; delete props["要買的家庭"]; }
-      if (DATES.indexOf(it.date) >= 0) props["日期"] = { select: { name: it.date } }; else if (edit) props["日期"] = { select: null };
+      if (isDate(it.date)) props["日期"] = { select: { name: it.date } }; else if (edit) props["日期"] = { select: null };
       if (link(it.img)) props["圖片"] = { url: link(it.img) };
       if (link(it.url)) props["連結"] = { url: link(it.url) }; else if (edit) props["連結"] = { url: null };
       const price = Math.round(Number(it.price));
