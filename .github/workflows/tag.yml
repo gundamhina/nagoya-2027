@@ -1,0 +1,50 @@
+name: 自動打版本 tag
+
+# 推上 main 之後，照 assets/trip-data.js 的 ver 自動補 git tag。
+# 雲端的 AI session 推得了 commit 但推不了 tag（session 類型限制），
+# 所以把這一步交給 Actions，在 GitHub 這邊用 GITHUB_TOKEN 打。
+# 人在本機自己打好 tag 的話，這裡會看到已存在就跳過，不會互相打架。
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 讀版號並打 tag
+        run: |
+          set -euo pipefail
+
+          ver=$(sed -n 's/.*ver:[[:space:]]*"\(v[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' assets/trip-data.js | head -1)
+          if [ -z "$ver" ]; then
+            echo "::warning::assets/trip-data.js 讀不到 ver，跳過"
+            exit 0
+          fi
+          echo "版號：$ver"
+
+          # 版號沒跟著頁首、頁尾、快取參數一起改，多半是漏了，先擋下來提醒
+          want=$(grep -c "?$ver" index.html || true)
+          if [ "$want" -lt 5 ]; then
+            echo "::warning::index.html 裡 ?$ver 只出現 $want 次（應該有 7 處版號）。版號可能沒改齊，還是照 $ver 打 tag。"
+          fi
+
+          if git rev-parse -q --verify "refs/tags/$ver" >/dev/null; then
+            echo "$ver 已經存在，跳過"
+            exit 0
+          fi
+
+          msg=$(git log -1 --pretty=%s)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$ver" -m "$msg"
+          git push origin "$ver"
+          echo "已打上 $ver：$msg"
