@@ -1066,11 +1066,13 @@
       return sec(f.dishesTitle, "", "margin-top:0") + fold(f.dishes, function (d) { return myPlace(d.kind); }, todoRow, '<div class="ledger">', "</div>") +
         sec(f.bookingsTitle) + fold(f.bookings, function (b) { return myWho(b.who); }, todoRow, '<div class="ledger">', "</div>") + '<p class="fine">' + f.bookingsNote + "</p>" +
         sec(f.comboTitle) + '<p class="lead">' + f.comboLead + '</p>' +
-        '<div class="maps combo-wrap"><figure class="map-fig"><a href="' + attr(f.comboImg) + '" target="_blank" rel="noopener noreferrer">' +
-        '<img src="' + attr(f.comboImg) + '" alt="LAWSON 超商組合 TOP20" loading="lazy" decoding="async"></a>' +
-        '<figcaption><span class="mf-t">LAWSON 超商神級組合 TOP20</span><ul class="combo-list">' +
-        each(f.comboPicks, function (p) { return "<li>" + p + "</li>"; }) +
-        "</ul></figcaption></figure></div>" +
+        '<div class="maps">' + each(f.combos, function (c) {
+          return '<figure class="map-fig"><a href="' + attr(c.img) + '" target="_blank" rel="noopener noreferrer">' +
+            '<img src="' + attr(c.img) + '" alt="' + attr(c.cap) + '" loading="lazy" decoding="async"></a>' +
+            '<figcaption><span class="mf-t">' + c.cap + '</span><ul class="combo-list">' +
+            each(c.picks, function (p) { return "<li>" + p + "</li>"; }) +
+            "</ul></figcaption></figure>";
+        }) + "</div>" +
         '<p class="fine">' + f.comboNote + "</p>";
     },
 
