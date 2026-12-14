@@ -7,6 +7,126 @@
   function each(list, fn) { return list.map(fn).join(""); }
   function group(id) { return T.groups.filter(function (g) { return g.id === id; })[0]; }
   function dash(s) { return s.replace("–", " — "); }
+  /* 開車分鐘 → 「3 小時 21 分」 */
+  function hm(m) { m = Math.round(m); return m < 60 ? m + " 分" : Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分" : ""); }
+  /* 時間軸一列有交通方式就是「移動」，沒有就是「地點」。移動寫公里與時間；開車量只算第一個方案（沒分方案的都算） */
+  function legKm(p) { return [p.km ? Math.round(p.km) + " km" : "", p.min ? hm(p.min) : ""].filter(Boolean).join(" · "); }
+  /* 飛機那一段的班機：從交通頁的航班（transport.flights）找當天、這一段那幾組的班機，同一班只列一次 */
+  function legFlights(p, d) {
+    var out = [], seen = {};
+    (p.who || d.crew).forEach(function (g) {
+      ((T.transport.flights || {})[g] || []).forEach(function (f) {
+        var k = f.label + f.from[2];
+        if (f.date === d.date && !seen[k]) { seen[k] = 1; out.push(f); }
+      });
+    });
+    return out;
+  }
+  function fMins(x) { var p = x.split(":"); return +p[0] * 60 + +p[1]; }
+  /* 飛行時間：起降都是當地時間，日本比台灣快 1 小時 */
+  function fDur(f) {
+    var m = fMins(f.to[2]) - fMins(f.from[2]) + (f.dir === "去程" ? -60 : 60);
+    if (m < 0) m += 1440;
+    return hm(m);
+  }
+  /* 移動那一段的數字：飛機寫班機與起降時間，其他寫公里與時間 */
+  function legInfo(p, d) {
+    if (p.way !== "fly") return legKm(p);
+    return legFlights(p, d).map(function (f) { return (f.v2label || f.label) + "　" + f.from[0] + " " + f.from[2] + " → " + f.to[0] + " " + f.to[2] + "（" + fDur(f) + "）"; }).join("、");
+  }
+  function legShort(p, d) {
+    if (p.way !== "fly") return p.min ? hm(p.min) : "";
+    return legFlights(p, d).map(function (f) { return f.label + " " + f.from[2] + "–" + f.to[2]; }).join("、");
+  }
+  function alts(rows) { var a = []; rows.forEach(function (p) { if (p.alt && a.indexOf(p.alt) < 0) a.push(p.alt); }); return a; }
+  function drive(d) {
+    var first = alts(d.plan || [])[0];
+    return (d.plan || []).reduce(function (a, p) {
+      if (p.way === "car" && (!p.alt || p.alt === first)) { a.km += p.km || 0; a.min += p.min || 0; a.n++; }
+      return a;
+    }, { km: 0, min: 0, n: 0 });
+  }
+  /* 行程總表那一串「地點 → 移動 → 地點」，當天開車超過一段才在最後補當天合計：只放主線，分組自己的（組別沒涵蓋當天全部人）和順遊不放；分方案的一個方案一行。PDF 用純文字版 */
+  function mainRows(d) {
+    return (d.plan || []).filter(function (p) { return !p.sub && (!p.who || d.crew.every(function (c) { return p.who.indexOf(c) >= 0; })); });
+  }
+  function lines(d) {
+    var rows = mainRows(d), a = alts(rows);
+    return (a.length ? a : [null]).map(function (x) { return { alt: x, rows: rows.filter(function (p) { return !p.alt || p.alt === x; }) }; });
+  }
+  /* 一行拆成一串小片段：stop 地點、leg 移動、dot「·」、rt 來回。精簡規則：
+     出發和回來同一個地方、中間只去一個地方，寫成「A ⇄ B」＋單程時間；
+     當天有開車、搭車這種寫得出時間的移動時，步行和沒時間的短程改用「·」接起來 */
+  function chainBits(d, rows) {
+    var stops = rows.filter(function (p) { return !p.way; }), legs = rows.filter(function (p) { return p.way; });
+    if (stops.length === 3 && legs.length === 2 && stops[0].text === stops[2].text) return [{ k: "stop", p: stops[0] }, { k: "rt" }, { k: "stop", p: stops[1] }, { k: "leg", p: legs[0], one: true }];
+    var major = legs.filter(function (p) { return p.way !== "walk" && legShort(p, d); }), out = [];
+    rows.forEach(function (p) {
+      var last = out[out.length - 1];
+      if (p.way && major.length && major.indexOf(p) < 0) { if (last && last.k === "stop") out.push({ k: "dot" }); return; }
+      if (!p.way && last && last.k === "stop") out.push({ k: "dot" });
+      out.push({ k: p.way ? "leg" : "stop", p: p });
+    });
+    return out;
+  }
+  function chain(d) {
+    var it = T.itinerary, k = drive(d);
+    return lines(d).map(function (l, i) {
+      var bits = chainBits(d, l.rows);
+      return '<div class="chain">' + (l.alt ? '<span class="ch-alt">' + it.altLabel.replace("{x}", l.alt) + "</span>" : "") + each(bits, function (b, j) {
+        if (b.k === "stop") return '<span class="ch-stop">' + b.p.text + "</span>";
+        if (b.k === "dot") return '<span class="ar">·</span>';
+        if (b.k === "rt") return '<span class="ar">⇄</span>';
+        var s = legShort(b.p, d), leg = '<span class="ch-leg"><span class="ptag way-' + b.p.way + '">' + it.ways[b.p.way] + "</span>" + (s ? (b.one ? it.oneWay : "") + s : "") + "</span>";
+        return b.one ? leg : (j ? '<span class="ar">→</span>' : "") + leg + (j < bits.length - 1 ? '<span class="ar">→</span>' : "");
+      }) + (i === 0 && k.n > 1 ? '<span class="ch-km">' + it.dayDrive.replace("{km}", Math.round(k.km)).replace("{t}", hm(k.min)) + "</span>" : "") + "</div>";
+    }).join("");
+  }
+  function chainText(d) {
+    var it = T.itinerary;
+    return lines(d).map(function (l) {
+      return (l.alt ? l.alt + "：" : "") + chainBits(d, l.rows).map(function (b) {
+        if (b.k === "stop") return b.p.text;
+        if (b.k === "dot") return "·";
+        if (b.k === "rt") return "⇄";
+        var s = legShort(b.p, d);
+        return "（" + it.ways[b.p.way] + (s ? " " + (b.one ? it.oneWay : "") + s : "") + "）";
+      }).join(" ");
+    }).join("／") || "—";
+  }
+  /* 出發日之前（日本時間）首頁那排快捷換成行前要看的四格，出發當天起換回店裡快捷 */
+  function beforeTrip() {
+    var d = NOW.getFullYear() + "-" + ("0" + (NOW.getMonth() + 1)).slice(-2) + "-" + ("0" + NOW.getDate()).slice(-2);
+    return d < T.start;
+  }
+  /* 首頁行前四格：出發前確認、行李、還沒定的（有進度條）、待購（航班首頁下面本來就有摘要，不重複）。數字一開始是空的，
+     清單畫好後由 setProg 填進來（data-prog 對到同一個 key，清單一打勾這裡跟著變） */
+  function prepQuick() {
+    var Q = T.overview.prepQuick, o = openCount();
+    /* bar：有進度條；pct 是一開始的寬度（還沒定的直接算好，其他等清單畫好再填） */
+    var cell = function (ic, t, n, bar, pct) {
+      return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn pt">' + n + "</span>" + (bar ? '<span class="pbar"><i' + (pct ? ' style="width:' + pct + '%"' : "") + "></i></span>" : "");
+    };
+    return '<div class="qrow qp">' +
+      '<a class="qb" href="#itinerary" data-jump="todos" data-prog="todo">' + cell("📝", Q.todo, "", true) + "</a>" +
+      '<a class="qb" href="#prep" data-jump="packs" data-prog="pack">' + cell("🧳", Q.pack, "", true) + "</a>" +
+      '<a class="qb" href="#journey" data-jump="v2-ground">' + cell("📌", Q.open, o.left ? Q.openOf.replace("{n}", o.left) : Q.openNone, true, o.total ? Math.round((o.total - o.left) / o.total * 100) : 0) + "</a>" +
+      '<a class="qb" href="#shop" data-prog="shop">' + cell("🛍", Q.shop, "") + "</a></div>";
+  }
+  /* 還沒定的：地面交通、門票、要訂位的餐裡標了「待確認」的列，加上「住宿未定」的晚數。全團一起算，不分組 */
+  function openCount() {
+    var rows = [].concat(T.transport.ground || [], T.itinerary.tickets || [], T.food.bookings || []), days = T.itinerary.days;
+    var left = rows.filter(function (r) { return r.todo; }).length + days.filter(function (d) { return d.pending; }).length;
+    return { left: left, total: rows.length + days.length };
+  }
+  /* 進度：首頁快捷格和清單標題旁的進度條一起更新。text 是快捷格那行小字 */
+  function setProg(key, done, total, text) {
+    document.querySelectorAll('[data-prog="' + key + '"]').forEach(function (el) {
+      var t = el.querySelector(".pt"), b = el.querySelector(".pbar i");
+      if (t && text != null) t.textContent = text;
+      if (b) b.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+    });
+  }
   /* 點一下全螢幕放大的按鈕屬性：ja 主文、pre 上面一行小字、sub 下面一行、map 有的話放大卡下面多一個 Google 地圖連結（丟給地圖搜尋的字） */
   function big(ja, pre, sub, map) {
     return ' data-big="' + attr(ja) + '"' + (pre ? ' data-big-pre="' + attr(pre) + '"' : "") + (sub ? ' data-big-sub="' + attr(sub) + '"' : "") + (map ? ' data-big-map="' + attr(map) + '"' : "");
@@ -413,12 +533,6 @@
   /* 航班卡片：每組一段、可以收折，去程粉紅、回程水色。首頁與交通頁共用。
      飛行時間用起降的當地時間算：日本比台灣快 1 小時，去程扣 1 小時、回程加 1 小時 */
   function flightCards() {
-    function mins(x) { var p = x.split(":"); return +p[0] * 60 + +p[1]; }
-    function dur(f) {
-      var m = mins(f.to[2]) - mins(f.from[2]) + (f.dir === "去程" ? -60 : 60);
-      if (m < 0) m += 1440;
-      return Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分" : "");
-    }
     function end(a, right) {
       return '<span class="c' + (right ? " r" : "") + '"><span class="tm">' + a[2] + '</span><span class="ap"><b>' + a[1] + "</b> " + a[0] + "</span></span>";
     }
@@ -430,7 +544,7 @@
       return '<details class="fgroup' + (off ? " is-off" : "") + '"' + (off ? "" : " open") + '><summary class="flight-h"><span class="kanji g-' + g.id + '">' + g.tag + '</span><span class="nm">' + g.name + '</span><span class="ct">' + g.people + "</span>" + mineTag(g) + '</summary><div class="fpair">' +
         each(T.transport.flights[g.id], function (f) {
           return '<div class="fcard ' + (f.dir === "去程" ? "fc-out" : "fc-back") + '"><div class="fc-h"><span class="fc-dir">' + plane + f.dir + '</span><span class="fc-date">' + f.date + "</span></div>" +
-            '<div class="fc-t">' + end(f.from) + '<span class="mid">' + plane + "<span>" + dur(f) + "</span></span>" + end(f.to, true) + "</div>" +
+            '<div class="fc-t">' + end(f.from) + '<span class="mid">' + plane + "<span>" + fDur(f) + "</span></span>" + end(f.to, true) + "</div>" +
             '<span class="fc-n">' + (f.v2label || f.label) + (f.note ? "，" + f.note : "") + "</span></div>";
         }) + "</div></details>";
     }) + "</div>";
@@ -481,7 +595,10 @@
       for (var n in d) out[n] = d[n];
       out.crew = gids(d.crew) || [];
       out.pending = d.pending ? gid(d.pending) : null;
-      out.plan = d.plan.map(function (p) { return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null, at: p.at || null }; });
+      out.plan = d.plan.map(function (p) {
+        return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null, at: p.at || null,
+          km: p.km || 0, min: p.min || 0, note: p.note || "", alt: p.alt || null, sub: !!p.sub };
+      });
       return out;
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
@@ -643,12 +760,37 @@
       if (r[0] <= mins && mins <= r[1]) now = k;
       if (next < 0 && r[0] > mins) next = k;
     });
-    return items.length ? '<ol class="tc-plan">' + each(items, function (p, k) {
-      var r = span(p), st = k === now ? "now" : k === next ? "next" : mins >= 0 && r && r[1] < mins ? "done" : "";
-      return '<li class="' + (st ? "is-" + st : "") + (p.t ? "" : " no-t") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' +
-        (st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "") + p.text + plink(p) +
-        (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span></li>";
-    }) + "</ol>" : "";
+    return items.length ? routeHtml(d, items, function (p, k) {
+      var r = span(p);
+      return k === now ? "now" : k === next ? "next" : mins >= 0 && r && r[1] < mins ? "done" : "";
+    }) : "";
+  }
+  /* 一天的行程：地點是卡片，移動夾在兩張卡片中間（交通標籤、做什麼、公里與時間或班機）。分方案的前面加一行「方案 A」。
+     每天細項和今天卡共用；今天卡多傳 stOf(p, k)，回傳 now／next／done 標出現在、下一個、已經過了 */
+  /* 地點卡片的「導航」：開 Google 地圖導航到這張卡片連到的第一個地點；交通方式照前一段移動（開車、搭車、走路），沒有就讓 Google 決定 */
+  function navUrl(p, prev) {
+    var m = { car: "driving", bus: "driving", walk: "walking", train: "transit", coach: "transit" }[prev && prev.way];
+    return "https://www.google.com/maps/dir/?api=1" + (m ? "&travelmode=" + m : "") + "&destination=" + encodeURIComponent(p.at[0].q);
+  }
+  function routeHtml(d, rows, stOf) {
+    var it = T.itinerary, c = it.todayCard, alt = null;
+    return '<ol class="route">' + each(rows, function (p, k) {
+      var st = stOf ? stOf(p, k) : "", head = "", cls = (mineItem(p, d) ? "" : " is-off") + (st ? " is-" + st : ""), tm = '<span class="tm">' + (p.t || "") + "</span>";
+      var mark = st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "", info = legInfo(p, d);
+      var who = p.who && !d.crew.every(function (g) { return p.who.indexOf(g) >= 0; }) ? '<span class="crew">' + each(p.who, function (g) { return '<span class="g-' + g + '">' + group(g).tag + "</span>"; }) + "</span>" : "";
+      var note = p.note ? '<span class="nt">' + p.note + "</span>" : "";
+      if (p.alt && p.alt !== alt) { alt = p.alt; head = '<li class="rt-alt"><span class="tm"></span><span>' + it.altLabel.replace("{x}", p.alt) + "</span></li>"; }
+      /* 班機那段字長，拆成「航空公司＋班號」「起降時間」兩塊，窄的時候從中間換行 */
+      if (p.way === "fly") info = each(legFlights(p, d), function (f) {
+        return '<b class="km fl"><span>' + (f.v2label || f.label) + "</span> <span>" + f.from[0] + " " + f.from[2] + " → " + f.to[0] + " " + f.to[2] + "（" + fDur(f) + "）</span></b>";
+      });
+      else if (info) info = '<b class="km">' + info + "</b>";
+      if (p.way) return head + '<li class="rt-leg' + cls + '">' + tm + '<span class="tx">' + mark + '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" + p.text +
+        info + who + note + "</span></li>";
+      return head + '<li class="rt-stop' + (p.sub ? " is-sub" : "") + cls + '">' + tm + '<div class="card">' + mark + '<b class="nm">' + p.text + plink(p) + "</b>" +
+        (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + who +
+        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + note + "</div></li>";
+    }) + "</ol>";
   }
 
   /* 今天卡的內容：第 i 天。旅途中放在首頁最上面，打開網站一個畫面看完當天要的東西；左右箭頭、日期選單可以切到明天或任何一天。
@@ -696,6 +838,7 @@
     /* 首頁的店裡快捷：沒登入只有一顆「計算機」；登入的家人是 2×2 四格（圖示、名稱、一行說明：附近、店裡、掃描、計算機），
        右下角的浮動按鈕每一頁都有（首頁兩個都在）。附近、店裡按了等於按浮動按鈕裡同一顆 */
     shopnear: function () {
+      if (beforeTrip() && !T.guest) return prepQuick();
       var calc = T.coupons.fx ? '<a class="shopcalc" href="#coupon"><span class="sn-t">計算機</span><span class="sn-n">換台幣、退稅</span></a>' : "";
       if (T.guest || !FAM || !T.coupons.shopping) return calc ? '<div class="shoprow">' + calc + "</div>" : "";
       var Q = T.fab.desc, A = T.transport.places.around, N = T.coupons.shopping.near;
@@ -846,7 +989,7 @@
       }
       var t = T.transport;
       return sec("航班") + flightCards() + '<p class="fine">' + t.flightTimeNote + "</p>" +
-        sec("地面交通") + fold(t.ground, function (g) { return myWho(g.who); }, todoRow, '<div class="ledger">', "</div>") + carsHtml() +
+        sec("地面交通").replace('<div class="sec"', '<div class="sec" id="v2-ground"') + fold(t.ground, function (g) { return myWho(g.who); }, todoRow, '<div class="ledger">', "</div>") + carsHtml() +
         sec(t.mapsTitle) + fold(t.maps, function (m) { return myPlace(m.place); }, function (m) {
           return '<figure class="map-fig"><a href="' + attr(m.src) + '" target="_blank" rel="noopener noreferrer">' +
             '<img src="' + attr(m.src) + '" alt="' + attr(m.file) + '路線圖" loading="lazy" decoding="async"></a>' +
@@ -963,13 +1106,7 @@
       }) + "</div>";
       /* 旅途中，日期那排右邊多一顆「今天」：看了別天之後一下跳回來（日期很多，今天那顆可能捲到看不見） */
       if (T.today) picker = '<div class="daypick-row">' + picker + '<button type="button" class="dtoday" data-pick="v2-day-' + T.today.date.replace("/", "-") + '">' + it.todayCard.today + "</button></div>";
-      function plan(d) {
-        if (!d.plan || !d.plan.length) return "";
-        return '<ol class="plan">' + each(d.plan, function (p) {
-          return '<li class="' + (p.t ? "" : "no-t") + (mineItem(p, d) ? "" : " is-off") + '">' + (p.t ? '<span class="tm">' + p.t + "</span>" : "") + '<span class="tx">' + p.text + plink(p) +
-            (p.way || p.must ? '<span class="ptags">' + (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + (p.way ? '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" : "") + "</span>" : "") + "</span></li>";
-        }) + "</ol>";
-      }
+      function plan(d) { return d.plan && d.plan.length ? routeHtml(d, d.plan) : ""; }
       var days = each(it.days, function (d, i) {
         var chips = [];
         if (d.choice) chips.push("二擇一");
@@ -992,11 +1129,13 @@
         return '<div class="group' + mineCls(g) + '"><span class="kanji g-' + g.id + '">' + g.tag + '</span><div class="body"><span class="nm">' + g.name + mineTag(g) + '</span><span class="ct">' + g.period +
           '</span><span class="rg">' + g.brief + "</span></div></div>";
       }) + "</div>";
+      var total = it.days.reduce(function (a, d) { var k = drive(d); return { km: a.km + k.km, min: a.min + k.min }; }, { km: 0, min: 0 });
       var summary = sec("行程總表") + '<p class="fine tl-intro">' + it.tableHint + "</p>" +
+        (total.km ? '<p class="sum-total"><span class="ptag way-car">' + it.ways.car + "</span>" + it.driveTotal.replace("{km}", Math.round(total.km)).replace("{t}", hm(total.min)) + "</p>" : "") +
         '<div class="ledger">' + each(it.days, function (d, i) {
           return '<div class="row row-sum' + (T.today && T.today.date === d.date ? " is-today" : "") + (mineDay(i) ? "" : " is-off") + '"><a class="sum-d" href="#itinerary" data-day="' + d.date + '"><span class="d">' + d.date + '</span><span class="w">' + d.wd + " ↓</span></a>" +
             '<div class="sum-p"><div class="day-h"><span class="t">' + d.title + (d.choice ? " " + d.choice : "") + "</span>" + crew(d.crew) +
-            (d.map ? '<a class="mapchip" href="#itinerary" data-jump="v2-map-' + d.map + '">地圖 ↓</a>' : "") + "</div>" +
+            (d.map ? '<a class="mapchip" href="#itinerary" data-jump="v2-map-' + d.map + '">地圖 ↓</a>' : "") + "</div>" + chain(d) +
             (d.note ? '<span class="cell-s warnc">' + d.note + "</span>" : "") + "</div>" +
             '<div class="sum-s">' + (d.stay ? '<span class="cell">' + d.stay + "</span>" + crew(d.crew) +
               (d.pending ? '<span class="cell-s warnc">' + group(d.pending).tag + " 住宿未定</span>" : "") : '<span class="cell-s">—</span>') + "</div></div>";
@@ -1005,8 +1144,7 @@
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
         '</p><a href="#journey" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + fold(it.tickets, function (t) { return myWho(t.who); }, todoRow, '<div class="ledger">', "</div>") +
-        sec(it.remindersTitle, '<span id="td-count"></span>') + '<div class="pack" id="todos"></div>' +
-        (it.stamps ? sec(it.stampsTitle, '<span id="st-count"></span>') + '<div class="stamps" id="stamps"></div><p class="fine">' + it.stampsNote + "</p>" : "");
+        sec(it.remindersTitle, '<span id="td-count"></span><span class="sec-prog" data-prog="todo"><span class="pbar"><i></i></span></span>') + '<div class="pack" id="todos"></div>';
     },
 
     /* 交通頁最上面的動線示意圖：不照比例，只表達先後順序與進出的機場。點的位置、背景、說明在 trip-data.js 的 transport.routeArt；
@@ -2647,6 +2785,7 @@
         }) + "</div>";
     });
     document.getElementById("pk-count").textContent = "已完成 " + done + " / " + total;
+    setProg("pack", done, total, T.overview.prepQuick.packOf.replace("{n}", done).replace("{t}", total));
   }
   var packLive = false;
   function fromList(list) { var o = {}; (list || []).forEach(function (k) { o[k] = 1; }); return o; }
@@ -2912,7 +3051,7 @@
           (ME ? '<p class="pb-team">' + ME.name + "</p>" : "") + "</section>" : "") +
         (parts.summary ? '<section class="pb-sum"><h2>' + L.summary + "</h2><table><tbody>" + each(days, function (x) {
           var d = x.d;
-          return "<tr><th>" + d.date + "（" + d.wd + "）</th><td>" + d.title + (d.choice ? " " + d.choice : "") + "</td><td>" + (d.stay || "—") + "</td></tr>";
+          return "<tr><th>" + d.date + "（" + d.wd + "）</th><td>" + d.title + (d.choice ? " " + d.choice : "") + "</td><td>" + chainText(d) + "</td><td>" + (d.stay || "—") + "</td></tr>";
         }) + "</tbody></table></section>" : "") +
         each(days, function (x) {
           var d = x.d, s = dstops(d);
@@ -2920,7 +3059,7 @@
             '<span class="pb-crew">' + d.crew.map(function (c) { return group(c).tag; }).join("・") + "</span></header>" +
             '<div class="pb-body"><div class="pb-main">' +
             (parts.plan && d.plan && d.plan.length ? '<ol class="pb-plan">' + each(d.plan, function (p) {
-              return "<li" + (mineItem(p, d) ? "" : ' class="is-off"') + '><span class="pb-t">' + (p.t || "") + "</span><span>" + p.text + (p.way ? "（" + it.ways[p.way] + "）" : "") + "</span></li>";
+              return "<li" + (mineItem(p, d) ? "" : ' class="is-off"') + '><span class="pb-t">' + (p.t || "") + "</span><span>" + (p.way ? it.ways[p.way] + "：" : "") + p.text + (legInfo(p, d) ? "（" + legInfo(p, d) + "）" : "") + (p.note ? "，" + p.note : "") + "</span></li>";
             }) + "</ol>" : "") +
             (parts.route && s.length > 1 ? '<p class="pb-route"><b>' + it.route.title + "</b>" + each(s, function (y, k) { return (k ? " → " : "　") + (k + 1) + ". " + y.n; }) + "</p>" : "") +
             (parts.detail && d.detail ? '<div class="pb-detail">' + d.detail + "</div>" : "") +
@@ -3159,6 +3298,7 @@
       shops = shops.filter(function (c) { return haveShops.indexOf(c) >= 0; });
       var shown = items.filter(passes);
       document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
+      setProg("shop", 0, 0, items.length ? T.overview.prepQuick.shopOf.replace("{n}", items.length) : T.overview.prepQuick.shopNone);
       box.innerHTML = (stale && savedAt ? '<p class="sp-msg">' + S.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
         (items.length ? '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" : "") +
@@ -4725,7 +4865,9 @@
         if (on) n += 1;
         return '<button class="item' + (team ? " is-team" : "") + '" type="button" aria-pressed="' + on + '"' + (team && !live ? " disabled" : "") + ' data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
       });
-      document.getElementById("td-count").textContent = "已確認 " + n + " / " + T.itinerary.reminders.length;
+      var tot = T.itinerary.reminders.length, Q = T.overview.prepQuick;
+      document.getElementById("td-count").textContent = "已確認 " + n + " / " + tot;
+      setProg("todo", n, tot, !tot ? Q.todoNone : n < tot ? Q.todoLeft.replace("{n}", tot - n) : Q.todoDone);
     }
     box.addEventListener("click", function (e) {
       var b = e.target.closest(".item");
@@ -4747,37 +4889,6 @@
       draw();
     });
     draw();
-  })();
-
-  /* ---------- 小孩集章：登入後同步到 Notion「家庭進度」（同一家共用），否則記在這支手機上 ---------- */
-  (function () {
-    var box = document.getElementById("stamps");
-    if (!box) return;
-    var ST = "nagoya2027.stamps", got = {};
-    try { got = JSON.parse(localStorage.getItem(ST)) || {}; } catch (e) { got = {}; }
-    function draw() {
-      var n = 0;
-      box.innerHTML = each(T.itinerary.days, function (d, i) {
-        var on = !!got[d.date];
-        if (on) n += 1;
-        return '<button type="button" class="stamp' + offCls(mineDay(i)) + '" aria-pressed="' + on + '" data-st="' + d.date + '" aria-label="' + d.date + " " + T.itinerary.stamps[d.date] + '"><span class="d">' + d.date +
-          '</span><span class="w">' + (i + 1) + '日目</span><span class="g" aria-hidden="true">' + T.itinerary.stamps[d.date] + '</span><span class="s" aria-hidden="true">' + T.itinerary.stamps[d.date] + "</span></button>";
-      });
-      document.getElementById("st-count").textContent = "蓋了 " + n + " / " + T.itinerary.days.length;
-    }
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest(".stamp");
-      if (!b) return;
-      var k = b.getAttribute("data-st"), on = !got[k];
-      if (on) got[k] = 1; else delete got[k];
-      draw();
-      if (!stLive) { try { localStorage.setItem(ST, JSON.stringify(got)); } catch (x) {} return; }
-      syncPost("api/progress", { kind: "stamps", key: k, on: on }).then(function (st) { got = fromList(st.stamps); draw(); })
-        .catch(function (x) { console.error("stamps_sync_failed", x.message); });
-    });
-    var stLive = false;
-    draw();
-    progress.then(function (st) { if (st) { stLive = true; got = fromList(st.stamps); draw(); } });
   })();
 
   /* ---------- 放大卡：地址、日文句子點一下全螢幕放大，再點一下關閉 ---------- */

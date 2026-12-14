@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.74",
+  ver: "v3.75",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -142,6 +142,10 @@ window.TRIP = {
 
   overview: {
     /* 首頁航班、動線的一行摘要 */
+    /* 出發前首頁那排四格（render.js 的 prepQuick） */
+    prepQuick: { todo: "出發前確認", todoLeft: "還有 {n} 項沒確認", todoDone: "都確認了", todoNone: "清單還是空的", pack: "行李", packOf: "已打包 {n} / {t}",
+      open: "還沒定的", openOf: "交通、門票、訂位、住宿 {n} 項", openNone: "都定了",
+      shop: "待購", shopOf: "要買 {n} 樣", shopNone: "清單還是空的" },
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */
@@ -197,6 +201,11 @@ window.TRIP = {
     lead: "從行程總表掌握三組動線，再展開每天細項。",
     legend: "小標籤表示同行組別：春＝悠旅、鄉＝小聚、祈＝相逢。",
     tableHint: "僅另外標示分流與未定事項；點日期展開當天細項。",
+    driveTotal: "全程開車約 {km} km、{t}（Google 地圖一般路況，不含停車、塞車和下雪）",
+    dayDrive: "當天開車 {km} km · {t}",
+    oneWay: "單程 ",
+    navLabel: "導航",
+    altLabel: "方案 {x}",
     /* 每天的 plan 是時間軸：t 時間（沒確定就不寫）、text、way 交通方式（下面 ways 的代號）、must 標「必去」、
        who 是哪幾組的事（groups 的 id；沒寫就是當天 crew 那幾組）。選了組別之後，別組的項目會變淡。
        只放已經確定或行程裡寫明的內容，沒有的時間不要補 */
@@ -222,12 +231,7 @@ window.TRIP = {
     /* 每天的內容在家人登入後才載入（Notion 與私人資料）；這裡只有日期，給倒數和沒登入時用 */
     days: [{ date: "3/14", wd: "日", crew: [], plan: [] }, { date: "3/15", wd: "一", crew: [], plan: [] }, { date: "3/16", wd: "二", crew: [], plan: [] }, { date: "3/17", wd: "三", crew: [], plan: [] }, { date: "3/18", wd: "四", crew: [], plan: [] }, { date: "3/19", wd: "五", crew: [], plan: [] }, { date: "3/20", wd: "六", crew: [], plan: [] }, { date: "3/21", wd: "日", crew: [], plan: [] }, { date: "3/22", wd: "一", crew: [], plan: [] }, { date: "3/23", wd: "二", crew: [], plan: [] }],
     ticketsTitle: "門票",
-    remindersTitle: "出發前一起確認",
-    /* 小孩集章：每天一個字，依當天去的地方 */
-    stampsTitle: "小孩集章",
-    stampsNote: "每天晚上讓小孩點一下，蓋當天的章；再點一次會取消。記在這支手機上，換手機或清除資料就會不見。",
-    stamps: { "3/14": "金", "3/15": "飛", "3/16": "茶", "3/17": "掌", "3/18": "樂",
-              "3/19": "榮", "3/20": "遊", "3/21": "港", "3/22": "買", "3/23": "帰" }
+    remindersTitle: "出發前一起確認"
   },
 
   /* ---------- 美食 ----------
