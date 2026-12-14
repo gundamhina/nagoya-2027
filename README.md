@@ -13,7 +13,8 @@
 - `assets/app.js`：互動層（Alpine 元件）。
 - `assets/alpine.min.js`：Alpine.js 3，內嵌。
 - `assets/style.css`：樣式。
-- `assets/hero-art.svg`：首頁封面插畫。
+- `assets/hero-pano.svg`：首頁封面長卷（金澤 → 高山 → 名古屋，分三格左右滑）。
+- `assets/hero-art.svg`：PDF 行程表的封面插畫。
 - `assets/cover-2027-wide.webp`、`assets/route-2027.png`：v2 的膠彩封面與動線圖，v3 起頁面不再使用。
 
 v2.5 之前的多頁網址與 `v2/` 網址都保留成轉址頁，對照表在 [AGENTS.md](AGENTS.md)。

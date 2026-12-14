@@ -765,6 +765,16 @@ body.is-cond .head-bar{box-shadow:0 2.5px 0 var(--edge);}
 .hero-card{border:var(--line);border-radius:26px;background:var(--card);overflow:hidden;}
 .hero-art{border-bottom:var(--line);background:#dceef7;line-height:0;}
 .hero-art img{display:block;width:100%;height:auto;aspect-ratio:2/1;}
+/* 封面長卷分三格左右滑，對齊停住；捲軸藏起來，右下角的城市按鈕當指示。還沒換成內嵌 SVG 前，<img> 用 object-fit 只看自己那一段 */
+.hero-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;}
+.hero-slides::-webkit-scrollbar{display:none;}
+.hero-slide{flex:0 0 100%;scroll-snap-align:start;position:relative;overflow:hidden;}
+.hero-slide img{object-fit:cover;}
+/* 圖下面一條（跟圖的地面同色，看起來像地面延伸）：左邊目前這格的天氣，右邊城市按鈕；不蓋在圖上 */
+.hero-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px 8px;background:#fbefd0;border-top:2px solid #3e3a39;line-height:1.5;}
+.hero-pick{display:flex;gap:4px;margin-left:auto;}
+.hero-pick button{font:inherit;font-size:12px;letter-spacing:.04em;padding:2px 9px;color:#3e3a39;background:rgba(255,254,251,.82);border:2.5px solid #3e3a39;border-radius:99px;cursor:pointer;}
+.hero-pick button.on{background:#f6d27a;font-weight:700;}
 .hero-body{display:flex;flex-direction:column;gap:12px;padding:clamp(18px,2.6vw,28px) clamp(18px,2.8vw,32px) clamp(20px,2.8vw,30px);}
 .tags{display:flex;flex-wrap:wrap;gap:8px;}
 .tag{font-size:13px;letter-spacing:.06em;padding:3px 12px;border-radius:99px;border:2px solid;}
@@ -1082,17 +1092,17 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 /* 封面插畫上的即時天氣：左上角一顆膠囊寫地點和天氣；下雨、下雪時整張圖蓋一層會動的雨絲或雪花。
    圖永遠是淺色的，所以膠囊的顏色固定，不跟深色模式換 */
 .hero-art{position:relative;}
-.wx-now{position:absolute;left:12px;bottom:12px;z-index:2;font-size:12.5px;line-height:1.5;letter-spacing:.04em;padding:2px 11px;
+.wx-now{font-size:12.5px;line-height:1.5;letter-spacing:.04em;padding:2px 11px;
   color:#3e3a39;background:#fffefb;border:2.5px solid #3e3a39;border-radius:99px;}
 .wx-now[hidden]{display:none;}
-.hero-art::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;display:none;}
-.hero-art.is-rain::after{display:block;background:rgba(104,128,152,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath d='M10 3l-3 11M33 25l-3 11' stroke='%236fa5cf' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+.hero-slide::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;display:none;}
+.hero-slide.is-rain::after{display:block;background:rgba(104,128,152,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath d='M10 3l-3 11M33 25l-3 11' stroke='%236fa5cf' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   animation:wx-rain .7s linear infinite;}
-.hero-art.is-snow::after{display:block;background:rgba(150,170,190,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cg fill='%23fffefb' stroke='%238fb5cf' stroke-width='2'%3E%3Ccircle cx='10' cy='9' r='4'/%3E%3Ccircle cx='38' cy='34' r='3.2'/%3E%3C/g%3E%3C/svg%3E");
+.hero-slide.is-snow::after{display:block;background:rgba(150,170,190,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cg fill='%23fffefb' stroke='%238fb5cf' stroke-width='2'%3E%3Ccircle cx='10' cy='9' r='4'/%3E%3Ccircle cx='38' cy='34' r='3.2'/%3E%3C/g%3E%3C/svg%3E");
   animation:wx-snow 4.5s linear infinite;}
 @keyframes wx-rain{to{background-position:-12px 46px;}}
 @keyframes wx-snow{to{background-position:27px 54px;}}
-@media(prefers-reduced-motion:reduce){.hero-art::after{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){.hero-slide::after{animation:none!important;}.hero-slides{scroll-behavior:auto;}}
 .foot a{border-bottom:1px solid var(--rule);}
 
 /* ── 選家庭（選了就知道組別和坐哪台車） ── */
@@ -1258,12 +1268,12 @@ body.is-cond .teambtn:not(:has(.kanji)){padding:1px 9px;font-size:12px;}
 .tc-back{margin-left:auto;font:inherit;font-size:12.5px;color:var(--body);background:none;border:2px dashed var(--dash);border-radius:99px;padding:2px 10px;cursor:pointer;}
 .tc-nav:active,.tc-back:active{background:var(--mustard-2);}
 /* 封面插畫內嵌後的大小（跟原本的 <img> 一樣）；天氣不好：藏太陽、顯示灰雲、天空和雲變灰 */
-.hero-art > svg{display:block;width:100%;height:auto;aspect-ratio:2/1;}
-@media(min-width:900px){.hero-art > svg{aspect-ratio:11/5;}}
-.hero-art.is-bad .ha-sun{display:none;}
-.hero-art.is-bad .ha-gloom{display:inline;}
-.hero-art.is-bad .ha-sky{fill:#cfd8de;}
-.hero-art.is-bad .ha-c1,.hero-art.is-bad .ha-c2{fill:#e6e9ec;}
+.hero-slide > svg{display:block;width:100%;height:auto;aspect-ratio:2/1;}
+@media(min-width:900px){.hero-slide > svg{aspect-ratio:11/5;}}
+.hero-slide.is-bad .ha-sun{display:none;}
+.hero-slide.is-bad .ha-gloom{display:inline;}
+.hero-slide.is-bad .ha-sky{fill:#cfd8de;}
+.hero-slide.is-bad .ha-c1,.hero-slide.is-bad .ha-c2{fill:#e6e9ec;}
 /* 地圖：粗框圓角；底圖調淡一點跟繪本風搭，深色模式反轉成暗色 */
 .pl-map{background:var(--map-land);z-index:0;}
 .pl-map .leaflet-tile-pane{filter:saturate(.55) sepia(.12) brightness(1.03);}

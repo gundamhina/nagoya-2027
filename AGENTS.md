@@ -82,7 +82,8 @@ python tools/serve.py
 | `assets/alpine.min.js` | Alpine.js 3，內嵌 |
 | `assets/leaflet/` | Leaflet 1.9.4（地點地圖，BSD-2，授權檔在同一個資料夾），地圖第一次出現在畫面上才由 `render.js` 載入，網址帶 `trip-data.js` 的 `ver` 當快取參數 |
 | `assets/style.css` | 全站樣式。v3 起是日系繪本風：扁平粗線插畫、和紙白底、3px 墨灰粗框圓角卡片、膠囊按鈕、粉圓體（Huninn）；色票在檔案最上面。檔案前半是版面結構，後半「繪本風外觀」蓋上外框、底色、字體 |
-| `assets/hero-art.svg` | 首頁封面插畫（合掌村、名古屋城、樂高積木、新幹線）；標題、標籤、倒數在 HTML，內容在 `trip-data.js` 的 `overview.hero` |
+| `assets/hero-pano.svg` | 首頁封面長卷（寬 2400）：金澤 0–800、高山 800–1600、名古屋 1600–2400。封面三格各內嵌一份、viewBox 各看一段，左右滑時接得起來；改圖時交界兩邊要接上。標題、標籤、倒數在 HTML，內容在 `trip-data.js` 的 `overview.hero`；預設看哪格、各查哪裡天氣在 `overview.hero.weather` |
+| `assets/hero-art.svg` | 舊的單張封面插畫（合掌村、名古屋城、樂高積木、新幹線），現在只有 PDF 行程表的封面用 |
 | `assets/cover-2027-wide.webp`、`assets/route-2027.png` | v2 的膠彩封面與動線圖，v3 起頁面不再使用。交通頁的動線圖改由 `render.js` 的 `route-art` 畫 |
 | `assets/favicon.svg` | 瀏覽器分頁圖示 |
 | `manifest.webmanifest`、`assets/icons/` | 加到主畫面用的名稱與圖示（192、512、iPhone 180）；主題色、背景色是米白 #fffcf6（試過改深色想讓 Android 主畫面 APP 的手勢列變深色，沒有效果，v3.43 改回）；圖示是山吹黃底墨灰「旅」，跟 favicon 同色 |

@@ -1,0 +1,312 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="北陸到名古屋的長卷：金澤、高山、名古屋，都是行程會去的地方">
+<!-- 封面長卷：左到右是金澤（0–800）、高山（800–1600）、名古屋（1600–2400），跟行程同一個方向。
+     網頁封面三格各看一段（render.js 把 viewBox 改成那一段），左右滑時圖接得起來；同一個檔載一次就好。
+     天空、太陽、灰雲、雲的 class（ha-sky、ha-sun、ha-gloom、ha-c1、ha-c2）不要改名：哪一段天氣不好，網頁就藏那一段的太陽、天空變灰。
+     太陽每段一個，滑到哪段都看得到；飛機在金澤降落、在名古屋起飛；中間是一路開過去的馬路和我們租的車（北陸三台、名古屋兩台）。畫的都是行程會去的地方（名古屋城除外，留著當名古屋的招牌）。改圖時三段交界（x=800、1600）兩邊要接得起來。 -->
+  <style>
+    .ha-rays{transform-box:fill-box;transform-origin:center;animation:ha-spin 48s linear infinite}
+    .ha-c1{animation:ha-drift 9s ease-in-out infinite alternate}
+    .ha-c2{animation:ha-drift 12s ease-in-out infinite alternate-reverse}
+    .ha-car{animation:ha-roll 7s ease-in-out infinite alternate}
+    .ha-land{animation:ha-land 6s ease-in-out infinite alternate}
+    .ha-up{animation:ha-up 6s ease-in-out infinite alternate}
+    @keyframes ha-spin{to{transform:rotate(360deg)}}
+    @keyframes ha-drift{from{transform:translateX(-10px)}to{transform:translateX(16px)}}
+    @keyframes ha-roll{from{transform:translateX(-14px)}to{transform:translateX(10px)}}
+    @keyframes ha-land{from{transform:translate(-14px,-6px)}to{transform:translate(12px,5px)}}
+    @keyframes ha-up{from{transform:translate(-12px,6px)}to{transform:translate(12px,-7px)}}
+    .ha-gloom{display:none;animation:ha-drift 14s ease-in-out infinite alternate}
+    @media (prefers-reduced-motion:reduce){.ha-rays,.ha-c1,.ha-c2,.ha-car,.ha-land,.ha-up,.ha-gloom{animation:none}}
+  </style>
+  <g stroke="#3e3a39" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <rect class="ha-sky" x="0" y="0" width="2400" height="400" fill="#dceef7" stroke="none"/>
+  <g transform="translate(0 0)">
+    <g class="ha-sun"><path class="ha-rays" d="M690 30 V14 M690 146 V130 M630 80 H614 M766 80 H750 M648 38 L637 27 M732 122 L743 133 M648 122 L637 133 M732 38 L743 27" fill="none"/><circle cx="690" cy="80" r="36" fill="#f6d27a"/></g>
+    <path class="ha-gloom" d="M600 112 q0-30 32-30 q10-34 54-32 q36 0 44 32 q32 2 32 32 q0 26-30 26 h-104 q-28 0-28-28 z" fill="#d5dbe0"/>
+  </g>
+  <g transform="translate(800 0)">
+    <g class="ha-sun"><path class="ha-rays" d="M690 30 V14 M690 146 V130 M630 80 H614 M766 80 H750 M648 38 L637 27 M732 122 L743 133 M648 122 L637 133 M732 38 L743 27" fill="none"/><circle cx="690" cy="80" r="36" fill="#f6d27a"/></g>
+    <path class="ha-gloom" d="M600 112 q0-30 32-30 q10-34 54-32 q36 0 44 32 q32 2 32 32 q0 26-30 26 h-104 q-28 0-28-28 z" fill="#d5dbe0"/>
+  </g>
+  <g transform="translate(1600 0)">
+    <g class="ha-sun"><path class="ha-rays" d="M690 30 V14 M690 146 V130 M630 80 H614 M766 80 H750 M648 38 L637 27 M732 122 L743 133 M648 122 L637 133 M732 38 L743 27" fill="none"/><circle cx="690" cy="80" r="36" fill="#f6d27a"/></g>
+    <path class="ha-gloom" d="M600 112 q0-30 32-30 q10-34 54-32 q36 0 44 32 q32 2 32 32 q0 26-30 26 h-104 q-28 0-28-28 z" fill="#d5dbe0"/>
+  </g>
+  <!-- 雲、飛機 -->
+  <g transform="translate(0 0)">
+    <path class="ha-c1" d="M70 124 q0-24 26-24 q8-26 40-24 q28 0 34 26 q24 2 24 24 q0 20-22 20 h-82 q-20 0-20-22 z" fill="#fffefb"/><path class="ha-c2" d="M520 100 q0-18 20-18 q8-20 32-18 q22 0 26 20 q18 2 18 18 q0 16-17 16 h-62 q-17 0-17-18 z" fill="#fffefb"/><g class="ha-land"><g transform="translate(286 40) rotate(13)">
+      <path d="M-6 26 l-16 -26 h16 l22 22 z" fill="#f2a497"/>
+      <path d="M34 38 v10 M84 38 v10" fill="none" stroke-width="3"/><circle cx="34" cy="51" r="4" fill="#3e3a39" stroke-width="2"/><circle cx="84" cy="51" r="4" fill="#3e3a39" stroke-width="2"/>
+      <path d="M-14 26 q4 -14 22 -14 h84 q22 0 30 14 q-8 14 -30 14 h-84 q-18 0 -22 -14 z" fill="#fffefb"/>
+      <path d="M40 30 l-26 34 h18 l36 -34 z" fill="#f2a497"/>
+      <circle cx="62" cy="24" r="3.5" fill="#a8d3e6" stroke-width="2.5"/><circle cx="76" cy="24" r="3.5" fill="#a8d3e6" stroke-width="2.5"/><circle cx="90" cy="24" r="3.5" fill="#a8d3e6" stroke-width="2.5"/>
+    </g></g>
+  </g>
+  <g transform="translate(800 0)">
+    <path class="ha-c1" d="M110 116 q0-24 26-24 q8-26 40-24 q28 0 34 26 q24 2 24 24 q0 20-22 20 h-82 q-20 0-20-22 z" fill="#fffefb"/><path class="ha-c2" d="M430 90 q0-18 20-18 q8-20 32-18 q22 0 26 20 q18 2 18 18 q0 16-17 16 h-62 q-17 0-17-18 z" fill="#fffefb"/>
+  </g>
+  <g transform="translate(1600 0)">
+    <path class="ha-c1" d="M326 66 q0-24 26-24 q8-26 40-24 q28 0 34 26 q24 2 24 24 q0 20-22 20 h-82 q-20 0-20-22 z" fill="#fffefb"/><path class="ha-c2" d="M470 96 q0-18 20-18 q8-20 32-18 q22 0 26 20 q18 2 18 18 q0 16-17 16 h-62 q-17 0-17-18 z" fill="#fffefb"/><g class="ha-up"><g transform="translate(212 128) rotate(-20)">
+      <path d="M-6 26 l-16 -26 h16 l22 22 z" fill="#f2a497"/>
+      <path d="M-14 26 q4 -14 22 -14 h84 q22 0 30 14 q-8 14 -30 14 h-84 q-18 0 -22 -14 z" fill="#fffefb"/>
+      <path d="M40 30 l-26 34 h18 l36 -34 z" fill="#f2a497"/>
+      <circle cx="62" cy="24" r="3.5" fill="#a8d3e6" stroke-width="2.5"/><circle cx="76" cy="24" r="3.5" fill="#a8d3e6" stroke-width="2.5"/><circle cx="90" cy="24" r="3.5" fill="#a8d3e6" stroke-width="2.5"/>
+    </g></g>
+  </g>
+  <!-- 遠山：三段一起先畫，交界處的山才會疊在一起、不會蓋住前面的房子 -->
+  <g transform="translate(0 0)">
+    <path d="M150 300 L300 196 L450 300 Z" fill="#e2efe4"/><path d="M300 196 L278 218 L287.9 214.04 L300 223.5 L312.1 214.04 L322 218 Z" fill="#fffefb"/>
+    <path d="M-30 300 Q90 214 230 300 Z" fill="#b9daa5"/>
+    <path d="M470 300 Q640 222 860 300 Z" fill="#cfe6c0"/>
+  </g>
+  <g transform="translate(800 0)">
+    <path d="M-60 300 L40 196 L90 220 L170 128 L230 176 L330 92 L400 150 L470 112 L560 196 L640 156 L740 236 L880 300 Z" fill="#cfe6c0"/>
+    <path d="M170 128 L140 158 L153.5 152.6 L170 165.5 L186.5 152.6 L200 158 Z" fill="#fffefb"/><path d="M330 92 L290 132 L308 124.8 L330 142 L352 124.8 L370 132 Z" fill="#fffefb"/><path d="M470 112 L436 146 L451.3 139.88 L470 154.5 L488.7 139.88 L504 146 Z" fill="#fffefb"/><path d="M640 156 L616 180 L626.8 175.68 L640 186 L653.2 175.68 L664 180 Z" fill="#fffefb"/>
+    <path d="M-20 300 Q120 230 300 300 Z M380 300 Q520 236 700 300 Z" fill="#b9daa5"/>
+  </g>
+  <g transform="translate(1600 0)">
+    <path d="M-40 300 Q20 262 90 300 Z" fill="#b9daa5"/>
+    <path d="M210 300 V238 h28 V300 Z M244 300 V214 h24 V300 Z M300 300 V252 h30 V300 Z M470 300 V236 h34 V300 Z M508 300 V222 h26 V300 Z M700 300 V248 h30 V300 Z M736 300 V226 h26 V300 Z M770 300 V256 h34 V300 Z" fill="#dbe8ef" stroke-width="3"/>
+    <path d="M588 300 V136 q16 -12 32 0 V300 Z M626 300 V150 h30 V300 Z" fill="#dbe8ef" stroke-width="3"/>
+    <path d="M596 160 v120 M604 160 v120 M612 160 v120 M634 168 v112 M648 168 v112" fill="none" stroke="#b8cdd9" stroke-width="2"/>
+  </g>
+  <!-- 地面、一路開到名古屋的馬路 -->
+  <path d="M-10 300 H2410 V410 H-10 Z" fill="#fbefd0"/>
+  <g transform="translate(800 0)">
+    <path d="M232 300 H268 L470 410 H70 Z" fill="#a8d3e6"/>
+    <path d="M222 330 h22 M290 344 h26 M170 386 h26 M330 394 h30" fill="none" stroke="#fffefb" stroke-width="3"/>
+  </g>
+  <path d="M-10 338 H2410 V384 H-10 Z" fill="#c9c6c0"/>
+  <path d="M-10 338 H2410 M-10 384 H2410" fill="none" stroke-width="3"/>
+  <path d="M8 361 H2400" fill="none" stroke="#fffefb" stroke-width="3" stroke-dasharray="22 18"/>
+  <g transform="translate(800 0)">
+    <path d="M150 336 H392 M150 386 H392" fill="none" stroke-width="4"/>
+    <path d="M170 328 v8 M210 328 v8 M250 328 v8 M290 328 v8 M330 328 v8 M370 328 v8 M150 328 H392" fill="none" stroke-width="3"/>
+  </g>
+  <g transform="translate(0 0)">
+    <!-- 兼六園：池、徽軫燈籠（腳一長一短，長的踩在水裡）、雪吊松 -->
+    <ellipse cx="120" cy="326" rx="108" ry="20" fill="#a8d3e6"/>
+    <path d="M60 326 h22 M150 334 h26 M96 340 h18" fill="none" stroke="#fffefb" stroke-width="3"/>
+    <path d="M140 304 q8 -8 26 -6 q14 2 14 12 h-40 z" fill="#d9d1c0" stroke-width="3"/>
+    <rect x="90" y="268" width="10" height="56" fill="#d9d1c0" stroke-width="3"/>
+    <rect x="144" y="268" width="10" height="36" fill="#d9d1c0" stroke-width="3"/>
+    <rect x="82" y="260" width="80" height="10" fill="#d9d1c0" stroke-width="3"/>
+    <rect x="106" y="236" width="32" height="24" fill="#fffefb" stroke-width="3"/>
+    <rect x="115" y="242" width="14" height="12" fill="#f6d27a" stroke-width="2.5"/>
+    <path d="M78 240 Q122 214 166 240 Z" fill="#d9d1c0" stroke-width="3"/>
+    <circle cx="122" cy="216" r="6" fill="#d9d1c0" stroke-width="3"/>
+    <rect x="204" y="262" width="10" height="38" fill="#b98a5e" stroke-width="3"/>
+    <ellipse cx="209" cy="254" rx="42" ry="15" fill="#8fc3a5"/>
+    <ellipse cx="209" cy="234" rx="30" ry="12" fill="#8fc3a5"/>
+    <path d="M209 150 V222" fill="none" stroke-width="3"/>
+    <path d="M209 154 L168 254 M209 154 L180 262 M209 154 L196 266 M209 154 L222 266 M209 154 L238 262 M209 154 L250 254 M209 154 L182 236 M209 154 L236 236" fill="none" stroke-width="1.6"/>
+    <!-- 石浦神社：一排紅鳥居，越後面越小 -->
+    <path d="M370 282 h40 v-14 h-40 z" fill="#fffefb" stroke-width="3"/><path d="M362 270 L390 256 L418 270 Z" fill="#9aa3ad" stroke-width="3"/>
+<path d="M361.2 284 V236 h6 V284 Z M412.8 284 V236 h6 V284 Z" fill="#e8806f" stroke-width="3"/>
+    <path d="M354.8 241.08 H425.2" fill="none" stroke="#e8806f" stroke-width="4"/><path d="M354.8 241.08 H425.2" fill="none" stroke-width="2"/>
+    <path d="M350 230 Q390 236 430 230 L426 238 H354 Z" fill="#3e3a39" stroke-width="2.5"/>
+    <path d="M351.12 290 V224 h7.714285714285714 V290 Z M421.1657142857143 290 V224 h7.714285714285714 V290 Z" fill="#e8806f" stroke-width="3"/>
+    <path d="M342.48 233.76 H437.52" fill="none" stroke="#e8806f" stroke-width="4.909090909090909"/><path d="M342.48 233.76 H437.52" fill="none" stroke-width="2"/>
+    <path d="M336 218 Q390 224 444 218 L440 226 H340 Z" fill="#3e3a39" stroke-width="2.5"/>
+    <path d="M339.6 295 V209 h10 V295 Z M430.4 295 V209 h10 V295 Z" fill="#e8806f" stroke-width="3"/>
+    <path d="M328.4 223.96 H451.6" fill="none" stroke="#e8806f" stroke-width="6.363636363636363"/><path d="M328.4 223.96 H451.6" fill="none" stroke-width="2"/>
+    <path d="M320 203 Q390 209 460 203 L456 211 H324 Z" fill="#3e3a39" stroke-width="2.5"/>
+    <path d="M326.64 300 V192 h12.571428571428571 V300 Z M440.78857142857146 300 V192 h12.571428571428571 V300 Z" fill="#e8806f" stroke-width="3"/>
+    <path d="M312.56 212.68 H467.44" fill="none" stroke="#e8806f" stroke-width="8"/><path d="M312.56 212.68 H467.44" fill="none" stroke-width="2"/>
+    <path d="M302 186 Q390 192 478 186 L474 194 H306 Z" fill="#3e3a39" stroke-width="2.5"/>
+    <!-- 東茶屋街：紅殼格子（朱紅細格子），門口金箔招牌（金箔屋 SAKUDA） -->
+    <rect x="520" y="256" width="82" height="44" fill="#d9735f"/>
+    <path d="M528 262 V298 M534 262 V298 M540 262 V298 M546 262 V298 M552 262 V298 M558 262 V298 M564 262 V298 M570 262 V298 M576 262 V298 M582 262 V298 M588 262 V298 M594 262 V298" fill="none" stroke-width="1.8"/>
+    <rect x="524" y="212" width="74" height="34" fill="#d9735f"/>
+    <rect x="535" y="219" width="52" height="19" fill="#fffefb" stroke-width="3"/>
+    <path d="M541 219 V238 M549 219 V238 M557 219 V238 M565 219 V238 M573 219 V238 M581 219 V238" fill="none" stroke-width="1.8"/>
+    <path d="M514 258 H608 L600 246 H522 Z" fill="#9aa3ad"/>
+    <path d="M512 214 H610 L594 196 H528 Z" fill="#9aa3ad"/>
+    <rect x="612" y="256" width="82" height="44" fill="#d9735f"/>
+    <path d="M620 262 V298 M626 262 V298 M632 262 V298 M638 262 V298 M644 262 V298 M650 262 V298 M656 262 V298 M662 262 V298 M668 262 V298 M674 262 V298 M680 262 V298 M686 262 V298" fill="none" stroke-width="1.8"/>
+    <rect x="616" y="212" width="74" height="34" fill="#d9735f"/>
+    <rect x="627" y="219" width="52" height="19" fill="#fffefb" stroke-width="3"/>
+    <path d="M633 219 V238 M641 219 V238 M649 219 V238 M657 219 V238 M665 219 V238 M673 219 V238" fill="none" stroke-width="1.8"/>
+    <path d="M606 258 H700 L692 246 H614 Z" fill="#9aa3ad"/>
+    <path d="M604 214 H702 L686 196 H620 Z" fill="#9aa3ad"/>
+    <rect x="638" y="262" width="30" height="12" fill="#f6d27a" stroke-width="2.5"/><path d="M643 266 h4 v4 h-4 z M651 266 h4 v4 h-4 z M659 266 h4 v4 h-4 z" fill="#fffefb" stroke="none"/>
+    <!-- 金澤四季亭 -->
+    <rect x="712" y="228" width="88" height="72" fill="#fffefb"/>
+    <path d="M712 252 H800 M740 228 V300 M772 228 V300" fill="none" stroke-width="2.5"/>
+    <path d="M704 230 H808 L794 210 H718 Z" fill="#9aa3ad"/>
+    <path d="M748 268 h18 v16 h-18 z" fill="#a8d3e6" stroke-width="3"/>
+    <path d="M750 268 v12 M757 268 v12 M764 268 v12" fill="none" stroke-width="1.6"/>
+    <ellipse cx="726" cy="268" rx="6" ry="9" fill="#f2a497" stroke-width="2.5"/><ellipse cx="786" cy="268" rx="6" ry="9" fill="#f2a497" stroke-width="2.5"/>
+    <g class="ha-car">
+    <path d="M392 372 L390 357 Q390 351 396 350 Q430 335 452 338 L490 354 Q509 357 511 364 L511 368 q0 4 -6 4 Z" fill="#f2a497"/>
+    <path d="M408 351 Q430 341 450 342 L476 353 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M412 350 Q428 344 438 344 V351 Z M443 344 H450 L470 352 H443 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M442 353 V368 M394 360 H500" fill="none" stroke-width="2"/>
+    <path d="M391 354 h10" fill="none" stroke="#e8806f" stroke-width="3.5"/>
+    <path d="M508 357 q-8 0 -8 4 q0 3 8 3" fill="none" stroke="#fffefb" stroke-width="2.5"/>
+    <circle cx="414" cy="370" r="10" fill="#3e3a39"/><circle cx="414" cy="370" r="4" fill="#d5dbe0" stroke="none"/><circle cx="489" cy="370" r="10" fill="#3e3a39"/><circle cx="489" cy="370" r="4" fill="#d5dbe0" stroke="none"/>
+    </g>
+    <g class="ha-car">
+    <path d="M518 372 L516 338 q0 -11 11 -11 H598 q6 0 9 4 L619 344 q11 2 13 8 L634 368 q0 4 -6 4 Z" fill="#fffefb"/>
+    <path d="M519 340 V336 q0 -7 8 -7 H598 q4 0 7 3 L615 346 H546 L520 340 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M528 333 H549 V343 H546 L528 339 Z M553 333 H578 V343 H553 Z M582 333 H600 L609 343 H582 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M580 346 V367 M551 349 V367 M526 352 H578" fill="none" stroke-width="2"/>
+    <path d="M518 344 v10" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M620 349 l10 3" fill="none" stroke="#f6d27a" stroke-width="3.5"/>
+    <path d="M624 357 h9 M624 362 h9" fill="none" stroke-width="2"/>
+    <circle cx="540" cy="370" r="9.5" fill="#3e3a39"/><circle cx="540" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/><circle cx="610" cy="370" r="9.5" fill="#3e3a39"/><circle cx="610" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/>
+    </g>
+    <g class="ha-car">
+    <path d="M648 372 L646 338 q0 -11 11 -11 H728 q6 0 9 4 L749 344 q11 2 13 8 L764 368 q0 4 -6 4 Z" fill="#a8d3e6"/>
+    <path d="M649 340 V336 q0 -7 8 -7 H728 q4 0 7 3 L745 346 H676 L650 340 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M658 333 H679 V343 H676 L658 339 Z M683 333 H708 V343 H683 Z M712 333 H730 L739 343 H712 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M710 346 V367 M681 349 V367 M656 352 H708" fill="none" stroke-width="2"/>
+    <path d="M648 344 v10" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M750 349 l10 3" fill="none" stroke="#f6d27a" stroke-width="3.5"/>
+    <path d="M754 357 h9 M754 362 h9" fill="none" stroke-width="2"/>
+    <circle cx="670" cy="370" r="9.5" fill="#3e3a39"/><circle cx="670" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/><circle cx="740" cy="370" r="9.5" fill="#3e3a39"/><circle cx="740" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/>
+    </g>
+  </g>
+  <g transform="translate(800 0)">
+    <!-- 合掌屋（白川鄉） -->
+    <rect x="34" y="258" width="96" height="42" fill="#fffefb"/>
+    <path d="M18 266 L82 166 L146 266 Z" fill="#d8b46c"/>
+    <path d="M54 236 L82 192 L110 236 M42 252 L82 188 M122 252 L82 188" fill="none" stroke-width="3"/>
+    <rect x="72" y="218" width="20" height="14" fill="#fffefb" stroke-width="3"/>
+    <path d="M52 270 h16 v14 h-16 z M96 270 h16 v14 h-16 z" fill="#a8d3e6" stroke-width="3"/>
+    <!-- 中橋（紅色拱橋） -->
+    <path d="M136 328 h22 v-14 h-22 z M362 328 h22 v-14 h-22 z" fill="#d9d1c0" stroke-width="3"/>
+    <path d="M144 322 Q260 278 376 322 L376 332 Q260 290 144 332 Z" fill="#e8806f"/>
+    <path d="M177.5 294.8 V313.3 M205.0 288.3 V307.0 M232.5 284.3 V303.3 M260.0 283.0 V302.0 M287.5 284.3 V303.3 M315.0 288.3 V307.0 M342.5 294.8 V313.3" fill="none" stroke="#e8806f" stroke-width="5"/>
+    <path d="M177.5 294.8 V313.3 M205.0 288.3 V307.0 M232.5 284.3 V303.3 M260.0 283.0 V302.0 M287.5 284.3 V303.3 M315.0 288.3 V307.0 M342.5 294.8 V313.3" fill="none" stroke-width="2"/>
+    <path d="M150 304 Q260 220 370 304" fill="none" stroke-width="5"/>
+    <path d="M150 304 Q260 220 370 304" fill="none" stroke="#e8806f" stroke-width="2.5"/>
+    <!-- 宮川朝市：河邊的攤子，紅白棚子，擺蘋果和猿寶寶 -->
+    <path d="M392 300 V270 M432 300 V270" fill="none" stroke-width="3"/>
+    <path d="M388 272 L396 256 H428 L436 272 Z" fill="#fffefb"/>
+    <path d="M396 256 L392 272 M406 256 L404 272 M416 256 L416 272 M426 256 L428 272" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M388 272 L396 256 H428 L436 272 Z" fill="none"/>
+    <rect x="390" y="284" width="44" height="8" fill="#b98a5e" stroke-width="3"/>
+    <path d="M438 300 V270 M478 300 V270" fill="none" stroke-width="3"/>
+    <path d="M434 272 L442 256 H474 L482 272 Z" fill="#fffefb"/>
+    <path d="M442 256 L438 272 M452 256 L450 272 M462 256 L462 272 M472 256 L474 272" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M434 272 L442 256 H474 L482 272 Z" fill="none"/>
+    <rect x="436" y="284" width="44" height="8" fill="#b98a5e" stroke-width="3"/>
+    <circle cx="402" cy="279" r="5" fill="#e8806f" stroke-width="2.5"/><circle cx="414" cy="279" r="5" fill="#e8806f" stroke-width="2.5"/>
+    <path d="M452 284 v-10 a6 6 0 1 1 12 0 v10 z M470 284 v-10 a6 6 0 1 1 12 0 v10 z" fill="#e8806f" stroke-width="2.5"/>
+    <!-- 三町老街：深色木造町家，屋簷很深，酒藏門口掛杉玉 -->
+    <rect x="490" y="232" width="98" height="68" fill="#8f6a4c"/>
+    <rect x="500" y="238" width="78" height="14" fill="#fffefb" stroke-width="3"/>
+    <path d="M508 238 V252 M518 238 V252 M528 238 V252 M538 238 V252 M548 238 V252 M558 238 V252 M568 238 V252" fill="none" stroke-width="1.8"/>
+    <path d="M498 268 V298 M504 268 V298 M510 268 V298 M516 268 V298 M522 268 V298 M528 268 V298 M534 268 V298 M540 268 V298 M546 268 V298 M552 268 V298 M558 268 V298 M564 268 V298 M570 268 V298 M576 268 V298" fill="none" stroke-width="1.8"/>
+    <path d="M484 264 H594 L586 254 H492 Z" fill="#8a7f78"/>
+    <path d="M480 234 H598 L584 216 H494 Z" fill="#8a7f78"/>
+    <path d="M512 264 V272" fill="none" stroke-width="3"/>
+    <circle cx="512" cy="283" r="12" fill="#8fc3a5"/>
+    <path d="M504 279 l5 3 M516 288 l5 -2 M510 276 l4 -2" fill="none" stroke-width="2"/>
+    <rect x="594" y="232" width="98" height="68" fill="#8f6a4c"/>
+    <rect x="604" y="238" width="78" height="14" fill="#fffefb" stroke-width="3"/>
+    <path d="M612 238 V252 M622 238 V252 M632 238 V252 M642 238 V252 M652 238 V252 M662 238 V252 M672 238 V252" fill="none" stroke-width="1.8"/>
+    <path d="M602 268 V298 M608 268 V298 M614 268 V298 M620 268 V298 M626 268 V298 M632 268 V298 M638 268 V298 M644 268 V298 M650 268 V298 M656 268 V298 M662 268 V298 M668 268 V298 M674 268 V298 M680 268 V298" fill="none" stroke-width="1.8"/>
+    <path d="M588 264 H698 L690 254 H596 Z" fill="#8a7f78"/>
+    <path d="M584 234 H702 L688 216 H598 Z" fill="#8a7f78"/>
+    <rect x="698" y="232" width="98" height="68" fill="#8f6a4c"/>
+    <rect x="708" y="238" width="78" height="14" fill="#fffefb" stroke-width="3"/>
+    <path d="M716 238 V252 M726 238 V252 M736 238 V252 M746 238 V252 M756 238 V252 M766 238 V252 M776 238 V252" fill="none" stroke-width="1.8"/>
+    <path d="M706 268 V298 M712 268 V298 M718 268 V298 M724 268 V298 M730 268 V298 M736 268 V298 M742 268 V298 M748 268 V298 M754 268 V298 M760 268 V298 M766 268 V298 M772 268 V298 M778 268 V298 M784 268 V298" fill="none" stroke-width="1.8"/>
+    <path d="M692 264 H802 L794 254 H700 Z" fill="#8a7f78"/>
+    <path d="M688 234 H806 L792 216 H702 Z" fill="#8a7f78"/>
+    <path d="M728 270 h38 v28 h-38 z" fill="#e8806f" stroke-width="3"/>
+    <path d="M740 270 v20 M754 270 v20" fill="none" stroke-width="2"/>
+    <rect x="728" y="242" width="38" height="0" fill="none"/>
+    <rect x="762" y="276" width="26" height="20" rx="3" fill="#fffefb" stroke-width="2.5"/>
+    <ellipse cx="775" cy="287" rx="7" ry="6" fill="#b98a5e" stroke-width="2"/>
+    <path d="M768 282 q-4 -4 -2 -7 M782 282 q4 -4 2 -7" fill="none" stroke-width="2"/>
+    <g class="ha-car">
+    <path d="M422 372 L420 357 Q420 351 426 350 Q460 335 482 338 L520 354 Q539 357 541 364 L541 368 q0 4 -6 4 Z" fill="#f2a497"/>
+    <path d="M438 351 Q460 341 480 342 L506 353 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M442 350 Q458 344 468 344 V351 Z M473 344 H480 L500 352 H473 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M472 353 V368 M424 360 H530" fill="none" stroke-width="2"/>
+    <path d="M421 354 h10" fill="none" stroke="#e8806f" stroke-width="3.5"/>
+    <path d="M538 357 q-8 0 -8 4 q0 3 8 3" fill="none" stroke="#fffefb" stroke-width="2.5"/>
+    <circle cx="444" cy="370" r="10" fill="#3e3a39"/><circle cx="444" cy="370" r="4" fill="#d5dbe0" stroke="none"/><circle cx="519" cy="370" r="10" fill="#3e3a39"/><circle cx="519" cy="370" r="4" fill="#d5dbe0" stroke="none"/>
+    </g>
+    <g class="ha-car">
+    <path d="M548 372 L546 338 q0 -11 11 -11 H628 q6 0 9 4 L649 344 q11 2 13 8 L664 368 q0 4 -6 4 Z" fill="#fffefb"/>
+    <path d="M549 340 V336 q0 -7 8 -7 H628 q4 0 7 3 L645 346 H576 L550 340 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M558 333 H579 V343 H576 L558 339 Z M583 333 H608 V343 H583 Z M612 333 H630 L639 343 H612 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M610 346 V367 M581 349 V367 M556 352 H608" fill="none" stroke-width="2"/>
+    <path d="M548 344 v10" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M650 349 l10 3" fill="none" stroke="#f6d27a" stroke-width="3.5"/>
+    <path d="M654 357 h9 M654 362 h9" fill="none" stroke-width="2"/>
+    <circle cx="570" cy="370" r="9.5" fill="#3e3a39"/><circle cx="570" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/><circle cx="640" cy="370" r="9.5" fill="#3e3a39"/><circle cx="640" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/>
+    </g>
+    <g class="ha-car">
+    <path d="M678 372 L676 338 q0 -11 11 -11 H758 q6 0 9 4 L779 344 q11 2 13 8 L794 368 q0 4 -6 4 Z" fill="#a8d3e6"/>
+    <path d="M679 340 V336 q0 -7 8 -7 H758 q4 0 7 3 L775 346 H706 L680 340 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M688 333 H709 V343 H706 L688 339 Z M713 333 H738 V343 H713 Z M742 333 H760 L769 343 H742 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M740 346 V367 M711 349 V367 M686 352 H738" fill="none" stroke-width="2"/>
+    <path d="M678 344 v10" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M780 349 l10 3" fill="none" stroke="#f6d27a" stroke-width="3.5"/>
+    <path d="M784 357 h9 M784 362 h9" fill="none" stroke-width="2"/>
+    <circle cx="700" cy="370" r="9.5" fill="#3e3a39"/><circle cx="700" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/><circle cx="770" cy="370" r="9.5" fill="#3e3a39"/><circle cx="770" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/>
+    </g>
+  </g>
+  <g transform="translate(1600 0)">
+    <!-- MIRAI TOWER（鐵塔） -->
+    <path d="M96 300 L136 180 M204 300 L164 180" fill="none"/>
+    <path d="M110 260 H190 M122 222 H178 M104 280 L183 238 M196 280 L117 238 M114 258 L170 200 M186 258 L130 200" fill="none" stroke-width="2.5"/>
+    <rect x="122" y="164" width="56" height="18" rx="3" fill="#fffefb"/>
+    <path d="M130 170 h40 v6 h-40 z" fill="#a8d3e6" stroke-width="2.5"/>
+    <path d="M138 164 L146 120 H154 L162 164" fill="#fffefb"/>
+    <path d="M150 120 V92" fill="none" stroke-width="3"/>
+    <circle cx="150" cy="140" r="5" fill="#f2a497" stroke-width="2.5"/>
+    <!-- 綠洲 21：玻璃屋頂像飛碟，上面一層水 -->
+    <path d="M246 300 V232 M262 300 V234 M278 300 V232" fill="none" stroke-width="3"/>
+    <ellipse cx="262" cy="226" rx="56" ry="11" fill="#a8d3e6"/>
+    <path d="M222 224 h18 M268 228 h22" fill="none" stroke="#fffefb" stroke-width="3"/>
+    <!-- 名古屋城 -->
+    <path d="M328 300 L344 252 H456 L472 300 Z" fill="#d9d1c0"/>
+    <path d="M338 284 H462 M350 268 H450 M372 252 V268 M412 268 V284 M392 284 V300 M432 252 V268" fill="none" stroke-width="2.5"/>
+    <rect x="352" y="222" width="96" height="30" fill="#fffefb"/>
+    <path d="M334 230 L364 206 H436 L466 230 Z" fill="#8fc3a5"/>
+    <rect x="366" y="186" width="68" height="22" fill="#fffefb"/>
+    <path d="M350 192 L378 170 H422 L450 192 Z" fill="#8fc3a5"/>
+    <rect x="378" y="152" width="44" height="20" fill="#fffefb"/>
+    <path d="M362 158 L400 126 L438 158 Z" fill="#8fc3a5"/>
+    <path d="M378 126 q-6 -12 4 -16 q0 8 6 10 z M422 126 q6 -12 -4 -16 q0 8 -6 10 z" fill="#f6d27a" stroke-width="3"/>
+    <path d="M370 232 h10 v10 h-10 z M395 232 h10 v10 h-10 z M420 232 h10 v10 h-10 z M383 192 h10 v8 h-10 z M407 192 h10 v8 h-10 z M395 158 h10 v8 h-10 z" fill="#3e3a39" stroke="none"/>
+    <!-- 櫻花 -->
+    <rect x="507" y="262" width="10" height="38" fill="#b98a5e" stroke-width="3"/>
+    <circle cx="512" cy="244" r="32" fill="#f6c3cf"/>
+    <rect x="757" y="268" width="10" height="32" fill="#b98a5e" stroke-width="3"/>
+    <circle cx="762" cy="252" r="28" fill="#f6c3cf"/>
+    <path d="M500 236 l4 4 M522 250 l4 -3 M510 228 l3 -4" fill="none" stroke="#e48fa3" stroke-width="3"/>
+    <!-- 樂高積木 -->
+    <path d="M572 262 h10 v-8 h18 v8 h12 v-8 h18 v8 h12 v-8 h18 v8 h4 v38 h-92 z" fill="#f2a497"/>
+    <path d="M594 224 h8 v-8 h18 v8 h12 v-8 h18 v8 h8 v38 h-64 z" fill="#f6d27a"/>
+    <path d="M664 274 h6 v-8 h16 v8 h6 v26 h-28 z" fill="#a8d3e6"/>
+
+    <g class="ha-car">
+    <path d="M422 372 L420 338 q0 -11 11 -11 H502 q6 0 9 4 L523 344 q11 2 13 8 L538 368 q0 4 -6 4 Z" fill="#fffefb"/>
+    <path d="M423 340 V336 q0 -7 8 -7 H502 q4 0 7 3 L519 346 H450 L424 340 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M432 333 H453 V343 H450 L432 339 Z M457 333 H482 V343 H457 Z M486 333 H504 L513 343 H486 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M484 346 V367 M455 349 V367 M430 352 H482" fill="none" stroke-width="2"/>
+    <path d="M422 344 v10" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M524 349 l10 3" fill="none" stroke="#f6d27a" stroke-width="3.5"/>
+    <path d="M528 357 h9 M528 362 h9" fill="none" stroke-width="2"/>
+    <circle cx="444" cy="370" r="9.5" fill="#3e3a39"/><circle cx="444" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/><circle cx="514" cy="370" r="9.5" fill="#3e3a39"/><circle cx="514" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/>
+    </g>
+    <g class="ha-car">
+    <path d="M552 372 L550 338 q0 -11 11 -11 H632 q6 0 9 4 L653 344 q11 2 13 8 L668 368 q0 4 -6 4 Z" fill="#a8d3e6"/>
+    <path d="M553 340 V336 q0 -7 8 -7 H632 q4 0 7 3 L649 346 H580 L554 340 Z" fill="#3e3a39" stroke-width="2"/>
+    <path d="M562 333 H583 V343 H580 L562 339 Z M587 333 H612 V343 H587 Z M616 333 H634 L643 343 H616 Z" fill="#6b7a87" stroke="none"/>
+    <path d="M614 346 V367 M585 349 V367 M560 352 H612" fill="none" stroke-width="2"/>
+    <path d="M552 344 v10" fill="none" stroke="#e8806f" stroke-width="4"/>
+    <path d="M654 349 l10 3" fill="none" stroke="#f6d27a" stroke-width="3.5"/>
+    <path d="M658 357 h9 M658 362 h9" fill="none" stroke-width="2"/>
+    <circle cx="574" cy="370" r="9.5" fill="#3e3a39"/><circle cx="574" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/><circle cx="644" cy="370" r="9.5" fill="#3e3a39"/><circle cx="644" cy="370" r="3.8000000000000003" fill="#d5dbe0" stroke="none"/>
+    </g>
+  </g>
+  </g>
+</svg>

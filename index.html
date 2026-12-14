@@ -7,8 +7,8 @@
 <title>名古屋・北陸 2027 我們的春日旅帖</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <!-- 加到主畫面：Android 讀 manifest，iPhone 讀 apple-touch-icon 與下面兩個 meta -->
-<link rel="manifest" href="manifest.webmanifest?v3.75">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v3.75">
+<link rel="manifest" href="manifest.webmanifest?v3.76">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v3.76">
 <meta property="og:type" content="website">
 <meta property="og:title" content="名古屋・北陸 2027 我們的春日旅帖">
 <meta property="og:description" content="三組旅伴的北陸與名古屋行程、航班、住宿與行前準備。">
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v3.75">
+<link rel="stylesheet" href="assets/style.css?v3.76">
 </head>
 <body id="top" x-data="app" x-init="init()" :class="{ 'is-cond': cond }">
 <div class="wrap">
@@ -106,9 +106,16 @@
   <div data-v2="install"></div>
   <!-- 我在店裡：家人登入、選了家庭才有；點了選店家（用定位猜附近的店），跳到購物頁篩好 -->
   <div data-v2="shopnear"></div>
-  <!-- 封面卡：上面是插畫（assets/hero-art.svg），下面是標籤、標題、日期和倒數，內容在 trip-data.js 的 overview.hero -->
+  <!-- 封面卡：上面是一張長卷插畫（assets/hero-pano.svg，金澤 → 高山 → 名古屋），分成三格，左右滑或點圖下面的城市按鈕切換（天氣與預設看哪格在 render.js），下面是標籤、標題、日期和倒數，內容在 trip-data.js 的 overview.hero -->
   <div class="hero-card">
-    <div class="hero-art"><span class="wx-now" id="wx-now" hidden></span><img src="assets/hero-art.svg?v3.75" alt="春天的北陸與名古屋：合掌村、名古屋城、樂高積木、櫻花與新幹線" width="800" height="400"></div>
+    <div class="hero-art">
+      <div class="hero-slides">
+        <div class="hero-slide" data-city="金澤"><img src="assets/hero-pano.svg?v3.76" style="object-position:0% 50%" alt="金澤：兼六園的徽軫燈籠與雪吊松、石浦神社的紅鳥居、東茶屋街的紅殼格子與金箔招牌、金澤四季亭，路上是我們租的三台車，飛機正要降落" width="800" height="400"></div>
+        <div class="hero-slide" data-city="高山"><img src="assets/hero-pano.svg?v3.76" style="object-position:50% 50%" alt="高山：北阿爾卑斯雪山、白川鄉合掌屋、宮川上的紅色中橋、宮川朝市的攤子、三町老街的杉玉與飛驒牛招牌，三台車開過中橋旁的路" width="800" height="400"></div>
+        <div class="hero-slide" data-city="名古屋"><img src="assets/hero-pano.svg?v3.76" style="object-position:100% 50%" alt="名古屋：MIRAI TOWER、綠洲 21、名古屋城、樂高樂園，路上剩兩台 Serena，飛機正要起飛" width="800" height="400"></div>
+      </div>
+      <div class="hero-bar"><span class="wx-now" hidden></span><div class="hero-pick" role="group" aria-label="封面城市"><button type="button" data-hs="0">金澤</button><button type="button" data-hs="1">高山</button><button type="button" data-hs="2">名古屋</button></div></div>
+    </div>
     <div class="hero-body">
       <div data-v2="hero-tags"></div>
       <h1 data-v2="hero-title">北陸・名古屋</h1>
@@ -250,12 +257,12 @@
 </footer>
 
 </div>
-<script src="assets/trip-data.js?v3.75"></script>
+<script src="assets/trip-data.js?v3.76"></script>
 <!-- 家人登入後才拿得到的資料（Cloudflare 即時讀 Notion 產生；沒登入時回 401，網站就照訪客顯示）。沒有版本號：sw.js 對它們固定先上網抓 -->
 <script src="assets/trip-private.js"></script>
 <script src="assets/notion-data.js"></script>
-<script src="assets/render.js?v3.75"></script>
-<script src="assets/app.js?v3.75"></script>
-<script src="assets/alpine.min.js?v3.75" defer></script>
+<script src="assets/render.js?v3.76"></script>
+<script src="assets/app.js?v3.76"></script>
+<script src="assets/alpine.min.js?v3.76" defer></script>
 </body>
 </html>

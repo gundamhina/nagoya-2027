@@ -1497,46 +1497,100 @@
     upd();
   })();
 
-  /* ---------- 封面插畫改成內嵌 SVG ----------
-     <img> 裡的 SVG 從網頁改不到，內嵌之後天氣不好時才能藏太陽、天空變灰（style.css 的 .hero-art.is-bad）。
-     抓不到檔案就留著原本的 <img>，只是看不到這個變化。 */
+  /* ---------- 封面長卷改成內嵌 SVG ----------
+     hero-pano.svg 是金澤 → 高山 → 名古屋一整條（寬 2400），三格各放一份、viewBox 各看一段（每段 800），左右滑時接得起來。
+     <img> 裡的 SVG 從網頁改不到，內嵌之後天氣不好時才能藏那一段的太陽、天空變灰（style.css 的 .hero-slide.is-bad）。
+     抓不到檔案就留著原本的 <img>（用 object-position 看同一段），只是看不到天氣變化。 */
   (function () {
-    var img = document.querySelector(".hero-art img");
-    if (!img || !window.fetch) return;
-    fetch(img.src).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
-      var box = document.createElement("div");
-      box.innerHTML = t;
-      var svg = box.querySelector("svg");
-      if (!svg) return;
-      svg.setAttribute("aria-label", img.alt);
-      img.parentNode.replaceChild(svg, img);
+    var imgs = [].slice.call(document.querySelectorAll(".hero-slide img"));
+    if (!imgs.length || !window.fetch) return;
+    fetch(imgs[0].src).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      imgs.forEach(function (img, i) {
+        var box = document.createElement("div");
+        box.innerHTML = t;
+        var svg = box.querySelector("svg");
+        if (!svg) return;
+        svg.setAttribute("viewBox", i * 800 + " 0 800 400");
+        svg.setAttribute("aria-label", img.alt);
+        img.parentNode.replaceChild(svg, img);
+      });
     }).catch(function () {});
   })();
 
-  /* ---------- 封面插畫上的即時天氣 ----------
-     問 Open-Meteo 目的地現在的天氣：左上角寫地點、天氣、氣溫；下雨或下雪就在圖上畫出來（動態在 CSS）。
-     這是字型以外唯一向外部服務要資料的地方。查不到（沒網路、服務掛掉）就什麼都不顯示。
-     網址加 ?wx=rain 或 ?wx=snow 可以模擬（測試用）。 */
+  /* ---------- 封面：三個城市左右切，各有即時天氣 ----------
+     預設看哪個城市：手機已經允許過定位，就選離現在位置最近的（80 km 內）；否則照日本時間對 trip-data.js 的 hero.weather.plan；
+     選了相逢組固定名古屋。使用者自己滑過或點過，就不再自動換。
+     天氣一次問 Open-Meteo 三個地方：圖下面那條寫目前這格的地點、天氣、氣溫，下雨下雪畫在那一格上（動態在 CSS）。
+     查不到（沒網路、服務掛掉）就不顯示天氣。網址加 ?wx=rain、snow 或 cloud 可以模擬（三格一起）。 */
   (function () {
-    var art = document.querySelector(".hero-art"), chip = document.getElementById("wx-now"), cfg = T.overview.hero.weather;
-    if (!art || !chip || !cfg) return;
-    var ymd = NOW.getFullYear() + "-" + pad(NOW.getMonth() + 1) + "-" + pad(NOW.getDate());
+    var art = document.querySelector(".hero-art"), box = art && art.querySelector(".hero-slides"), cfg = T.overview.hero.weather;
+    if (!box || !cfg) return;
+    var slides = [].slice.call(box.querySelectorAll(".hero-slide")), pills = [].slice.call(art.querySelectorAll("[data-hs]"));
+    var names = slides.map(function (s) { return s.getAttribute("data-city"); });
+    var cur = -1, touched = false, chip = art.querySelector(".wx-now"), said = [];
+    function mark(i) {
+      cur = i;
+      if (chip && said[i]) { chip.textContent = said[i]; chip.hidden = false; }
+      pills.forEach(function (p, k) { p.classList.toggle("on", k === i); p.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    }
+    function go(i, smooth) {
+      if (i < 0) return;
+      mark(i);
+      box.scrollTo({ left: i * box.clientWidth, behavior: smooth ? "smooth" : "instant" });
+    }
+    box.addEventListener("scroll", function () {
+      var i = Math.round(box.scrollLeft / (box.clientWidth || 1));
+      if (i !== cur) mark(i);
+    }, { passive: true });
+    box.addEventListener("pointerdown", function () { touched = true; }, { passive: true });
+    box.addEventListener("wheel", function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) touched = true; }, { passive: true });
+    pills.forEach(function (p, k) { p.addEventListener("click", function () { touched = true; go(k, true); }); });
+    window.addEventListener("resize", function () { box.scrollLeft = cur * box.clientWidth; });
+
+    /* 日本時間「2027-03-15 09:30」；測試面板模擬日期時用模擬的（只給日期就當中午） */
+    var q = new URLSearchParams(location.search), stamp;
+    if (q.get("today")) stamp = q.get("today") + " " + (/^\d{1,2}:\d{2}$/.test(q.get("now") || "") ? ("0" + q.get("now")).slice(-5) : "12:00");
+    else try { stamp = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Tokyo" }).slice(0, 16); } catch (e) { stamp = ""; }
     var fixed = cfg.team && cfg.team[T.team];
-    var place = cfg.places.filter(function (p) { return fixed ? p.name === fixed : !p.from || p.from <= ymd; }).pop();
-    function show(code, temp) {
+    var byTime = fixed || (cfg.plan || []).reduce(function (a, p) { return p[0] <= stamp ? p[1] : a; }, names[0]);
+    go(names.indexOf(byTime), false);
+    window.addEventListener("load", function () { if (!touched) go(cur, false); });
+
+    /* 已經允許過定位才看位置，不跳出詢問 */
+    var ll = {};
+    cfg.places.forEach(function (p) { ll[p.name] = p.ll; });
+    if (navigator.permissions && navigator.permissions.query && navigator.geolocation) navigator.permissions.query({ name: "geolocation" }).then(function (r) {
+      if (r.state !== "granted") return;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var best = -1, bestKm = 80;
+        names.forEach(function (n, i) {
+          var p = ll[n]; if (!p) return;
+          var dy = (pos.coords.latitude - p[0]) * 111, dx = (pos.coords.longitude - p[1]) * 111 * Math.cos(p[0] * Math.PI / 180);
+          var km = Math.sqrt(dx * dx + dy * dy);
+          if (km < bestKm) { bestKm = km; best = i; }
+        });
+        if (best >= 0 && !touched && best !== cur) go(best, true);
+      }, function () {}, { maximumAge: 600000, timeout: 8000 });
+    }, function () {});
+
+    function show(i, code, temp) {
       /* 下雨、下雪、陰天或霧：太陽藏起來、天空變灰（is-bad）；雨雪另外畫雨絲雪花 */
-      var kind = wxKind(code), gloomy = code === 3 || (code >= 45 && code <= 48);
-      if (kind === "snow" || kind === "rain") art.classList.add("is-" + kind, "is-bad");
-      else if (gloomy) art.classList.add("is-cloud", "is-bad");
-      chip.textContent = place.name + "現在 " + wxLabel(code) + (temp == null ? "" : " " + Math.round(temp) + "°");
-      chip.hidden = false;
+      var s = slides[i], kind = wxKind(code), gloomy = code === 3 || (code >= 45 && code <= 48);
+      if (kind === "snow" || kind === "rain") s.classList.add("is-" + kind, "is-bad");
+      else if (gloomy) s.classList.add("is-cloud", "is-bad");
+      said[i] = names[i] + "現在 " + wxLabel(code) + (temp == null ? "" : " " + Math.round(temp) + "°");
+      if (i === cur) mark(i);
     }
     var sim = /[?&]wx=(rain|snow|cloud)/.exec(location.search);
-    if (sim) { show({ rain: 63, snow: 73, cloud: 3 }[sim[1]], null); return; }
-    if (!window.fetch) return;
-    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + place.ll[0] + "&longitude=" + place.ll[1] + "&current=weather_code,temperature_2m")
+    if (sim) { names.forEach(function (n, i) { show(i, { rain: 63, snow: 73, cloud: 3 }[sim[1]], null); }); return; }
+    var pts = names.map(function (n) { return ll[n]; });
+    if (!window.fetch || pts.some(function (p) { return !p; })) return;
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + pts.map(function (p) { return p[0]; }).join(",") + "&longitude=" + pts.map(function (p) { return p[1]; }).join(",") + "&current=weather_code,temperature_2m")
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.current) show(j.current.weather_code, j.current.temperature_2m); })
+      .then(function (j) {
+        if (!j) return;
+        [].concat(j).forEach(function (x, i) { if (x && x.current) show(i, x.current.weather_code, x.current.temperature_2m); });
+      })
       .catch(function () {});
   })();
 
