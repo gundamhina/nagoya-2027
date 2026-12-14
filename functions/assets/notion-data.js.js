@@ -1,6 +1,6 @@
 /*
- * 即時版的 assets/notion-data.js（window.TRIP_NOTION）：家人登入後，網站載入這個網址時當場讀 Notion 六張表
- * （每日行程、時間軸、門票、出發前確認、地點、待購清單），轉換規則在 lib/notion-data.mjs。
+ * 即時版的 assets/notion-data.js（window.TRIP_NOTION）：家人登入後，網站載入這個網址時當場讀 Notion 七張表
+ * （每日行程、時間軸、門票、行前清單、地點、待購清單、店家），轉換規則在 lib/notion-data.mjs。
  * 沒登入時 functions/_middleware.js 直接回 401。
  *
  * 讀到的結果在這台 Cloudflare 機器上記 60 秒，這段時間內打開的人不再問 Notion（快、也不會超過 Notion 的次數限制）。

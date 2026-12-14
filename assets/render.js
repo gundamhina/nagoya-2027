@@ -605,12 +605,7 @@
     if (N.places && N.places.length) T.transport.places.list = N.places;
     if (N.stores) T.stores = N.stores;   /* 店家總表：哪些店要出現在逛街地圖、我在店裡，上網找分店用的日文名 */
     if (N.shopping) T.coupons.shopping.list = N.shopping;
-    if (N.reminders) {
-      it.reminders = N.reminders.map(function (r) { return r.text; });
-      it.remindersDone = N.reminders.filter(function (r) { return r.done; }).map(function (r) { return r.text; });
-      it.reminderIds = {};
-      N.reminders.forEach(function (r) { if (r.id) it.reminderIds[r.text] = r.id; });
-    }
+    if (N.prep) T.prepList = N.prep;   /* 行前清單：出發前確認、出發手續、打包清單（畫法在下面「行前清單」那段） */
   })(window.TRIP_NOTION);
 
   /* 人數一律從「旅伴」表算（people.families 每家的組別、大人數、小孩數），不手打：
@@ -1383,6 +1378,66 @@
     var html = views[el.getAttribute("data-v2")]();
     if (el.tagName === "DIV") el.outerHTML = html; else { el.innerHTML = html; el.removeAttribute("data-v2"); }
   });
+
+  /* ---------- 頁內跳轉列 ----------
+     行程、交通、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
+     點了捲到那一段；捲到哪段，那段的標籤就亮。往下捲過標籤列時，固定在頁首下面（.is-fixed）。
+     不用 position:sticky：手機的分頁軌道是橫向捲動的容器，sticky 黏不住。內容全部照常顯示，沒有收起來的段落。 */
+  (function () {
+    var bars = [];
+    ["itinerary", "journey", "coupon", "emergency"].forEach(function (p) {
+      var page = document.getElementById(p), head = page && page.querySelector(".head");
+      if (!head) return;
+      var secs = [].filter.call(page.querySelectorAll(".sec"), function (s) { return s.querySelector(".sec-t"); });
+      if (secs.length < 3) return;
+      var slot = document.createElement("div"), nav = document.createElement("nav");
+      slot.className = "jump-slot";
+      nav.className = "jumpbar";
+      nav.setAttribute("aria-label", T.jump.label);
+      nav.innerHTML = secs.map(function (s, i) {
+        if (!s.id) s.id = "jp-" + p + "-" + i;
+        s.classList.add("jp-to");
+        return '<button type="button" data-jp="' + s.id + '">' + s.querySelector(".sec-t").textContent.replace(/[（(][^）)]*[）)]/g, "").trim() + "</button>";
+      }).join("");
+      slot.appendChild(nav);
+      head.parentNode.insertBefore(slot, head.nextSibling);
+      bars.push({ page: page, slot: slot, nav: nav, secs: secs, btns: [].slice.call(nav.children), on: -1 });
+    });
+    if (!bars.length) return;
+    function barTop() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-h")) || 0; }
+    function tick() {
+      var top = barTop();
+      bars.forEach(function (b) {
+        if (!b.page.classList.contains("is-active")) { b.slot.classList.remove("is-fixed"); return; }
+        var r = b.slot.getBoundingClientRect(), fixed = r.top < top;
+        if (!fixed) b.slot.style.height = b.nav.offsetHeight + "px";
+        b.slot.classList.toggle("is-fixed", fixed);
+        if (fixed) { b.nav.style.left = r.left + "px"; b.nav.style.width = r.width + "px"; } else { b.nav.style.left = b.nav.style.width = ""; }
+        /* 亮哪一個：標題已經捲到標籤列下面的最後一段；捲到底就亮最後一段 */
+        var line = top + b.nav.offsetHeight + 60, on = 0, end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        b.secs.forEach(function (s, i) { if (s.offsetParent && (end || s.getBoundingClientRect().top < line)) on = i; });
+        if (on === b.on) return;
+        b.on = on;
+        b.btns.forEach(function (x, i) { x.classList.toggle("on", i === on); });
+        /* 亮的那個捲到標籤列中間（直接跳，不用平滑：剛載入時連續兩次平滑捲動，後一次會被吃掉） */
+        var x = b.btns[on], xr = x.getBoundingClientRect(), nr = b.nav.getBoundingClientRect();
+        b.nav.scrollLeft += xr.left - nr.left - (b.nav.clientWidth - xr.width) / 2;
+      });
+    }
+    var queued = false;
+    function soon() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; tick(); }); }
+    window.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
+    /* 換頁（section 的 class 變了）也重算一次 */
+    if ("MutationObserver" in window) bars.forEach(function (b) { new MutationObserver(soon).observe(b.page, { attributes: true, attributeFilter: ["class"] }); });
+    document.addEventListener("click", function (e) {
+      var x = e.target.closest("[data-jp]"), t = x && document.getElementById(x.getAttribute("data-jp"));
+      if (!t) return;
+      /* 直接跳過去：手機上手指一碰，app.js 會重量頁面高度，平滑捲動會被打斷停在原地 */
+      t.scrollIntoView({ behavior: "instant" });
+    });
+    soon();
+  })();
 
   /* ---------- 還沒定、缺的資訊標紅字：含「待確認、未定、待補…」的那一小句（前後到標點或括號為止）包成 .miss。
      按鈕、連結、輸入框裡的字不動（出發前確認的清單本來就全是待辦） ---------- */
@@ -2807,9 +2862,7 @@
     });
   })();
 
-  /* ---------- 同步到 Notion 的打勾（家人登入、選了家庭才有） ----------
-     出發前確認寫 Notion「出發前確認」的「已完成」（全團共用）；打包清單、小孩集章寫「家庭進度」表（同一家共用）。
-     沒登入、沒選家庭或後端連不上，就照舊只記在這支手機上。 */
+  /* ---------- 寫回 Notion（家人登入、選了家庭才有）：帶上手機上記的家庭密碼和家庭名字 ---------- */
   var SYNC = !T.guest && !!FAM;
   function syncPost(url, body) {
     var pass = "";
@@ -2818,52 +2871,122 @@
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); });
   }
-  var progress = SYNC ? fetch("api/progress?family=" + encodeURIComponent(FAM.adults), { cache: "no-store" })
-    .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
-    .catch(function (x) { console.info("progress_unavailable", x.message); return null; }) : Promise.resolve(null);
-
-  /* ---------- 打包清單（與舊版共用同一個瀏覽器儲存鍵） ---------- */
-  var PK = "nagoya2027.packing";
-  var packed = {};
-  try { packed = JSON.parse(localStorage.getItem(PK)) || {}; } catch (e) { packed = {}; }
-  function save() { try { localStorage.setItem(PK, JSON.stringify(packed)); } catch (e) {} }
-  function paint() {
-    var total = 0, done = 0;
-    document.getElementById("packs").innerHTML = each(T.prep.packing, function (g) {
-      return '<div class="pack"><div class="pack-h"><span class="no">' + g[0] + '</span><span class="t">' + g[1] + "</span></div>" +
-        each(g[2], function (t) {
-          var key = g[0] + "-" + t, on = !!packed[key];
-          total += 1; if (on) done += 1;
-          return '<button class="item" type="button" aria-pressed="' + on + '" data-k="' + attr(key) + '"><span class="box" aria-hidden="true">' +
-            (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
-        }) + "</div>";
+  /* ---------- 行前清單：出發前確認（行程頁）、出發手續、打包清單（行前頁） ----------
+     登入、選了家庭：項目來自 Notion「行前清單」（T.prepList）。打勾、「我們家不需要」、新增、刪除都寫回去（/api/prep），全團看得到。
+     全團一起的項目全團共用一個勾；其他每一家各自勾。標了不需要的變淡、排到那一組最後，那一家的進度不算它。
+     登入了還沒選家庭：照樣顯示 Notion 的項目，全團一起的只能看，其他的勾記在這支手機上。
+     沒登入：只有打包清單（trip-data.js 的 prep.packing），勾的記在這支手機上（跟舊版同一個儲存鍵）。 */
+  (function () {
+    var C = T.prep.list, Q = T.overview.prepQuick, live = SYNC && !!T.prepList, me = FAM ? FAM.adults : "";
+    var items = T.prepList || [], PK = "nagoya2027.packing", local = {};
+    try { local = JSON.parse(localStorage.getItem(PK)) || {}; } catch (e) { local = {}; }
+    if (!T.prepList) {
+      T.prep.packing.forEach(function (g) { g[2].forEach(function (t) { items.push({ id: g[0] + "-" + t, kind: "行李", group: g[1], text: t, team: false, doneBy: [], skipBy: [], by: "", see: "" }); }); });
+    }
+    var LISTS = [
+      { kind: "出發前確認", box: "todos", count: "td-count", label: C.confirmed, prog: "todo", team: true },
+      { kind: "手續", box: "procs", count: "pc-count", label: C.doneOf, prog: "proc", sec: "pc-sec" },
+      { kind: "行李", box: "packs", count: "pk-count", label: C.doneOf, prog: "pack", groups: true }
+    ];
+    function isDone(x) { return x.team ? x.done : live ? x.doneBy.indexOf(me) >= 0 : !!local[x.id]; }
+    function isSkip(x) { return live && !x.team && x.skipBy.indexOf(me) >= 0; }
+    function flip(list, on) { list = list.filter(function (f) { return f !== me; }); return on ? list.concat(me) : list; }
+    /* 標籤只標跟同一段其他項不一樣的：出發前確認大多全團一起，標的是各家自己勾的；手續、行李反過來 */
+    function row(x, L) {
+      var on = isDone(x), skip = isSkip(x), mine = live && x.by === me, at = x.see.split("#");
+      var see = x.see ? '<a class="ck-see" href="#' + at[0] + '" data-jump="' + (at[1] || at[0]) + '">' + C.see + "</a>" : "";
+      var acts = see + (live && !x.team ? '<button type="button" class="ck-skip" data-skip="' + attr(x.id) + '" aria-pressed="' + skip + '">' + (skip ? C.unskip : C.skip) + "</button>" : "") +
+        (mine ? '<button type="button" class="ck-del" data-del="' + attr(x.id) + '">' + C.del + "</button>" : "");
+      return '<div class="ck' + (skip ? " is-skip" : "") + '"><button class="item" type="button" aria-pressed="' + on + '" data-ck="' + attr(x.id) + '"' + (skip || (x.team && !live) ? " disabled" : "") + '>' +
+        '<span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + x.text +
+        (x.team !== !!L.team ? '<span class="ck-tag">' + (x.team ? C.team : C.each) + "</span>" : "") + (x.by ? '<span class="ck-by">' + C.by.replace("{f}", attr(x.by)) + "</span>" : "") + "</span></button>" +
+        (acts ? '<span class="ck-act">' + acts + "</span>" : "") + "</div>";
+    }
+    /* 同一組裡：需要的照順序在前，標了不需要的排最後 */
+    function rows(list, L) { return each(list.filter(function (x) { return !isSkip(x); }).concat(list.filter(isSkip)), function (x) { return row(x, L); }); }
+    function addForm(L, groups) {
+      if (!live) return "";
+      return '<form class="ck-add" data-kind="' + L.kind + '"><input name="t" maxlength="300" required placeholder="' + C.addPh + '" aria-label="' + C.addPh + '">' +
+        (groups.length ? '<select name="g" aria-label="' + C.group + '">' + each(groups, function (g) { return "<option>" + g + "</option>"; }) + "</select>" : "") +
+        (L.kind === "出發前確認" ? '<label class="ck-team"><input type="checkbox" name="team" checked>' + C.teamAsk + "</label>" : "") +
+        '<button type="submit">' + C.add + '</button><span class="ck-err" hidden>' + C.fail + "</span></form>";
+    }
+    function paint() {
+      LISTS.forEach(function (L) {
+        var box = document.getElementById(L.box);
+        if (!box) return;
+        var mine = items.filter(function (x) { return x.kind === L.kind; });
+        /* 出發手續只有登入後才有（項目在 Notion），沒登入整段不顯示 */
+        if (L.sec) [document.getElementById(L.sec), box].forEach(function (el) { if (el) el.style.display = T.prepList ? "" : "none"; });
+        if (L.groups) {
+          var groups = [];
+          mine.forEach(function (x) { if (groups.indexOf(x.group) < 0) groups.push(x.group); });
+          box.innerHTML = each(groups, function (g, i) {
+            return '<div class="pack"><div class="pack-h"><span class="no">' + ("0" + (i + 1)).slice(-2) + '</span><span class="t">' + g + "</span></div>" +
+              rows(mine.filter(function (x) { return x.group === g; }), L) + "</div>";
+          }) + (live ? '<div class="pack">' + addForm(L, groups) + "</div>" : "");
+        } else box.innerHTML = rows(mine, L) + addForm(L, []);
+        var need = mine.filter(function (x) { return !isSkip(x); }), n = need.filter(isDone).length, tot = need.length, sk = mine.length - tot;
+        var cnt = document.getElementById(L.count);
+        if (cnt) cnt.textContent = L.label.replace("{n}", n).replace("{t}", tot) + (sk ? C.skipped.replace("{n}", sk) : "");
+        setProg(L.prog, n, tot, L.prog === "todo" ? (!tot ? Q.todoNone : n < tot ? Q.todoLeft.replace("{n}", tot - n) : Q.todoDone) :
+          L.prog === "pack" ? Q.packOf.replace("{n}", n).replace("{t}", tot) : null);
+      });
+    }
+    /* 寫回 Notion：後端回整份清單就照它重畫；失敗就退回改之前的樣子 */
+    function send(body, before) {
+      return syncPost("api/prep", body).then(function (r) { items = T.prepList = r.items; paint(); })
+        .catch(function (x) { console.error("prep_sync_failed", body.action, x.message); if (before) { items = T.prepList = JSON.parse(before); paint(); } throw x; });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".ck [data-ck], .ck [data-skip], .ck [data-del]");
+      if (!b) return;
+      var id = b.getAttribute("data-ck") || b.getAttribute("data-skip") || b.getAttribute("data-del");
+      var x = items.filter(function (i) { return i.id === id; })[0], before = JSON.stringify(items);
+      if (!x) return;
+      if (b.hasAttribute("data-del")) {
+        askBox(C.delAsk, C.del, T.ask.cancel, true).then(function (yes) { if (yes) send({ action: "delete", id: id }).catch(function () {}); });
+        return;
+      }
+      if (b.hasAttribute("data-skip")) {
+        var sk = !isSkip(x);
+        x.skipBy = flip(x.skipBy, sk); paint();
+        send({ action: "skip", id: id, on: sk }, before).catch(function () {});
+        return;
+      }
+      var on = !isDone(x);
+      if (x.team && !live) return;
+      if (!live) {
+        if (on) local[id] = 1; else delete local[id];
+        try { localStorage.setItem(PK, JSON.stringify(local)); } catch (y) {}
+        paint(); return;
+      }
+      if (x.team) x.done = on; else x.doneBy = flip(x.doneBy, on);
+      paint();
+      send({ action: "done", id: id, on: on }, before).catch(function () {});
     });
-    document.getElementById("pk-count").textContent = "已完成 " + done + " / " + total;
-    setProg("pack", done, total, T.overview.prepQuick.packOf.replace("{n}", done).replace("{t}", total));
-  }
-  var packLive = false;
-  function fromList(list) { var o = {}; (list || []).forEach(function (k) { o[k] = 1; }); return o; }
-  document.getElementById("packs").addEventListener("click", function (e) {
-    var b = e.target.closest(".item");
-    if (!b) return;
-    var k = b.getAttribute("data-k"), on = !packed[k];
-    if (on) packed[k] = 1; else delete packed[k];
+    document.addEventListener("submit", function (e) {
+      var f = e.target.closest(".ck-add");
+      if (!f) return;
+      e.preventDefault();
+      var t = f.elements.namedItem("t").value.trim(), g = f.elements.namedItem("g"), tm = f.elements.namedItem("team"), btn = f.querySelector("button");
+      if (!t) return;
+      btn.disabled = true; f.querySelector(".ck-err").hidden = true;
+      send({ action: "add", kind: f.getAttribute("data-kind"), text: t, group: g ? g.value : "", team: tm ? tm.checked : false })
+        .catch(function () { btn.disabled = false; f.querySelector(".ck-err").hidden = false; });
+    });
+    document.getElementById("pk-reset").addEventListener("click", function () {
+      askBox(T.prep.resetAsk, T.ask.reset, T.ask.cancel, true).then(function (yes) {
+        if (!yes) return;
+        if (!live) { local = {}; try { localStorage.setItem(PK, "{}"); } catch (y) {} paint(); return; }
+        var before = JSON.stringify(items);
+        items.forEach(function (x) { if (x.kind === "行李") x.doneBy = flip(x.doneBy, false); });
+        paint();
+        send({ action: "reset", kind: "行李" }, before).catch(function () {});
+      });
+    });
     paint();
-    if (!packLive) { save(); return; }
-    syncPost("api/progress", { kind: "packing", key: k, on: on }).then(function (st) { packed = fromList(st.packing); paint(); })
-      .catch(function (x) { console.error("packing_sync_failed", x.message); });
-  });
-  document.getElementById("pk-reset").addEventListener("click", function () {
-    askBox(T.prep.resetAsk, T.ask.reset, T.ask.cancel, true).then(function (yes) {
-      if (!yes) return;
-      packed = {}; paint();
-      if (!packLive) { save(); return; }
-      syncPost("api/progress", { kind: "packing", reset: true }).catch(function (x) { console.error("packing_sync_failed", x.message); });
-    });
-  });
-
-  paint();
-  progress.then(function (st) { if (st) { packLive = true; packed = fromList(st.packing); paint(); } });
+  })();
 
   /* ---------- 選家庭：第一次進站跳出來問；頁首的按鈕可以再叫出來。選了就記下來、重新載入 ----------
      網站有後端（/api/check 回 ok）時，選家庭要輸入家庭密碼，後端核對對了才記下家庭和密碼（nagoya2027.pass）。
@@ -4902,48 +5025,6 @@
       x.querySelector(".box").textContent = done[k] ? "✓" : "";
     });
   });
-
-  /* ---------- 出發前一起確認：登入後同步到 Notion（全團共用），否則記在這支手機上 ---------- */
-  (function () {
-    var box = document.getElementById("todos");
-    if (!box) return;
-    var TD = "nagoya2027.todo", done = {};
-    try { done = JSON.parse(localStorage.getItem(TD)) || {}; } catch (e) { done = {}; }
-    /* 登入、選了家庭、而且有 Notion 的頁面 id：打勾直接改 Notion「已完成」，全團都看得到 */
-    var ids = T.itinerary.reminderIds || {}, live = SYNC && Object.keys(ids).length > 0;
-    function draw() {
-      var n = 0;
-      var all = T.itinerary.remindersDone || [];
-      box.innerHTML = each(T.itinerary.reminders, function (t) {
-        var team = all.indexOf(t) >= 0, on = team || (!live && !!done[t]);
-        if (on) n += 1;
-        return '<button class="item' + (team ? " is-team" : "") + '" type="button" aria-pressed="' + on + '"' + (team && !live ? " disabled" : "") + ' data-k="' + attr(t) + '"><span class="box" aria-hidden="true">' + (on ? "✓" : "") + '</span><span class="tx">' + t + "</span></button>";
-      });
-      var tot = T.itinerary.reminders.length, Q = T.overview.prepQuick;
-      document.getElementById("td-count").textContent = "已確認 " + n + " / " + tot;
-      setProg("todo", n, tot, !tot ? Q.todoNone : n < tot ? Q.todoLeft.replace("{n}", tot - n) : Q.todoDone);
-    }
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest(".item");
-      if (!b) return;
-      var k = b.getAttribute("data-k");
-      if (live && ids[k]) {
-        var all = T.itinerary.remindersDone = T.itinerary.remindersDone || [], on = all.indexOf(k) < 0;
-        if (on) all.push(k); else all.splice(all.indexOf(k), 1);
-        draw();
-        syncPost("api/todos", { id: ids[k], on: on }).catch(function (x) {
-          console.error("todo_sync_failed", x.message);
-          if (on) all.splice(all.indexOf(k), 1); else all.push(k);
-          draw();
-        });
-        return;
-      }
-      if (done[k]) delete done[k]; else done[k] = 1;
-      try { localStorage.setItem(TD, JSON.stringify(done)); } catch (x) {}
-      draw();
-    });
-    draw();
-  })();
 
   /* ---------- 放大卡：地址、日文句子點一下全螢幕放大，再點一下關閉 ---------- */
   (function () {
