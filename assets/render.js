@@ -108,8 +108,8 @@
       return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn pt">' + n + "</span>" + (bar ? '<span class="pbar"><i' + (pct ? ' style="width:' + pct + '%"' : "") + "></i></span>" : "");
     };
     return '<div class="qrow qp">' +
-      '<a class="qb" href="#itinerary" data-jump="todos" data-prog="todo">' + cell("📝", Q.todo, "", true) + "</a>" +
-      '<a class="qb" href="#prep" data-jump="packs" data-prog="pack">' + cell("🧳", Q.pack, "", true) + "</a>" +
+      '<a class="qb" href="#itinerary" data-jump="td-sec" data-prog="todo">' + cell("📝", Q.todo, "", true) + "</a>" +
+      '<a class="qb" href="#prep" data-jump="pk-sec" data-prog="pack">' + cell("🧳", Q.pack, "", true) + "</a>" +
       '<a class="qb" href="#journey" data-jump="v2-ground">' + cell("📌", Q.open, o.left ? Q.openOf.replace("{n}", o.left) : Q.openNone, true, o.total ? Math.round((o.total - o.left) / o.total * 100) : 0) + "</a>" +
       '<a class="qb" href="#shop" data-prog="shop">' + cell("🛍", Q.shop, "") + "</a></div>";
   }
@@ -311,8 +311,8 @@
     return '<div class="lockcard"><p class="lc-t">' + (err ? L.errTitle : L.title) + "</p><p>" + (err ? L.errText : L.text) + "</p>" +
       (err ? "" : '<button type="button" class="lc-go" data-login>' + L.btn + "</button>") + "</div>";
   }
-  function sec(t, n, style) {
-    return '<div class="sec"' + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
+  function sec(t, n, style, id) {
+    return '<div class="sec"' + (id ? ' id="' + id + '"' : "") + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
       (n ? '<span class="sec-n">' + n + "</span>" : "") + '<span class="bar"></span></div>';
   }
   /* 選了組別時，自己那組的卡片加底色和「你們這組」 */
@@ -1139,7 +1139,7 @@
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
         '</p><a href="#journey" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + fold(it.tickets, function (t) { return myWho(t.who); }, todoRow, '<div class="ledger">', "</div>") +
-        sec(it.remindersTitle, '<span id="td-count"></span><span class="sec-prog" data-prog="todo"><span class="pbar"><i></i></span></span>') + '<div class="pack" id="todos"></div>';
+        sec(it.remindersTitle, '<span id="td-count"></span><span class="sec-prog" data-prog="todo"><span class="pbar"><i></i></span></span>', "", "td-sec") + '<div class="pack" id="todos"></div>';
     },
 
     /* 交通頁最上面的動線示意圖：不照比例，只表達先後順序與進出的機場。點的位置、背景、說明在 trip-data.js 的 transport.routeArt；
@@ -1379,13 +1379,31 @@
     if (el.tagName === "DIV") el.outerHTML = html; else { el.innerHTML = html; el.removeAttribute("data-v2"); }
   });
 
+  /* 頁首分頁列往左滑過了，固定在左邊的「總覽」縮成圓圈（style.css 的 .tabs.is-slid）；滑到底了加 .at-end，右邊就不淡出。
+     沒縮的時候記下它的寬度（--home-w），縮了用 margin 補回來，後面的分頁才不會位移 */
+  (function () {
+    var tabs = document.getElementById("tabs"), home = tabs && tabs.querySelector("a");
+    if (!home) return;
+    function width() { if (!tabs.classList.contains("is-slid")) tabs.style.setProperty("--home-w", home.offsetWidth + "px"); }
+    function mark() {
+      width();
+      tabs.classList.toggle("is-slid", tabs.scrollLeft > 2);
+      tabs.classList.toggle("at-end", tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 2);
+    }
+    tabs.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("resize", mark);
+    if ("ResizeObserver" in window) new ResizeObserver(mark).observe(tabs);
+    if ("ResizeObserver" in window) new ResizeObserver(width).observe(home);
+    mark();
+  })();
+
   /* ---------- 頁內跳轉列 ----------
-     行程、交通、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
+     行程、交通、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
      點了捲到那一段；捲到哪段，那段的標籤就亮。往下捲過標籤列時，固定在頁首下面（.is-fixed）。
      不用 position:sticky：手機的分頁軌道是橫向捲動的容器，sticky 黏不住。內容全部照常顯示，沒有收起來的段落。 */
   (function () {
     var bars = [];
-    ["itinerary", "journey", "coupon", "emergency"].forEach(function (p) {
+    ["itinerary", "journey", "prep", "coupon", "emergency"].forEach(function (p) {
       var page = document.getElementById(p), head = page && page.querySelector(".head");
       if (!head) return;
       var secs = [].filter.call(page.querySelectorAll(".sec"), function (s) { return s.querySelector(".sec-t"); });
@@ -1413,9 +1431,16 @@
         if (!fixed) b.slot.style.height = b.nav.offsetHeight + "px";
         b.slot.classList.toggle("is-fixed", fixed);
         if (fixed) { b.nav.style.left = r.left + "px"; b.nav.style.width = r.width + "px"; } else { b.nav.style.left = b.nav.style.width = ""; }
-        /* 亮哪一個：標題已經捲到標籤列下面的最後一段；捲到底就亮最後一段 */
+        /* 沒顯示的段落（例如沒登入時的出發手續）標籤也藏起來 */
+        b.btns.forEach(function (x, i) { x.hidden = !b.secs[i].offsetParent; });
+        /* 亮哪一個：剛點過標籤、還沒自己捲超過 30px，就亮點的那個（捲到頁底時最後幾段捲不到上面）；
+           不然亮標題已經捲到標籤列下面的最後一段；捲到底就亮最後一段 */
         var line = top + b.nav.offsetHeight + 60, on = 0, end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-        b.secs.forEach(function (s, i) { if (s.offsetParent && (end || s.getBoundingClientRect().top < line)) on = i; });
+        if (b.pin != null && Math.abs(window.scrollY - b.pinY) < 30) on = b.pin;
+        else {
+          b.pin = null;
+          b.secs.forEach(function (s, i) { if (s.offsetParent && (end || s.getBoundingClientRect().top < line)) on = i; });
+        }
         if (on === b.on) return;
         b.on = on;
         b.btns.forEach(function (x, i) { x.classList.toggle("on", i === on); });
@@ -1428,6 +1453,10 @@
     function soon() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; tick(); }); }
     window.addEventListener("scroll", soon, { passive: true });
     window.addEventListener("resize", soon);
+    /* 頁首壓縮有 0.3 秒動畫，手指停了高度還在變；手機左右滑換頁時軌道也還在對齊：這兩個也要重算，不然停在中途量到的位置 */
+    var headBar = document.querySelector(".head-bar"), track = document.querySelector(".pages");
+    if (headBar && "ResizeObserver" in window) new ResizeObserver(soon).observe(headBar);
+    if (track) { track.addEventListener("scroll", soon, { passive: true }); track.addEventListener("scrollend", soon, { passive: true }); }
     /* 換頁（section 的 class 變了）也重算一次 */
     if ("MutationObserver" in window) bars.forEach(function (b) { new MutationObserver(soon).observe(b.page, { attributes: true, attributeFilter: ["class"] }); });
     document.addEventListener("click", function (e) {
@@ -1435,6 +1464,12 @@
       if (!t) return;
       /* 直接跳過去：手機上手指一碰，app.js 會重量頁面高度，平滑捲動會被打斷停在原地 */
       t.scrollIntoView({ behavior: "instant" });
+      /* 自己重算一次：直接跳的時候瀏覽器有時不發 scroll 事件，標籤列會停在上一個 */
+      bars.forEach(function (b) {
+        var i = b.btns.indexOf(x);
+        if (i >= 0) { b.pin = i; b.pinY = window.scrollY; }
+      });
+      soon();
     });
     soon();
   })();

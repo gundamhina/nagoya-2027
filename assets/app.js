@@ -197,7 +197,9 @@ document.addEventListener("alpine:init", function () {
         if (bar && "ResizeObserver" in window) new ResizeObserver(barH).observe(bar);
         /* 沒有 ResizeObserver 時：壓縮或展開的動畫（.3 秒）跑完再量一次 */
         barH();
-        this.$watch("cond", function () { setTimeout(barH, 350); });
+        /* 頁首縮成一排膠囊時，那排才能橫向捲：在頁頂換頁（首頁格子跳過來、左右滑）那時候沒對到，縮起來再對一次目前這頁；
+           壓縮動畫（.3 秒）跑完再對一次，字距、間距才是最後的樣子 */
+        this.$watch("cond", function (on) { setTimeout(barH, 350); if (on) { self.syncTabs(); setTimeout(function () { self.syncTabs(); }, 350); } });
         if (this.page === "map") this.cond = true;
 
         this.reveal();
@@ -271,7 +273,12 @@ document.addEventListener("alpine:init", function () {
           var left = a.offsetLeft, right = left + a.offsetWidth;
           var vis0 = tabs.scrollLeft, vis1 = vis0 + tabs.clientWidth;
           var x;
-          if (right + pad > vis1) x = right + pad - tabs.clientWidth;
+          /* 壓縮時左邊固定著「總覽」圓圈和留邊（共 50px），右邊有 36px 淡出：看不完整就把這頁對齊到留邊外面（也是 scroll-snap 的對齊點） */
+          if (document.body.classList.contains("is-cond")) {
+            if (left - 50 < vis0 || right + 36 > vis1) x = left - 50;
+            else return;
+          }
+          else if (right + pad > vis1) x = right + pad - tabs.clientWidth;
           else if (left - pad < vis0) x = left - pad;
           else return;
           x = Math.max(0, Math.min(tabs.scrollWidth - tabs.clientWidth, x));

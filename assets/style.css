@@ -354,8 +354,6 @@ button.tc-pin{cursor:pointer;}
 .jump-slot.is-fixed .jumpbar{position:fixed;top:var(--bar-h,110px);z-index:19;box-shadow:0 6px 8px -6px rgba(0,0,0,.18);}
 .sec.jp-to{scroll-margin-top:calc(var(--bar-h,110px) + 64px);}
 @media print{.jump-slot{display:none;}}
-#todos,#packs{scroll-margin-top:calc(var(--bar-h,110px) + 70px);}   /* 首頁行前四格跳過來時，連上面的標題一起露出來 */
-#todos{scroll-margin-top:calc(var(--bar-h,110px) + 120px);}   /* 出發前確認在行程頁，那頁還有跳轉列 */
 
 /* 頁尾 */
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 26px;
@@ -992,6 +990,22 @@ b,strong{font-synthesis-weight:auto;}
 body.is-cond .tabs{display:flex;overflow-x:auto;white-space:nowrap;gap:6px;padding:4px 0 8px;border-bottom:0;}
 body.is-cond .tabs a{flex-direction:row;gap:5px;padding:3px 10px 3px 8px;border:2px solid var(--edge);border-radius:99px;background:var(--card);font-size:12.5px;}
 body.is-cond .tabs a[aria-current="page"]{background:var(--mustard);}
+/* 「總覽」固定在最左邊，其他分頁從它底下滑過去；滑過了（.is-slid，render.js 加）縮成只有房子圖示的圓圈（字用 font-size:0 藏，讀屏還念得到）。
+   縮小時用 margin-right 補回原本的寬度（--home-w，render.js 量），後面的分頁不會跟著位移；
+   圓圈右邊留 24px 的邊：分頁滑進這段會淡出，不會被圓圈硬切一半；停下來時對齊到留邊外面（scroll-snap，50px），整顆看得到 */
+body.is-cond .tabs{scroll-snap-type:x mandatory;scroll-padding-left:50px;}
+body.is-cond .tabs > a:not(:first-child),body.is-cond .tabs > .tabs-more{scroll-snap-align:start;}
+body.is-cond .tabs::before{content:"";flex:0 0 0;margin-right:-6px;scroll-snap-align:start;}   /* 最左邊的對齊點，滑回來才停得在 0（固定住的總覽本身不能當對齊點） */
+body.is-cond .tabs > a:first-child{position:sticky;left:0;z-index:2;}
+/* 圓圈本身是方的底色（蓋住底下滑過的分頁，圓的四個角才不會露出來），圓圈畫在 ::before */
+body.is-cond .tabs.is-slid > a:first-child{font-size:0;gap:0;flex:0 0 26px;width:26px;height:26px;padding:0;margin-right:calc(var(--home-w,71px) - 26px);align-items:center;justify-content:center;border:0;border-radius:0;background:var(--paper);}
+body.is-cond .tabs.is-slid > a:first-child::before{content:"";position:absolute;inset:0;z-index:-1;border:2px solid var(--edge);border-radius:50%;background:var(--card);}
+body.is-cond .tabs.is-slid > a:first-child[aria-current="page"]::before{background:var(--mustard);}
+/* 淡出：滑過了（.is-slid）圓圈右邊 26–32px 空著、32–50px 淡入；右邊還有分頁沒露出來（沒有 .at-end）最右邊 36px 淡出。
+   打開「更多」時不淡，選單才不會跟著淡掉 */
+body.is-cond .tabs:not(.at-end):not(:has(.tabs-more[open])){-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);}
+body.is-cond .tabs.is-slid.at-end:not(:has(.tabs-more[open])){-webkit-mask-image:linear-gradient(to right,#000 26px,transparent 26px,transparent 32px,#000 50px);mask-image:linear-gradient(to right,#000 26px,transparent 26px,transparent 32px,#000 50px);}
+body.is-cond .tabs.is-slid:not(.at-end):not(:has(.tabs-more[open])){-webkit-mask-image:linear-gradient(to right,#000 26px,transparent 26px,transparent 32px,#000 50px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 26px,transparent 26px,transparent 32px,#000 50px,#000 calc(100% - 36px),transparent);}
 body.is-cond .tabs a .tic{width:16px;height:16px;}
 body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 /* 手機頁首：章印、站名、版號、深淺色排成一行 */
