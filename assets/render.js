@@ -2966,7 +2966,7 @@
     function brief(h) {
       var st = store(h.name) || {}, L = T.shopList ? T.shopList() : null, n = 0, my = 0, out = [N.hereFar.replace("{d}", far(h.m))];
       if (L) L.items.forEach(function (x) { if ((x.shop || []).indexOf(h.name) >= 0 && !L.isBought(x)) { n++; if (x.want.indexOf(L.me) >= 0) my++; } });
-      if (L) out.push(N.hereBuy.replace("{n}", n) + (my ? N.hereMine.replace("{n}", my) : ""));
+      if (L) out.push((n ? N.hereBuy.replace("{n}", n) : N.zero) + (my ? N.hereMine.replace("{n}", my) : ""));
       if (st.fee) out.push(N.hereFee.replace("{f}", st.fee.replace(/（.*?）/g, "")));
       if (st.cash === "可以") out.push(N.hereCashYes); else if (st.cash === "不行") out.push(N.hereCashNo);
       return out.join("・");
@@ -3797,7 +3797,7 @@
         }
         return '<details class="sp-shop" data-shopd="' + attr(s) + '"' + (openShops[s] ? " open" : "") + "><summary>" +
           '<b class="sp-shop-n">' + s + "</b>" + (kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "") +
-          '<span class="sp-shop-c">' + V.buy.replace("{n}", n.length) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
+          '<span class="sp-shop-c">' + (n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
           (skip ? "" : tripLine(s)) +
           (skip ? "" : '<span class="sp-shop-d">' + (s in dist ? "📍 " + V.far.replace("{d}", farTxt(dist[s])) + (distBr[s] ? "（" + distBr[s] + "）" : "") : distMiss[s] ? "📍 " + V.missed : "") +
