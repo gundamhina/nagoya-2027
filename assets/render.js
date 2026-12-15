@@ -111,7 +111,7 @@
       '<a class="qb" href="#itinerary" data-jump="td-sec" data-prog="todo">' + cell("📝", Q.todo, "", true) + "</a>" +
       '<a class="qb" href="#prep" data-jump="pk-sec" data-prog="pack">' + cell("🧳", Q.pack, "", true) + "</a>" +
       '<a class="qb" href="#journey" data-jump="v2-ground">' + cell("📌", Q.open, o.left ? Q.openOf.replace("{n}", o.left) : Q.openNone, true, o.total ? Math.round((o.total - o.left) / o.total * 100) : 0) + "</a>" +
-      '<a class="qb" href="#shop" data-prog="shop">' + cell("🛍", Q.shop, "") + "</a></div>";
+      '<a class="qb" href="#shop" data-spv="item" data-prog="shop">' + cell("🛍", Q.shop, "") + "</a></div>";
   }
   /* 還沒定的：地面交通、門票、要訂位的餐裡標了「待確認」的列，加上「住宿未定」的晚數。全團一起算，不分組 */
   function openCount() {
@@ -843,6 +843,7 @@
         '<button type="button" class="qb qb-wide qb-here here-go"><span class="qi">🏬</span><span class="qt here-t">' + N.hereBtn + '</span><span class="qn here-n">' + N.hereIdle + "</span></button>" +
         '<button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
         '<button type="button" class="qb" data-q="shopnear">' + cell("🛒", N.btn, Q.near) + "</button>" +
+        '<a class="qb" href="#shop" data-spv="item" data-prog="shop">' + cell("🛍", T.overview.prepQuick.shop, '<span class="pt"></span>') + "</a>" +
         '<button type="button" class="qb scan-go">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + "</button>" +
         (T.coupons.fx ? '<a class="qb" href="#coupon">' + cell("🧮", T.fab.calc, Q.calc) + "</a>" : "") +
         '<a class="qb" href="#emergency" data-jump="v2-say">' + cell("🗣", T.fab.say, Q.say) + "</a></div>";
@@ -1239,6 +1240,12 @@
         sec(e.passportTitle) + '<div class="ledger">' + each(e.passport, function (x, i) {
           return '<div class="row row-rem"><span class="no-m" style="font-size:14px">0' + (i + 1) + '</span><span class="cell-t">' + x + "</span></div>";
         }) + "</div>" +
+        /* 不能帶回台灣的東西：平常用不到，收起來，點了才展開 */
+        '<details class="fold is-full" id="v2-ban"><summary>' + e.ban.title + "</summary>" + each(e.ban.groups, function (g) {
+          return '<div class="say-k">' + g.t + '</div><div class="ledger">' + each(g.list, function (x) { return todoRow({ kind: x[0], when: "", title: x[1], text: x[2] || "" }); }) + "</div>";
+        }) + '<p class="fine">' + e.ban.note + each(e.ban.links, function (l) {
+          return ' <a href="' + attr(l.href) + '" target="_blank" rel="noopener noreferrer" style="margin-right:10px;border-bottom:1px solid var(--rule)">' + l.text + "</a>";
+        }) + "</p></details>" +
         sec(e.phrasesTitle, e.phrasesNote) + '<div class="ledger">' + each(e.phrases, say) + "</div>" +
         (e.phraseGroups ? '<div id="v2-say">' + sec(e.phraseGroupsTitle, e.phraseGroupsNote) +
           '<div class="say-k">' + e.sayFav + '</div><div class="ledger thin" id="say-fav">' + sayFav() + "</div>" + each(e.phraseGroups, function (g) {
@@ -1248,13 +1255,13 @@
         }) + "</p>";
     },
 
-    /* 待購頁：清單本身在下面的待購清單區塊畫 */
+    /* 逛街頁：店家和待購清單在下面的待購清單區塊畫 */
     "shop-lead": function () { return T.coupons.shopping.lead; },
     /* 分帳頁：內容在下面的分帳區塊畫 */
     "split-lead": function () { return T.ledger.lead; },
     split: function () { return '<div class="lg" id="lg"><p class="fine">' + T.ledger.loading + "</p></div>"; },
     shop: function () {
-      return sec(T.coupons.shopping.title, '<span id="sp-count"></span>', "margin-top:0") + '<div class="sp" id="sp"></div>';
+      return '<div class="sp" id="sp"></div>';
     },
     coupon: function () {
       /* 中部機場這樣走：每一步一張卡，左邊插圖（照中部機場官網的照片畫，顏色用 CSS 變數，深色模式跟著換），右邊短句 */
@@ -1549,7 +1556,7 @@
     prep: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12.5l2 2 4-4"/>',
     coupon: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',   /* 購物頁：購物袋 */
     split: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M7 9.5v5M17 9.5v5"/>',   /* 分帳頁：鈔票 */
-    shop: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',   /* 待購頁：打勾清單 */
+    shop: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/>',   /* 逛街頁：打勾清單 */
     emergency: '<path d="M12 4 21 19H3z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".6"/>'
   };
   Array.prototype.forEach.call(document.querySelectorAll(".tabs a"), function (a) {
@@ -2799,7 +2806,7 @@
   })();
 
   /* ---------- 首頁「我在店裡」 ----------
-     列出待購清單裡所有的店家（我們家要買、還沒買的幾樣／全部幾樣），點一下跳到待購頁，篩好那家店：
+     列出待購清單裡所有的店家（我們家要買、還沒買的幾樣／全部幾樣），點一下跳到逛街頁，篩好那家店：
      那家店有我們家要買的，就只列我們家要買、還沒買的；沒有就列那家店的全部。
      同時問一次手機的位置，用 OpenStreetMap 的 Nominatim 查清單上的每一家店在不在附近 300 公尺內（店名用 near.q 的日文），
      查到的排前面（近的先）、標「你附近 · 約幾公尺」。商店街、地下街裡定位常偏 100 公尺以上，所以範圍放寬一點。
@@ -2876,7 +2883,7 @@
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
         .then(function (j) { var d = j.map(function (x) { return meters(lat, lon, +x.lat, +x.lon); }); return d.length ? Math.min.apply(null, d) : null; });
     }
-    T.shopNear = near; T.shopMeters = meters;   /* 待購頁「照店家看」算距離也用 */
+    T.shopNear = near; T.shopMeters = meters;   /* 逛街頁「店家」算距離也用 */
     /* 測試面板的「位置」：網址有 at=緯度,經度 就用它，不問手機 */
     var testAt = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
     function locate() {
@@ -3468,7 +3475,7 @@
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, byShop = false, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", area = "", day = "", pending = null, msg = "", savedAt = 0, stale = false;
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, byShop = true, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", area = "", day = "", pending = null, msg = "", savedAt = 0, stale = false;
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -3671,9 +3678,9 @@
       if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
       return !cats.length || cats.indexOf(x.cat) >= 0;
     }
-    /* 這家店在行程的哪幾天：拿地點表的分店（店家同名，或地點本身就叫這個名字，例如名古屋站）跟「時間軸」每天連到的地點比，500 公尺內算順路。
-       連到 3 天以上的地點是住處（每天早晚都在），不拿來比，不然住處旁邊的店會每天都算順路。
-       回傳 { br 分店, days: [{ date, n 行程的地點, m 公尺, on 行程就是排這裡 }] }，一天只留最近的那個點 */
+    /* 這家店在行程的哪幾天：拿地點表的分店（店家同名，或地點本身就叫這個名字，例如名古屋站）跟「時間軸」每天連到的地點比，直線 800 公尺內就算。
+       連到 3 天以上的地點是住處（每天早晚都在），分開算成「住處附近」，不然住處旁邊的店會每天都算順路。
+       回傳 { br 分店, days: [{ date, n 行程的地點, m 公尺, on 行程就是排這裡 }], home: [{ n 住處, m 公尺, dates }] }，白天一天只留最近的那個點 */
     var trips = {}, atDays = {};
     T.itinerary.days.forEach(function (d) {
       var seen = {};
@@ -3681,30 +3688,40 @@
     });
     function tripOf(s) {
       if (trips[s]) return trips[s];
-      var br = places().filter(function (p) { return p.shop === s || plain(p.name) === s; }), days = [];
+      var br = places().filter(function (p) { return p.shop === s || plain(p.name) === s; }), days = [], home = [];
       T.itinerary.days.forEach(function (d) {
         var best = null;
         (d.plan || []).forEach(function (p) { (p.at || []).forEach(function (a) { br.forEach(function (b) {
-          if (!a.ll || !b.ll || !T.shopMeters || atDays[a.n] > 2) return;
-          var m = T.shopMeters(a.ll[0], a.ll[1], b.ll[0], b.ll[1]);
-          if (m <= 500 && (!best || m < best.m)) best = { date: d.date, n: plain(a.n), m: m, on: plain(a.n) === plain(b.name) };
+          if (!a.ll || !b.ll || !T.shopMeters) return;
+          var m = T.shopMeters(a.ll[0], a.ll[1], b.ll[0], b.ll[1]), n = plain(a.n);
+          if (m > 800) return;
+          if (atDays[a.n] > 2) {
+            var h = home.filter(function (x) { return x.n === n; })[0];
+            if (!h) home.push(h = { n: n, m: m, dates: [] });
+            h.m = Math.min(h.m, m);
+            if (h.dates.indexOf(d.date) < 0) h.dates.push(d.date);
+          } else if (!best || m < best.m) best = { date: d.date, n: n, m: m, on: n === plain(b.name) };
         }); }); });
         if (best) days.push(best);
       });
-      return (trips[s] = { br: br, days: days });
+      return (trips[s] = { br: br, days: days, home: home });
     }
     function tripLine(s) {
       var V = S.byShop, t = tripOf(s);
-      if (!t.days.length) return '<span class="sp-shop-t">📅 ' + (t.br.length ? V.tripNo : V.tripUnknown) + "</span>";
+      function link(date, txt) { return '<a href="#itinerary" data-jump="v2-day-' + date.replace("/", "-") + '">' + txt + "</a>"; }
+      if (!t.days.length && !t.home.length) return '<span class="sp-shop-t">📅 ' + (t.br.length ? V.tripNo : V.tripUnknown) + "</span>";
       return '<span class="sp-shop-t sp-trip">' + each(t.days, function (d) {
-        return '<a href="#itinerary" data-jump="v2-day-' + d.date.replace("/", "-") + '">' + (d.on ? "📅 " + d.date + " " + V.tripOn : "🚶 " + d.date + " " + V.tripNear.replace("{n}", d.n).replace("{d}", farTxt(d.m))) + "</a>";
+        return link(d.date, d.on ? "📅 " + d.date + " " + V.tripOn : "🚶 " + d.date + " " + (d.m < 50 ? V.tripIn : V.tripNear).replace("{n}", d.n).replace("{d}", farTxt(d.m)));
+      }) + each(t.home, function (h) {
+        return link(h.dates[0], "🏨 " + h.dates[0] + (h.dates.length > 1 ? "–" + h.dates[h.dates.length - 1] : "") + " " + V.tripHome.replace("{n}", h.n).replace("{d}", farTxt(h.m)));
       }) + "</span>";
     }
-    /* 照店家看的地區、日期篩選：跟地圖頁一樣，選了一個另一個就回到全部。日期只列有店家的那幾天；"@none" 是還沒排進行程的 */
+    /* 逛街頁店家的地區、日期篩選：跟地圖頁一樣，選了一個另一個就回到全部。每一天都列，沒有店家的那天顏色淡一點；"@none" 是還沒排進行程的 */
+    function dayTrip(s) { return tripOf(s).days.some(function (d) { return d.date === day; }); }
     function inTrip(s) {
       var t = tripOf(s);
       if (area) return area === "@none" ? !t.br.length : t.br.some(function (p) { return p.city === area; });
-      if (day) return day === "@none" ? !t.days.length : t.days.some(function (d) { return d.date === day; });
+      if (day) return day === "@none" ? !t.days.length && !t.home.length : dayTrip(s) || t.home.some(function (h) { return h.dates.indexOf(day) >= 0; });
       return true;
     }
     function tripFilters() {
@@ -3714,32 +3731,38 @@
         if (!t.br.length) lost = true;
         t.br.forEach(function (p) { if (p.city && cs.indexOf(p.city) < 0) cs.push(p.city); });
         t.days.forEach(function (d) { ds[d.date] = 1; });
+        t.home.forEach(function (h) { h.dates.forEach(function (d) { ds[d] = 1; }); });
       });
       function row(cls, lab, key, cur, list) {
-        return '<div class="pl-city sp-filter ' + cls + '"><span class="sp-flab">' + lab + "</span>" + each(list, function (o) { return '<button type="button" data-' + key + '="' + attr(o[0]) + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>"; }) + "</div>";
+        return '<div class="pl-city sp-filter ' + cls + '"><span class="sp-flab">' + lab + "</span>" + each(list, function (o) { return '<button type="button" data-' + key + '="' + attr(o[0]) + '" aria-pressed="' + (cur === o[0]) + '"' + (o[2] ? ' class="is-off"' : "") + ">" + o[1] + "</button>"; }) + "</div>";
       }
-      var dates = T.itinerary.days.map(function (d) { return d.date; }).filter(function (d) { return ds[d]; });
+      var dates = T.itinerary.days.map(function (d) { return d.date; });
       return (cs.length ? row("", V.areaLabel, "area", area, [["", S.all]].concat(cs.map(function (c) { return [c, c]; }), lost ? [["@none", V.areaNone]] : [])) : "") +
-        (dates.length ? row("", V.dayLabel, "sday", day, [["", S.all]].concat(dates.map(function (d) { return [d, T.today && T.today.date === d ? U.today + " " + d : d]; }), [["@none", U.noDay]])) : "");
+        (dates.length ? row("", V.dayLabel, "sday", day, [["", S.all]].concat(dates.map(function (d) { return [d, T.today && T.today.date === d ? U.today + " " + d : d, !ds[d]]; }), [["@none", U.noDay]])) : "");
     }
-    /* 照店家看：一家一張卡，收起來就看得到介紹、要買幾樣、退稅；點開是完整退稅和這家的商品（商品卡跟照商品看一樣）。
+    function itemsAt(shown, s) { return shown.filter(function (x) { return (x.shop || []).indexOf(s) >= 0; }); }
+    /* 要列哪幾家（篩選後），上面「店家」按鈕的數字也用這個 */
+    function shopList(shown) {
+      var list = (T.stores || []).map(function (o) { return o.name; });
+      knownShops().forEach(function (s) { if (list.indexOf(s) < 0 && itemsAt(shown, s).length) list.push(s); });
+      return list.filter(function (s) { return (S.near.skip.indexOf(s) < 0 || itemsAt(shown, s).length) && (!shops.length || shops.indexOf(s) >= 0) && inTrip(s); });
+    }
+    /* 逛街頁店家：一家一張卡，收起來就看得到介紹、要買幾樣、退稅；點開是完整退稅和這家的商品（商品卡跟待購清單一樣）。
        Notion「店家」表的每一家都列（還沒有要買的也列，排在後面），再加上待購清單裡出現、但店家表沒有的；有選「店家」篩選就只列選的那幾家。
        商品照樣套用篩選；一樣東西填了兩家店，兩家都會列。退稅資料在 Notion「店家」表 */
     function shopCards(shown) {
       var X = S.near.tax, V = S.byShop;
-      function at(s) { return shown.filter(function (x) { return (x.shop || []).indexOf(s) >= 0; }); }
+      function at(s) { return itemsAt(shown, s); }
       function left(its) { return its.filter(function (x) { return !isBought(x); }); }
       /* 地圖：算過距離、最近的是地點表的分店就開那家；不然用日文店名搜尋，Google 地圖會列出你附近的分店 */
       function mapOf(s, st) {
         var pl = distBr[s] && places().filter(function (p) { return p.shop === s && p.name.replace(/<[^>]+>/g, "") === distBr[s]; })[0];
         return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pl ? pl.q || distBr[s] : st.ja || S.near.q[s] || s);
       }
-      var list = (T.stores || []).map(function (o) { return o.name; });
-      knownShops().forEach(function (s) { if (list.indexOf(s) < 0 && at(s).length) list.push(s); });
-      list = list.filter(function (s) { return S.near.skip.indexOf(s) < 0 || at(s).length; });
-      if (shops.length) list = list.filter(function (s) { return shops.indexOf(s) >= 0; });
-      list = list.filter(inTrip);
+      var list = shopList(shown);
       list.sort(function (a, b) { return left(at(b)).length - left(at(a)).length; });
+      /* 選了日期：白天順路的在前，只有住處附近的在後 */
+      if (day && day !== "@none") list.sort(function (a, b) { return dayTrip(b) - dayTrip(a); });
       /* 算過距離就照距離排，近的在前；查不到距離的排在後面 */
       if (Object.keys(dist).length) list.sort(function (a, b) { return (a in dist ? dist[a] : 1e12) - (b in dist ? dist[b] : 1e12); });
       var none = area || day ? [] : shown.filter(function (x) { return !(x.shop || []).length; });
@@ -3767,7 +3790,7 @@
       }
       return '<button type="button" class="tp-all sp-dist">' + V.dist + "</button>" + (distMsg ? '<p class="fine sp-dist-msg">' + distMsg + "</p>" : "") +
         '<div class="sp-byshop">' + each(list, function (s) { return box1(s, at(s), (T.stores || []).filter(function (o) { return o.name === s; })[0] || {}); }) +
-        (none.length ? box1(V.noShop, none, {}) : "") + (list.length || none.length ? "" : '<p class="fine">' + V.noStore + "</p>") + "</div>";
+        (none.length ? box1(V.noShop, none, {}) : "") + (list.length || none.length ? "" : '<p class="fine">' + (day && day !== "@none" ? V.noStoreDay : V.noStore) + "</p>") + "</div>";
     }
     function draw() {
       var have = [], haveShops = knownShops();
@@ -3775,12 +3798,11 @@
       cats = cats.filter(function (c) { return have.indexOf(c) >= 0; });
       shops = shops.filter(function (c) { return haveShops.indexOf(c) >= 0; });
       var shown = items.filter(passes);
-      document.getElementById("sp-count").textContent = items.length ? items.length + " 樣" : "";
       setProg("shop", 0, 0, items.length ? T.overview.prepQuick.shopOf.replace("{n}", items.length) : T.overview.prepQuick.shopNone);
       box.innerHTML = (stale && savedAt ? '<p class="sp-msg">' + S.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
-        (items.length ? '<div class="pl-city sp-filter sp-view"><span class="sp-flab">' + S.byShop.label + "</span>" +
-          '<button type="button" data-v="item" aria-pressed="' + !byShop + '">' + S.byShop.item + '</button><button type="button" data-v="shop" aria-pressed="' + byShop + '">' + S.byShop.shop + "</button></div>" +
+        (items.length ? '<div class="pl-city sp-view"><button type="button" data-v="shop" aria-pressed="' + byShop + '">' + S.byShop.shop + "<b>" + shopList(shown).length + "</b></button>" +
+          '<button type="button" data-v="item" aria-pressed="' + !byShop + '">' + S.byShop.item + "<b>" + items.length + "</b></button></div>" +
           '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" +
             '<label class="sp-hide"><input type="checkbox" data-t="notmine"' + (hideMine ? " checked" : "") + ">" + S.hideMine + "</label>" : "") +
           '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label>" +
@@ -3878,7 +3900,7 @@
       else if (k === "bought") hideBought = e.target.checked; else if (k === "nobody") hideNobody = e.target.checked; else return;
       draw();
     });
-    /* 照店家看「算離我多遠」：先用地點表的分店（馬上有），再一家一家問 OpenStreetMap 2 公里內最近的分店（一秒一家）。
+    /* 逛街頁店家「算離我多遠」：先用地點表的分店（馬上有），再一家一家問 OpenStreetMap 2 公里內最近的分店（一秒一家）。
        網址有 at=緯度,經度 就用它，不問手機 */
     function places() { return (T.transport.places || {}).list || []; }
     function farTxt(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(1) + " 公里"; }
@@ -3908,7 +3930,7 @@
       distMsg = V.locating; draw();
       navigator.geolocation.getCurrentPosition(function (p) { go(p.coords.latitude, p.coords.longitude); }, function () { distMsg = V.noLoc; draw(); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
     }
-    /* 照店家看：記住哪幾家點開了，重畫（例如按已買）時保持打開 */
+    /* 逛街頁店家：記住哪幾家點開了，重畫（例如按已買）時保持打開 */
     box.addEventListener("toggle", function (e) { var d = e.target; if (d.classList && d.classList.contains("sp-shop")) openShops[d.getAttribute("data-shopd")] = d.open; }, true);
     box.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -3945,6 +3967,11 @@
       cats = []; shops = [shop]; mineOnly = !!onlyMine; hideMine = false; byShop = false; hideBought = !!onlyMine; hideNobody = false; draw();
       setTimeout(function () { var r = box.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top - 120, behavior: "smooth" }); }, 350);
     };
+    /* 從分頁列進來是店家；首頁的「待購」（data-spv="item"）進來是待購清單 */
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest('a[href="#shop"]');
+      if (a) { byShop = a.getAttribute("data-spv") !== "item"; draw(); }
+    });
     /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */
     liveData("api/shopping", function (j, at) {
       if (!j.items) return;
@@ -3956,7 +3983,7 @@
      帳目在 Notion「帳目」（/api/ledger）。一筆＝誰付了多少、要哪幾家分、怎麼分。日圓和台幣分開結算。
      每家分多少：分人頭＝大人＋小孩；不算小孩＝大人；小孩算0.5＝大人＋小孩÷2；一家一份＝每家 1 份；自訂＝照比例（代購時是份數）。
      結算：每家「付了」減「該分」，正的要收、負的要付，再配成最少幾筆轉帳。人數來自 Notion「旅伴」的大人數、小孩數。
-     記一筆的視窗（T.ledgerOpen）待購頁按「已買」時也會叫出來。 */
+     記一筆的視窗（T.ledgerOpen）逛街頁按「已買」時也會叫出來。 */
   (function () {
     var box = document.getElementById("lg");
     if (!box || T.guest || !FAM) return;

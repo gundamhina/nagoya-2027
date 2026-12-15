@@ -1189,6 +1189,11 @@ button.wx-now{font-family:inherit;cursor:pointer;}   /* 點了打開未來一週
 .fold > summary::after{content:"展開 ▾";margin-left:auto;font-size:12px;color:var(--body);border:2px solid var(--edge);border-radius:99px;padding:1px 10px;background:var(--card);white-space:nowrap;}
 .fold[open] > summary::after{content:"收起 ▴";}
 .fold > :not(summary){opacity:.62;}
+.fold.is-full > :not(summary){opacity:1;}   /* 緊急頁「不能帶回台灣」：只是收起來，不是別組的內容，不變淡 */
+.fold.is-full .ground{grid-template-columns:44px minmax(0,1fr);gap:0 8px;padding:9px 0;}
+.fold.is-full .ground .ti{font-size:15px;line-height:1.6;letter-spacing:.02em;}
+.fold.is-full .ground .body{gap:2px;}
+.fold.is-full .ground p{margin:2px 0 0;font-size:12.5px;line-height:1.6;}
 .fold > .sec:first-of-type{margin-top:clamp(20px,2.6vw,30px);}
 @media (hover:hover) and (pointer:fine){.fold > summary:hover{border-color:var(--edge);color:var(--ink);}}
 /* 城市地圖只剩一張時不用留兩欄 */
@@ -1629,6 +1634,9 @@ html:has(#map.is-active){overflow-y:hidden;}
 .plink{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:4px;font-size:12px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:50%;vertical-align:2px;text-decoration:none;}
 /* ── 待購清單 ── */
 .sp-filter{margin-top:12px;align-items:center;}
+.sp-view{flex-wrap:nowrap;margin-top:0;}   /* 逛街頁最上面兩顆：店家、待購清單，各佔一半 */
+.sp-view button{flex:1;padding:9px 10px;font-size:16px;font-weight:700;}
+.sp-view b{margin-left:8px;font-size:13px;opacity:.75;}
 .sp-toggles{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;}
 .sp-hide{display:flex;align-items:center;gap:4px;font-size:13.5px;color:var(--body);}
 .sp-filter{margin-top:8px;}
