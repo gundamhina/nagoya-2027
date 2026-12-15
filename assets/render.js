@@ -9,6 +9,41 @@
   function dash(s) { return s.replace("–", " — "); }
   /* 開車分鐘 → 「3 小時 21 分」 */
   function hm(m) { m = Math.round(m); return m < 60 ? m + " 分" : Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分" : ""); }
+  /* 日圓匯率：一天一筆的市場中間價（frankfurter.dev，免費、不用金鑰，只送日期和幣別），存在手機，離線就用上次抓到的。
+     need(從哪天, 抓到新的要做什麼)、on(日期)＝那天的匯率（還沒到、沒有的日期用前面最近的一天）、last()＝最新一筆 */
+  var FX = (function () {
+    var KEY = "nagoya2027.fxdays", c = { from: "", at: 0, r: {} };
+    try { c = JSON.parse(localStorage.getItem(KEY)) || c; } catch (e) {}
+    function days() { return Object.keys(c.r).sort(); }
+    function pick(d) { return d ? { date: d, rate: c.r[d], md: +d.slice(5, 7) + "/" + +d.slice(8) } : null; }
+    function last() { return pick(days().pop()); }
+    function on(date) { var l = days(); return pick(l.filter(function (d) { return d <= date; }).pop() || l[0]); }
+    function need(from, cb) {
+      var week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+      if (!/^20\d\d-\d\d-\d\d$/.test(from) || from > week) from = week;
+      var had = c.from && c.from <= from;
+      if (had && Date.now() - c.at < 3 * 36e5) return;
+      fetch("https://api.frankfurter.dev/v2/rates?base=JPY&quotes=TWD&from=" + (had ? last().date : from), { referrerPolicy: "no-referrer", credentials: "omit" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (l) {
+          l.forEach(function (x) { if (x.rate > 0) c.r[x.date] = Math.round(x.rate * 1e4) / 1e4; });
+          if (!last()) return;
+          if (!c.from || from < c.from) c.from = from;
+          c.at = Date.now();
+          try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
+          cb();
+        }).catch(function (x) { console.warn("fx_failed", x.message); });
+    }
+    return { need: need, on: on, last: last };
+  })();
+  /* 店家的退稅公司（Notion「店家」表）→ 購物頁手續費表裡那一組（有沒有 APP、怎麼登錄寫在那裡） */
+  function taxCo(st) { return st.co ? (T.coupons.tax.fees || []).filter(function (g) { return g.co.indexOf(st.co) >= 0; })[0] || null : null; }
+  /* 退稅公司的顏色（style.css 的 .co-*） */
+  function coCls(co) { return /J-TaxRefund/.test(co) ? "co-jtr" : /JPrefund/.test(co) ? "co-jpr" : /PIE VAT/.test(co) ? "co-pie" : /Global Blue/.test(co) ? "co-gb" : ""; }
+  function taxCoRows(st, X) {
+    var g = taxCo(st);
+    return g ? [[X.co, st.co + "・" + g.app.tag], [X.coHow, g.app.how]] : [[X.co, X.coNone]];
+  }
   /* 時間軸一列有交通方式就是「移動」，沒有就是「地點」。移動寫公里與時間；開車量只算第一個方案（沒分方案的都算） */
   function legKm(p) { return [p.km ? Math.round(p.km) + " km" : "", p.min ? hm(p.min) : ""].filter(Boolean).join(" · "); }
   /* 飛機那一段的班機：從交通頁的航班（transport.flights）找當天、這一段那幾組的班機，同一班只列一次 */
@@ -1316,44 +1351,21 @@
           }) + "</ol>" +
           '<div class="tx-card tx-gate"><span class="tx-k">' + t.gate.k + '</span><span class="tx-big">' + t.gate.big + "<small>" + t.gate.unit + "</small></span>" +
           each(t.gate.rows, function (r) { return "<p>" + r + "</p>"; }) + "</div>" +
-          /* 手續費：照退稅公司分組，一組一張小表 */
-          '<div class="tx-card tx-fee"><p class="tx-h">' + t.feeTitle + '</p><div class="tx-grps">' + each(t.fees, function (g) {
-            return '<div class="tx-grp"><p class="tx-co">' + g.co + "<small>" + g.sub + "</small></p><dl>" + each(g.rows, function (r) {
-              return "<div><dt>" + r[0] + "</dt><dd" + (r[1] === "0" ? ' class="is-zero"' : "") + ">" + r[1] + "</dd></div>";
-            }) + "</dl>" + (g.note ? '<p class="tx-gn">' + g.note + "</p>" : "") + "</div>";
+          /* 退稅公司：一家一個顏色，底下是要不要裝 APP、怎麼登錄，再一家店一列（logo、手續費、中部機場能不能領現金）。
+             logo 是維基共享資源上的檔名，沒有就用日文字樣；載不到就只剩店名 */
+          '<div class="tx-card tx-fee"><p class="tx-h">' + t.feeTitle + "</p>" +
+          '<div class="tx-air"><svg viewBox="0 0 120 120" aria-hidden="true">' + AIRPIC.cash + "</svg><div>" + each(t.cashLines, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }) + "</div></div>" +
+          '<div class="tx-grps">' + each(t.fees, function (g) {
+            return '<div class="tx-grp ' + coCls(g.co) + '"><p class="tx-co">' + g.co + "<small>" + g.sub + "</small></p>" +
+              '<p class="tx-app"><b>' + g.app.tag + "</b>" + g.app.how + (g.app.warn ? '<span class="tx-appw">' + g.app.warn + "</span>" : "") + (g.app.cash ? "<span>" + g.app.cash + "</span>" : "") + '<a class="inline-link" href="' + attr(g.app.href) + '" target="_blank" rel="noopener noreferrer">' + g.app.link + " ↗</a></p>" +
+              '<p class="tx-th"><span>店家</span><span>手續費</span></p><ul class="tx-shops">' + each(g.rows, function (r) {
+                var pic = r[3] ? '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(r[3]) + '?width=200" alt="" loading="lazy" onerror="this.remove()">' : r[4] ? '<span class="tx-word" style="color:' + r[5] + '">' + r[4] + "</span>" : "";
+                return '<li><span class="tx-logo">' + pic + '</span><span class="tx-shop"><b>' + r[0] + '</b><small class="tx-c' + r[2] + '">' + t.cashMark[r[2]] + '</small></span><span class="tx-pct' + (r[1] === "0" ? " is-zero" : "") + '">' + r[1] + "</span></li>";
+              }) + "</ul>" + (g.note ? '<p class="tx-gn">' + g.note + "</p>" : "") + "</div>";
           }) + '</div><p class="tx-note">' + t.feeNote + "</p></div>" +
           '<div class="tx-card tx-pay"><p class="tx-h">💳 ' + t.payTitle + "</p><ul>" + each(t.pay, function (r) {
             return '<li class="tx-' + r[0] + '"><span class="tx-m" aria-hidden="true">' + mark[r[0]] + "</span><b>" + r[1] + '</b><span class="tx-d">' + r[2] + "</span></li>";
           }) + '</ul><p class="tx-note">' + t.payNote + "</p></div>" +
-          /* 機場領現金：樹狀圖。上面兩台機器，線分下來到三欄（藍線只到左欄、紅線只到右欄、兩條匯到中間）；
-             中部沒有的機台和它獨有的那欄變淡。線用 SVG 畫，寬 300 對應三欄（欄中心 50、150、250，機器在 100、200） */
-          (t.cashShops ? (function (k) {
-            /* 店家：[名稱, logo 檔名（維基共享資源）, 沒 logo 時的日文字樣, 字樣顏色]。logo 載不到就只剩名稱 */
-            function shops(l) {
-              return '<ul class="cj-shops">' + each(l, function (s) {
-                var pic = s[1] ? '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(s[1]) + '?width=200" alt="" loading="lazy" onerror="this.remove()">' :
-                  s[2] ? '<span class="cj-word" style="color:' + s[3] + '">' + s[2] + "</span>" : "";
-                return '<li><span class="cj-logo">' + pic + "</span><small>" + s[0] + "</small></li>";
-              }) + "</ul>";
-            }
-            /* 機台插圖：用機場那段的 Cash Japan 機台，換螢幕顏色和字 */
-            function mach(m) {
-              var p = AIRPIC.cash;
-              if (m.screen) p = p.replace('class="ap-o ap-b"', 'class="ap-o ' + m.screen + '"').replace(">CASH<", ">" + m.l1 + "<").replace(">JAPAN<", ">" + m.l2 + "<");
-              return '<svg class="cj-pic" viewBox="0 0 120 120" aria-hidden="true">' + p + "</svg>";
-            }
-            return '<div class="tx-card tx-cash"><p class="tx-h">🏧 ' + k.title + '</p><p class="cj-head">' + k.head + "</p>" +
-              '<div class="cj-tree"><div class="cj-mach">' + each(k.machines, function (m) {
-                return '<div class="cj-m cj-' + m.c + (m.off ? " is-off" : "") + '">' + mach(m) + "<b>" + m.n + "</b><small>" + m.where + "</small></div>";
-              }) + "</div>" +
-              '<svg class="cj-lines" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">' +
-              '<path class="cj-l-blue is-off" d="M100 0V14H50V36"/><path class="cj-l-red" d="M200 0V14H250V36"/><path class="cj-l-purple" d="M100 14H200M150 14V36"/></svg>' +
-              '<div class="cj-cols">' + each(k.cols, function (c) {
-                return '<div class="cj-col cj-' + c.c + (c.off ? " is-off" : "") + '"><p class="cj-t">' + c.t + "</p>" + shops(c.shops) + "</div>";
-              }) + "</div></div>" +
-              '<div class="cj-none"><p class="cj-t">✕ ' + k.none.t + "</p>" + shops(k.none.shops) + "</div>" +
-              '<p class="cj-fee">' + k.fee + "</p>" + '<p class="tx-note">' + k.note + "</p></div>";
-          })(t.cashShops) : "") +
           '<div class="tx-card tx-warn"><p class="tx-h">⚠️ ' + t.warnTitle + "</p><ul>" + each(t.warns, function (r) {
             return '<li><span class="tx-ico" aria-hidden="true">' + r[0] + "</span><b>" + r[1] + "</b><small>" + r[2] + "</small></li>";
           }) + "</ul></div></div>";
@@ -1365,7 +1377,7 @@
         '<div class="fx-items" id="fx-items"></div><button type="button" class="fx-add">＋ 加一件</button>' +
         '<div class="fx-sum"><span class="fx-in"><span class="k">合計（日圓）</span><span class="v" id="fx-total">0</span></span>' +
         '<span class="fx-eq">≈</span><span class="fx-out"><span class="k">台幣</span><span class="v" id="fx-twd">—</span></span></div>' +
-        '<label class="fx-rate"><span class="k">匯率</span><input type="number" inputmode="decimal" step="0.001" min="0" id="fx-rate" enterkeyhint="done" value="' + f.rate + '"></label>' +
+        '<label class="fx-rate"><span class="k">匯率</span><input type="number" inputmode="decimal" step="0.0001" min="0" id="fx-rate" enterkeyhint="done" value="' + f.rate + '"></label><p class="fx-live" id="fx-live"></p>' +
         '<div class="fx-q">' + each([1000, 3000, 5000, 10000, 30000], function (v) { return '<button type="button" data-jpy="' + v + '">' + v.toLocaleString("en-US") + "</button>"; }) + "</div>" +
         (c.tax ? '<div class="fx-tax"><span class="k">退稅</span><p class="v" id="fx-tax">' + c.tax.calc.hint + "</p></div>" : "") +
         '</div><p class="fine">' + f.note + "</p>" : "";
@@ -2388,14 +2400,21 @@
   /* ---------- 日圓換算：一件商品一格加總，換台幣、算退稅。匯率記在這支手機上 ----------
      每格可以按「食品」改用 8% 算（未稅＝含稅÷1.08，退稅＝含稅×8/108），其他是 10%。
      標價是未稅（税抜、本体価格、免税価格）的，按那格的「含稅」切成「未稅」：合計照含稅加上稅，門檻照未稅算。
-     退稅門檻看未稅合計是否滿 5,000（同一天同一家店）；機場領現金的手續費用 10% 估。 */
+     退稅門檻看未稅合計是否滿 5,000（同一天同一家店）；機場領現金的手續費用 10% 估。
+     匯率自動帶最新一天的；自己改過就用改的（記在這支手機），按「改回」才換回自動。 */
   (function () {
     var box = document.getElementById("fx");
     if (!box) return;
-    var FX = "nagoya2027.fx", items = document.getElementById("fx-items"), rate = document.getElementById("fx-rate");
+    var KEY = "nagoya2027.fx", items = document.getElementById("fx-items"), rate = document.getElementById("fx-rate");
     var total = document.getElementById("fx-total"), out = document.getElementById("fx-twd"), taxOut = document.getElementById("fx-tax");
     var C = T.coupons.tax && T.coupons.tax.calc;
-    try { var saved = parseFloat(localStorage.getItem(FX)); if (saved > 0) rate.value = saved; } catch (e) {}
+    var live = document.getElementById("fx-live"), F = T.coupons.fx, own = false;
+    try { var saved = parseFloat(localStorage.getItem(KEY)); if (saved > 0) { rate.value = saved; own = true; } } catch (e) {}
+    function showRate() {
+      var l = FX.last();
+      if (!own && l) rate.value = l.rate;
+      live.innerHTML = !l ? (own ? "" : F.liveNone.replace("{r}", F.rate)) : own ? F.liveOwn + '<button type="button" class="fx-back">' + F.liveBack.replace("{d}", l.md).replace("{r}", l.rate) + "</button>" : F.live.replace("{d}", l.md);
+    }
     function yen(n) { return Math.round(n).toLocaleString("en-US"); }
     function row(v) {
       var n = items.children.length + 1;
@@ -2467,10 +2486,18 @@
       }
     });
     rate.addEventListener("input", function () {
-      try { if (parseFloat(rate.value) > 0) localStorage.setItem(FX, rate.value); } catch (e) {}
+      if (parseFloat(rate.value) > 0) { own = true; try { localStorage.setItem(KEY, rate.value); } catch (e) {} showRate(); }
       calc();
     });
+    live.addEventListener("click", function (e) {
+      if (!e.target.closest(".fx-back")) return;
+      own = false;
+      try { localStorage.removeItem(KEY); } catch (x) {}
+      showRate(); calc();
+    });
+    showRate();
     calc();
+    FX.need("", function () { showRate(); calc(); });
   })();
 
   /* ---------- 示意地圖上的「我在哪」 ----------
@@ -2836,7 +2863,7 @@
     /* 選了店：跳窗換成這家店的畫面，上面退稅（Notion「店家」表的退稅手續費、中部領現金、退稅提醒），下面在這家要買的（沒買的，自己家要的排前面） */
     function storeView(s, guessed) {
       var st = store(s) || {}, X = N.tax, L = T.shopList ? T.shopList() : null;
-      var rows = [[X.fee, st.fee || X.feeNone]];
+      var rows = taxCoRows(st, X).concat([[X.fee, st.fee || X.feeNone]]);
       if (st.cash === "可以") rows.push([X.cash, X.cashYes]);
       else if (st.cash === "不行") rows.push([X.cash, X.cashNo]);
       if (st.taxTip) rows.push([X.tip, st.taxTip]);
@@ -3788,9 +3815,10 @@
         var n = left(its), my = me ? n.filter(function (x) { return x.want.indexOf(me) >= 0; }).length : 0, skip = S.near.skip.indexOf(s) >= 0 || s === V.noShop;
         var tax = [], rows = [];
         if (!skip) {
-          tax.push(st.fee ? X.fee + " " + st.fee.replace(/（.*?）/g, "") : V.noTax);
+          if (taxCo(st)) tax.push(st.co + " " + taxCo(st).app.tag);
+          if (st.fee) tax.push(X.fee + " " + st.fee.replace(/（.*?）/g, "")); else if (!taxCo(st)) tax.push(V.noTax);
           if (st.cash === "可以") tax.push(V.cashYes); else if (st.cash === "不行") tax.push(V.cashNo);
-          rows.push([X.fee, st.fee || X.feeNone]);
+          rows = taxCoRows(st, X).concat([[X.fee, st.fee || X.feeNone]]);
           if (st.cash === "可以") rows.push([X.cash, X.cashYes]); else if (st.cash === "不行") rows.push([X.cash, X.cashNo]);
           if (st.taxTip) rows.push([X.tip, st.taxTip]);
           rows.push([X.gate, X.gateText]);
@@ -4138,10 +4166,12 @@
     }
     /* 金額顯示到小數點後兩位（整數就不顯示小數），分攤除不盡時看得到零頭 */
     function money(v, cur) { return (cur === "台幣" ? "NT$" : "¥") + (Math.round(v * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
-    /* 日圓匯率（1 日圓換多少台幣）：Notion「記帳設定」表，結算那裡大家都可以改，預設 0.2。結算時日圓換成台幣、合併成一張表 */
+    /* 日圓匯率（1 日圓換多少台幣）：Notion「記帳設定」表，結算那裡大家都可以改，預設 0.2。現在只在抓不到每天匯率時用 */
     function rate() { return rateVal > 0 && rateVal < 10 ? rateVal : 0; }
-    /* 一筆帳換成台幣的比例：台幣 1；日圓有填刷卡實付就是 實付 ÷ 日圓金額，沒填用共用匯率 */
-    function toTwd(it) { return it.cur !== "日圓" ? 1 : it.twd > 0 && it.amount > 0 ? it.twd / it.amount : rate(); }
+    /* 花錢那天的匯率 */
+    function dayRate(it) { var x = FX.on(it.date); return x ? x.rate : rate(); }
+    /* 一筆帳換成台幣的比例：台幣 1；日圓有填刷卡實付就是 實付 ÷ 日圓金額，沒填用花錢那天的匯率 */
+    function toTwd(it) { return it.cur !== "日圓" ? 1 : it.twd > 0 && it.amount > 0 ? it.twd / it.amount : dayRate(it); }
     /* 日圓、台幣分開結算（匯率是還款時兩家自己決定的，見 askRepay）。
        日圓的帳有填刷卡實付台幣的，付錢的那家實際付的是台幣，所以算在台幣這邊：付了＝實付台幣，各家照比例換算 */
     function settleCur(it) { return it.cur === "日圓" && it.twd > 0 ? "台幣" : it.cur; }
@@ -4215,7 +4245,7 @@
       box.innerHTML = html;
     }
     function load() {
-      liveData("api/ledger", function (j, at) { feeVal = typeof j.fee === "number" ? j.fee : 0; items = (j.items || []).map(netItem); slips = j.slips || []; repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); }, function (x, had) {
+      liveData("api/ledger", function (j, at) { feeVal = typeof j.fee === "number" ? j.fee : 0; items = (j.items || []).map(netItem); slips = j.slips || []; repays = j.repays || []; accounts = j.accounts || []; payees = j.payees || []; rateVal = typeof j.rate === "number" ? j.rate : 0.2; loaded = true; savedAt = at; stale = false; draw(); if (!at) ensureCash(); FX.need(items.map(function (x) { return x.date; }).filter(Boolean).sort()[0] || "", draw); }, function (x, had) {
         console.warn("ledger_load_failed", x.message);
         if (had) { stale = true; draw(); } else box.innerHTML = '<p class="fine">' + L.loadFail + "</p>";
       });
@@ -4266,7 +4296,8 @@
         shown.forEach(function (r) { if (r.cur === "日圓") { yen += r.amt; twd += r.amt * toTwd(items[r.i]); } else twd += r.amt; });
         html += '<p class="lg-minesum">' + (catF ? L.mineCat.replace("{c}", catF) : L.mineTotal) + "　<b>" + sumText(shown) + "</b>" +
           (yen > 0.005 ? '<span class="lg-approx">' + L.approxTwd.replace("{a}", money(Math.round(twd), "台幣")) +
-            '<label class="lg-rate">' + L.rateLabel + ' <input class="lg-ratein" type="number" inputmode="decimal" step="0.001" min="0.001" max="9.999" value="' + rate() + '"> ' + L.rateUnit + "</label></span>" : "") + "</p>";
+            (FX.last() ? '<span class="lg-rate">' + L.rateDay.replace("{d}", FX.last().md).replace("{r}", FX.last().rate) + "</span></span>" :
+            '<label class="lg-rate">' + L.rateLabel + ' <input class="lg-ratein" type="number" inputmode="decimal" step="0.001" min="0.001" max="9.999" value="' + rate() + '"> ' + L.rateUnit + "</label></span>") : "") + "</p>";
       }
       var list = group === "cat" ? byCat(shown) : byDay(shown);
       return html + (list ? '<div class="lg-list">' + list + "</div>" : '<p class="fine">' + (mine ? L.mineEmpty : L.catEmpty) + "</p>") +
@@ -4839,8 +4870,8 @@
         var it = x.raw || x;   /* 會退稅的帳：帳戶實際扣的是含稅價 */
         if (it.acct !== a.id) return;
         if (it.cur === a.cur) spent += it.amount;
-        else if (a.cur === "台幣") { if (it.twd > 0) spent += it.twd; else { spent += it.amount * rate(); approx = true; } }
-        else { spent += rate() ? it.amount / rate() : 0; approx = true; }
+        else if (a.cur === "台幣") { if (it.twd > 0) spent += it.twd; else { spent += it.amount * dayRate(it); approx = true; } }
+        else { spent += dayRate(it) ? it.amount / dayRate(it) : 0; approx = true; }
       });
       a.topups.forEach(function (t) { tin += t.amount; });
       accounts.forEach(function (b) { b.topups.forEach(function (t) { if (t.from === a.id) tout += t.amount; }); });
@@ -5050,8 +5081,8 @@
       d.innerHTML = '<form method="dialog" class="lg-repay"><p class="ask-t"></p>' +
         "<label>" + L.repayAmt.replace("{c}", cur) + '<input name="amount" type="number" inputmode="decimal" min="0" step="any"></label>' +
         (cur === "日圓" ? '<label class="lg-chk"><input name="usetwd" type="checkbox"> ' + L.repayUseTwd + "</label>" +
-          '<div class="lg-rtwdbox" hidden><label>' + L.repayRate + '<input name="rate" type="number" inputmode="decimal" min="0" step="any" value="' + rate() + '"></label>' +
-          "<label>" + L.repayTwd + '<input name="twd" type="number" inputmode="decimal" min="0" step="any"></label><p class="fine">' + L.repayTwdTip + "</p></div>" : "") +
+          '<div class="lg-rtwdbox" hidden><label>' + L.repayRate + '<input name="rate" type="number" inputmode="decimal" min="0" step="any" value="' + (FX.last() || { rate: rate() }).rate + '"></label>' +
+          "<label>" + L.repayTwd + '<input name="twd" type="number" inputmode="decimal" min="0" step="any"></label><p class="fine">' + (FX.last() ? L.repayTwdDay.replace("{d}", FX.last().md) : "") + L.repayTwdTip + "</p></div>" : "") +
         "<label>" + F.date + '<input name="date" type="date"></label>' +
         "<label>" + F.note + '<input name="note" maxlength="100"></label>' +
         '<p class="lg-err" hidden></p>' +

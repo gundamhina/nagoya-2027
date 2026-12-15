@@ -661,6 +661,8 @@ body.is-cond .tabs a .n{display:none;}
 .fx-eq{font-family:var(--mincho);font-size:24px;color:var(--muted);padding-bottom:4px;}
 .fx-out .v{font-family:var(--mincho);font-size:28px;color:var(--mark);}
 .fx-rate{margin-left:auto;}
+.fx-live{flex:1 0 100%;margin:-6px 0 0;font-size:13px;text-align:right;color:var(--muted);}
+.fx-back{font:inherit;color:var(--ink);background:none;border:0;padding:6px 0 6px 8px;text-decoration:underline;cursor:pointer;}
 .fx-q{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px 8px;}
 .fx-q button{font:inherit;font-size:12px;letter-spacing:.06em;color:var(--muted);background:none;border:1px solid var(--rule);border-radius:99px;padding:4px 12px;cursor:pointer;}
 @media (hover:hover) and (pointer:fine){.fx-q button:hover{color:var(--mark);border-color:var(--mark);}}
@@ -1493,15 +1495,36 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tx-big small{font-size:15px;margin-left:6px;font-weight:400;color:var(--ink);}
 .tx-gate p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--body);}
 .tx-grps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 28px;}
-.tx-co{margin:0 0 2px;padding:4px 10px;border-radius:10px;background:var(--mustard-2);font-size:14px;font-weight:700;color:var(--ink);}
-.tx-co small{margin-left:8px;font-size:11.5px;font-weight:400;color:var(--muted);}
+/* 退稅公司一家一色（白字對比 5 以上，色弱也分得開） */
+.co-jtr{--co:#a02c74;}
+.co-jpr{--co:#1f7d52;}
+.co-pie{--co:#a85a00;}
+.co-gb{--co:#1f5aa8;}
+.tx-co{margin:0 0 2px;padding:4px 10px;border-radius:10px;background:var(--co);font-size:14px;font-weight:700;color:#fff;}
+.tx-co small{margin-left:8px;font-size:11.5px;font-weight:400;color:#fff;}
+.tx-app{margin:8px 0 4px;font-size:13px;line-height:1.55;color:var(--body);}
+.tx-app b{display:block;font-size:14px;color:var(--ink);}
+.tx-app a{display:table;margin-top:2px;}
+.tx-appw{display:block;color:var(--mark);}
 .tx-gn{margin:2px 0 0;font-size:12px;color:var(--muted);}
-.tx-fee dl{margin:0;}
-.tx-fee dl div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--rule);}
-.tx-fee dl div:last-child{border-bottom:0;}
-.tx-fee dt{font-size:14px;color:var(--ink);}
-.tx-fee dd{margin:0;font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;}
-.tx-fee dd.is-zero{color:var(--green-ink);}
+.tx-app span{display:block;}
+.tx-air{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--mustard-2);}
+.tx-air svg{flex:none;width:60px;height:60px;}
+.tx-air p{margin:0 0 4px;font-size:13px;line-height:1.5;color:var(--body);}
+.tx-air p b{margin-right:8px;color:var(--ink);}
+.tx-th{display:flex;justify-content:space-between;margin:8px 0 0;font-size:12px;color:var(--muted);}
+.tx-shops{list-style:none;margin:0;padding:0;}
+.tx-shops li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--rule);}
+.tx-shops li:last-child{border-bottom:0;}
+.tx-logo{display:flex;align-items:center;justify-content:center;height:34px;padding:4px 6px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);}
+.tx-logo img{display:block;max-width:100%;max-height:26px;object-fit:contain;}
+.tx-word{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
+.tx-shop b{display:block;font-size:14px;line-height:1.35;color:var(--ink);}
+.tx-shop small{font-size:12px;color:var(--muted);}
+.tx-shop .tx-cy{color:var(--green-ink);}
+.tx-shop .tx-cn{color:var(--salmon-ink);}
+.tx-pct{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;}
+.tx-pct.is-zero{color:var(--green-ink);}
 .tx-note{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);}
 .tx-pay ul,.tx-warn ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
 .tx-pay li{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px;row-gap:2px;padding:10px 12px;border-radius:14px;background:var(--sky-2);}
@@ -1512,8 +1535,6 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tx-pay b{font-size:15px;line-height:1.4;color:var(--ink);}
 .tx-d{font-size:13px;line-height:1.5;color:var(--body);}
 .tx-warn ul{grid-template-columns:repeat(2,minmax(0,1fr));}
-/* 機場領現金樹狀圖（render.js 的 tax.cashShops）：兩台機器 → 線 → 三欄，下面「兩種都不行」；中部沒有的變淡 */
-.tx-cash{--cj-blue:#2f62a8;--cj-purple:#7b4fae;--cj-red:#c4473a;}
 /* 我在店裡選了店之後的畫面（render.js 的 storeView）：退稅小卡＋在這家要買的 */
 .sn-store h2{margin:0 0 10px;}
 .sn-tax{margin:0 0 14px;padding:12px 14px;border:2px solid var(--edge);border-radius:var(--r);background:var(--mustard-2);}
@@ -1527,44 +1548,7 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sn-items small{font-size:12px;color:var(--muted);}
 .sn-mine,.sn-who{margin-left:auto;font-size:12px;font-weight:700;color:var(--green-ink);}
 .sn-who{color:var(--muted);}
-.cj-head{margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--mustard-2);font-size:15px;font-weight:700;line-height:1.45;color:var(--ink);}
-.cj-tree{max-width:560px;margin:0 auto;}
-.cj-mach{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 6px;}
-.cj-m{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;color:#fff;text-align:center;}
-.cj-m:first-child{grid-column:2 / span 2;}
-.cj-m b{font-size:14px;line-height:1.3;}
-.cj-m small{font-size:11.5px;line-height:1.35;opacity:.92;}
-.cj-m.cj-blue{background:var(--cj-blue);}
-.cj-m.cj-red{background:var(--cj-red);}
-.cj-lines{display:block;width:100%;height:30px;overflow:visible;}
-.cj-lines path{fill:none;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
-.cj-l-blue{stroke:var(--cj-blue);}
-.cj-l-red{stroke:var(--cj-red);}
-.cj-l-purple{stroke:var(--cj-purple);}
-.cj-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
-.cj-col{display:flex;flex-direction:column;border:2px solid;border-radius:12px;overflow:hidden;background:var(--card);}
-.cj-col.cj-blue{border-color:var(--cj-blue);}
-.cj-col.cj-purple{border-color:var(--cj-purple);}
-.cj-col.cj-red{border-color:var(--cj-red);}
-.cj-col .cj-t{padding:6px 4px;color:#fff;text-align:center;}
-.cj-col.cj-blue .cj-t{background:var(--cj-blue);}
-.cj-col.cj-purple .cj-t{background:var(--cj-purple);}
-.cj-col.cj-red .cj-t{background:var(--cj-red);}
-.cj-m.is-off,.cj-col.is-off,.cj-lines .is-off{opacity:.35;}
-.cj-t{margin:0;font-size:13px;font-weight:700;line-height:1.35;color:var(--ink);}
-.cj-shops{list-style:none;margin:0;padding:8px 6px;display:flex;flex-direction:column;gap:8px;}
-.cj-shops li{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;line-height:1.3;color:var(--body);text-align:center;}
-.cj-shops small{font-size:11.5px;}
 /* logo 是給白底設計的，深色模式也放白色小牌子 */
-.cj-logo{display:flex;align-items:center;justify-content:center;width:100%;height:30px;padding:4px 6px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);}
-.cj-logo img{display:block;max-width:100%;max-height:22px;object-fit:contain;}
-.cj-word{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
-.cj-pic{width:54px;height:54px;display:block;}
-.cj-none{margin-top:10px;padding:10px 12px;border:2px dashed var(--cj-red);border-radius:12px;text-align:center;}
-.cj-none .cj-t{color:var(--cj-red);}
-.cj-none .cj-shops{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 0 0;}
-.cj-none .cj-shops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-.cj-fee{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--body);}
 .tx-warn li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:2px dashed var(--rule);border-radius:14px;}
 .tx-warn .tx-ico{font-size:22px;}
 .tx-warn b{font-size:14px;line-height:1.4;color:var(--ink);}

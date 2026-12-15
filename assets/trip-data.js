@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.85",
+  ver: "v3.86",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -63,7 +63,7 @@ window.TRIP = {
     storeItems: "{n} 樣", viewAll: "我家相關", onlyRefund: "只看退稅", othersShow: "還有 {n} 筆是別家自己的帳，按這裡列出來", othersHide: "收起別家自己的 {n} 筆", viewMine: "我家花的", byDay: "照日期", byCat: "照分類", chartTitle: "分類統計", chartTotal: "合計", showAll: "只看「{c}」中，按這裡看全部", mineTotal: "我家總共花了", mineCat: "我家在「{c}」花了", mineShared: "照比例分的部分", mineSharedTag: "大家分",
     minePaid: "我家付的", paidFor: "先墊", expMine: "⬇ 匯出我家花的",
     mineEmpty: "這個分類我家還沒有花錢。", catEmpty: "這個分類還沒有帳。",
-    rateLabel: "參考匯率 1 日圓 =", rateUnit: "台幣", rateSaved: "參考匯率改成 {r} 了",
+    rateDay: "照花錢那天的匯率（{d} 是 {r}）", rateLabel: "參考匯率 1 日圓 =", rateUnit: "台幣", rateSaved: "參考匯率改成 {r} 了",
     refundTag: "含稅 {a}・未稅 {b}", refundEstTag: "退稅預估",
     scanBtn: "掃描", scanSub: "收據、退稅單", scanBusy: "辨識中…", scanOther: "看不出是收據還是退稅單，整張拍清楚再試一次。", slipLabel: "退稅單",
     slipBtn: "📷 讀退稅單，自動填實際退回", slipBusy: "讀取中…", slipFail: "讀不出來，整張拍清楚再試一次", slipNone: "沒讀到退稅的行，整張拍清楚再試一次",
@@ -75,7 +75,7 @@ window.TRIP = {
     feeShops: [["ドン・?キホーテ|ドンキ|唐吉訶德|唐吉軻德|驚安|MEGA", 0, "唐吉訶德"], ["ビックカメラ|bic ?camera", 0, "Bic Camera（退信用卡）"], ["高島屋|takashimaya", 23, "高島屋"]], refundTodo: "有 {n} 筆退稅還是預估：退款入帳後點進去按修改，填實際退回", refundEst: "預估退回 {r}（稅 {t}，手續費扣稅額的 {f}%）", refundGot: "實際退回 {r}", refundSplit: "，大家照 {n} 分：",
     refundView: "會退稅：含稅 {g}・未稅 {x}，{back}，大家照 {n} 分（退回的錢歸付錢的人）", refundHowEst: "預估退回 {r}（手續費扣稅額的 {f}%，退款入帳後填實際退回）", refundHowGot: "實際退回 {r}",
     feeLabel: "退稅手續費（稅額的）", feeNote: "各店不同：唐吉訶德、Bic Camera（退到信用卡）0，高島屋 23。沒填手續費的帳照這個估（全團共用）；退款入帳後在那筆填「實際退回」最準。", feeSaved: "退稅手續費改成稅額的 {f}% 了",
-    repayUseTwd: "用台幣還", repayRate: "匯率（兩家說好的，1 日圓換多少台幣）", repayTwd: "實際付多少台幣", repayTwdTip: "結算照上面的日圓金額扣，台幣和匯率只是記下來。", repayTwdTag: "付台幣 {a}（匯率 {r}）", approxTwd: "（全部換成台幣約 {a}）",
+    repayUseTwd: "用台幣還", repayRate: "匯率（兩家說好的，1 日圓換多少台幣）", repayTwd: "實際付多少台幣", repayTwdDay: "先帶 {d} 的匯率，可以改。", repayTwdTip: "結算照上面的日圓金額扣，台幣和匯率只是記下來。", repayTwdTag: "付台幣 {a}（匯率 {r}）", approxTwd: "（全部換成台幣約 {a}）",
     acctTitle: "我家的帳戶", acctLead: "記帳時選「用什麼付」，這裡就算得出每個帳戶花了多少；現金、IC 卡會算剩多少。只看得到自己家的。",
     acctNone: "（不記）", payMatched: "付款方式「{p}」→ 選了 {a}。", payUnmatched: "付款方式「{p}」，請自己選用什麼付。", twdPhCard: "{a} 扣台幣：填刷卡通知的金額", cashName: "日幣現金", cashOwe: "日圓結算還欠別人 {a}", cashOwed: "日圓結算別人還欠我們 {a}", cashLeft: "，還完剩 {b} 能花", cashGot: "，收回後有 {b}", cashShort: "，手上的日幣不夠還，還差 {b}", cashUnset: "（先按「修改」填出發帶了多少日幣，才算得出還完剩多少）", acctEmpty: "（{f}還沒有帳戶，先到上面「我家的帳戶」新增）", acctAdd: "＋ 新增帳戶", acctEdit: "修改", acctTopup: "＋ 加值", acctLeft: "剩", acctSpent: "刷了", approx: "約 ",
     acctInitT: "初始 {a}", acctInT: "加值 +{a}", acctOutT: "轉去加值 −{a}", acctSpentT: "花了 {a}", acctOff: "停用", acctOffLabel: "停用（記帳時不列出來）", acctBy: "用 {a} 付",
@@ -408,7 +408,8 @@ window.TRIP = {
   coupons: {
     lead: "結帳前用得到的都在這頁：商品加總換成台幣、看能不能退稅、給店員看的日文，還有各店給外國旅客的優惠券（可以跟退稅疊加）。",
     fx: { title: "日圓換算", rate: 0.21,
-          note: "匯率預設 0.21，跟住宿報價用的一樣；改成你刷卡或換匯的匯率，會記在這支手機上。退稅門檻是同一天同一家店未稅 5,000 日圓，見下面「退稅」。" },
+          live: "{d} 的匯率，自動更新", liveNone: "抓不到今天的匯率，先用 {r}", liveOwn: "這是你自己改的。", liveBack: "改回 {d} 的 {r}",
+          note: "匯率是市場中間價，一天更新一次；刷卡或換現鈔會貴一點，可以改成自己的匯率（記在這支手機上）。退稅門檻是同一天同一家店未稅 5,000 日圓，見下面「退稅」。" },
     /* 退稅（2026/11/1 起的新制）。依據：觀光廳「旅行者向けよくある質問（リファンド方式）」、Cash Japan 中部機場據點頁（2026/12 查）；退到哪張卡：林氏璧 Threads 整理（2026/12） */
     /* 待購清單：內容在 Notion「待購清單」表（同步進 notion-data.js，網站在 Cloudflare 上時再用 /api/shopping 即時讀寫）。
        這裡只放文字；list 是還沒同步過時的備用，空的就好 */
@@ -433,7 +434,7 @@ window.TRIP = {
         locating: "正在找附近的店…", here: "你附近", noLoc: "抓不到位置，直接選吧。", noMatch: "附近 300 公尺內沒有清單上的店，直接選吧。", busy: "查附近店家的服務暫時很忙，直接選吧。",
         none: "待購清單裡還沒有填店家的商品。", zero: "還沒有人推薦", cancel: "取消", skip: ["待確認", "其他"], missed: "2 公里內沒查到", mine: "我們家", all: "共",
         /* 選了店之後的畫面（render.js 的 storeView）：退稅內容在 Notion「店家」表 */
-        tax: { title: "退稅", fee: "手續費", feeNone: "還沒查到，結帳時問店員", cash: "中部領現金", cashYes: "✓ 機場 Cash Japan 領得到（扣約 10%）", cashNo: "✕ 領不到，只能退到卡",
+        tax: { title: "退稅", co: "退稅公司", coNone: "還沒查到，看收據上印哪一家", coHow: "怎麼登錄", fee: "手續費", feeNone: "還沒查到，結帳時問店員", cash: "中部領現金", cashYes: "✓ 機場 Cash Japan 領得到（扣約 10%）", cashNo: "✕ 領不到，只能退到卡",
           tip: "提醒", gate: "門檻", gateText: "同一天未稅 ¥5,000，帶護照", more: "退稅細節 →", notThis: "不是這家？換一家店",
           items: "大家推薦在這家買的（{n} 樣）", noItems: "還沒有人推薦在這家買的東西。", mine: "我們家要", who: "{n} 家要", open: "看完整待購清單 →", back: "← 換一家店" },
         q: { "唐吉軻德": "ドン・キホーテ", "松本清": "マツモトキヨシ", "大國": "ダイコクドラッグ", "無印良品": "無印良品",
@@ -463,15 +464,33 @@ window.TRIP = {
         { icon: "💴", when: "之後", title: "等退款", text: "退到信用卡，或在機場 Cash Japan 領日圓" }
       ],
       gate: { k: "退稅門檻", big: "¥5,000", unit: "未稅", rows: ["同一天・同一家店・同一本護照", "含稅約 ¥5,500・食品 ¥5,400", "百貨有統一免稅櫃檯：不同店可以合計"] },
-      feeTitle: "各店手續費（稅額的 %，從退稅裡扣）",
-      /* 依據：Threads 網友整理的「日本五大退稅系統手續費」圖（2026/12，圖上標 AI 內容）。圖上是未稅價的 %，這裡乘 10 換成稅額的 %，跟記帳頁的手續費欄同一個算法 */
+      feeTitle: "🧾 退稅公司：要不要裝 APP、手續費、領現金",
+      /* 中部機場領現金：只有 Cash Japan（官網據點頁），收 J-TaxRefund、JPrefund、Global Blue，不收 PIE VAT（官網合作名單） */
+      cashLines: [["中部機場領現金", "只有 Cash Japan 機台，約扣退稅金額的 10%。"], ["順序", "托運前先掃護照 → 過出境 → 去機台領。"], ["哪一家", "通常一家店只用一家，店家決定；商場裡的店可能不同，看收據上印的。"]],
+      cashMark: { y: "💴 可領現金", n: "✕ 只能退到卡", q: "領現金還沒查到" },
+      /* 手續費依據：Threads 網友整理的「日本五大退稅系統手續費」圖（2026/12，圖上標 AI 內容）。圖上是未稅價的 %，這裡乘 10 換成稅額的 %，跟記帳頁的手續費欄同一個算法。
+         領現金依據：Threads 網友整理的「日本退稅現金機台樹狀圖」（2026/12，圖上標 AI 內容）；圖上寫 AEON Mall 中部領不到，但 Cash Japan 官網有收 JPrefund，所以列還沒查到 */
+      /* rows：[店家, 手續費, 領現金 y／n／q, logo 檔名, 沒 logo 的日文字樣, 字樣顏色] */
+      /* app：tag 有沒有 APP、how 怎麼登錄、warn 提醒、cash 領現金要注意什麼、官網。依據（2026/12 查）：PIE VAT、J-TaxRefund 官網；JPrefund、Global Blue 和期限是 jptaxrefund.com、林氏璧整理的 */
       fees: [
-        { co: "J-TaxRefund", sub: "服飾、藥妝、電器", rows: [["唐吉訶德", "0"], ["Bic Camera", "0"], ["松本清", "約 3.3%"], ["UNIQLO", "約 10%"], ["GU", "約 10%"]] },
-        { co: "Smart Detax／JPrefund", sub: "雜貨、服飾、保養品", rows: [["3COINS", "每張 ¥320"], ["阿卡將本舖", "約 12%"], ["思夢樂", "10–35%"], ["MURASAKI SPORTS", "10–35%"], ["FANCL", "10–35%"]] },
-        { co: "PIE VAT", sub: "Outlet、戶外用品、購物中心", rows: [["LaLaport", "約 15%"], ["三井 Outlet Park", "約 15%"], ["mont-bell", "20–30%"]], note: "這三家要自己上 PIE VAT 登錄收據才會退，其他公司買完就自動處理；另外加提領費，合計約 18–34%" },
-        { co: "Global Blue", sub: "百貨、精品、電器", rows: [["高島屋", "約 23%"], ["大丸松坂屋", "最多約 23%"], ["三越伊勢丹", "有收，費率沒公開"], ["Yodobashi Camera", "沒公布"], ["杉藥局", "看店家公告"]] }
+        { co: "J-TaxRefund", sub: "服飾、藥妝、電器",
+          app: { tag: "🌐 沒有 APP，用網頁", how: "買完掃收據或店裡的 QR，登錄護照和退到哪張卡；買的隔天起 180 天內要登錄完。", warn: "App Store 那個「J-Tax Refund」是別家公司的，不要裝。", href: "https://j-taxrefund.com/", link: "J-TaxRefund" },
+          rows: [["唐吉訶德", "0", "y", "Don quijote logo.svg"], ["Bic Camera", "0", "y", "BICCAMERA logo.svg"], ["大國藥妝", "0", "y", "Daikoku Drug Logo.png"], ["鶴羽", "0", "y", "Tsuruha Drug Logo.png"],
+            ["Sun Drug", "0", "y", "", "サンドラッグ", "#e60012"], ["松本清", "約 3.3%", "y", "", "マツキヨ", "#1d50a2"], ["Cocokara", "約 3.3%", "y", "", "ココカラ", "#e4007f"],
+            ["UNIQLO", "約 10%", "q", "UNIQLO logo (Japanese).svg"], ["GU", "約 10%", "q", "GU logo.svg"], ["無印良品", "約 13%", "q", "MUJI logo.svg"], ["寶可夢中心", "約 15%", "q", "", "ポケセン", "#d7332a"]] },
+        { co: "Smart Detax／JPrefund", sub: "雜貨、服飾、保養品",
+          app: { tag: "🌐 沒有 APP，用網頁", how: "買完掃店家給的 QR，登錄護照、自拍、選退到哪張卡；200 天內要登錄完。", cash: "要領現金：掃護照前先上網選「機場領現金」，掃完就不能改。", href: "https://jprefund.com/", link: "JPrefund" },
+          rows: [["3COINS", "每張 ¥320", "n", "", "3COINS", "#3e3a39"], ["阿卡將本舖", "約 12%", "q", "Akachan Honpo Logo.png"], ["思夢樂", "10–35%", "q", "Shimamura logo.svg"], ["FANCL", "10–35%", "q", "FANCL Corporation logo.svg"],
+            ["MURASAKI SPORTS", "10–35%", "q", "", "ムラサキ", "#5b3a8c"], ["PARCO", "還沒查到", "n", "Parco logo.svg"], ["AEON Mall", "還沒查到", "q", "AEON MALL logo.svg"]] },
+        { co: "PIE VAT", sub: "Outlet、戶外用品、購物中心",
+          app: { tag: "📱 要裝 APP", how: "出發前先裝「PIE VAT」，傳護照、自拍、綁卡；買的當天在店裡掃 QR（或輸入 6 位數字）、拍收據。", href: "https://pievat.com/tourists/how-to", link: "下載 PIE VAT" },
+          rows: [["LaLaport", "約 15%", "n", "ららぽーと.svg"], ["長島 Outlet", "約 15%", "n", "Mitsui outlet park.svg"], ["mont-bell", "20–30%", "n", "Mont-bell company logo.svg"]], note: "另外加提領費，合計約 18–34%" },
+        { co: "Global Blue", sub: "百貨、精品、電器",
+          app: { tag: "📱 有 APP，不一定要裝", how: "在退稅櫃檯照店員說的辦；想自己綁卡、查進度，裝「Global Blue – Shop Tax Free」或用官網。", href: "https://www.globalblue.com/en/shoppers", link: "Global Blue" },
+          rows: [["高島屋", "約 23%", "y", "Takashimaya-Logo.svg"], ["大丸松坂屋", "最多約 23%", "y", "Daimaru Logo full.svg"], ["三越伊勢丹", "沒公開", "y", "Isetan Mitsukoshi Holdings logo.svg"], ["阪急", "還沒查到", "y", "", "阪急百貨店", "#2f6b4f"],
+            ["Yodobashi", "沒公布", "y", "ヨドバシカメラ.svg"], ["杉藥局", "看店家公告", "y", "Sugi Pharmacy Logo.png"]] }
       ],
-      feeNote: "網友整理的參考值（原圖寫未稅價 1%，這裡換成稅額 10%），實際以結帳時店員說的為準。",
+      feeNote: "百分比是從退的稅裡扣多少。手續費是 0 的店，退到卡比領現金划算。網友整理的參考值（2026/12），實際以結帳時店員說的和機台為準。",
       payTitle: "退到哪張卡",
       pay: [
         ["good", "日幣雙幣卡", "拿回全額日幣，最划算"],
@@ -482,26 +501,6 @@ window.TRIP = {
         ["tip", "推薦的退稅卡", "玉山熊本熊卡、玉山 JCB 雙幣卡（又是 JCB 又是雙幣）"]
       ],
       payNote: "付現金、交通卡、PayPay 都能退到卡上；付的卡跟退的卡可以不同，但都要是護照本人的。綁卡大多要輸入卡片背面 3 碼，不用的有：Global Blue、Ocean、Smaregi。",
-      /* 中部機場領現金：依據 Threads 網友整理的「日本退稅現金機台樹狀圖」（2026/12，圖上標 AI 內容）；中部機場有 Cash Japan 是查官網據點頁 */
-      cashShops: {
-        title: "機場領現金：看收據是哪家",
-        head: "中部機場只有 Cash Japan → 看中間和右邊兩欄",
-        machines: [
-          { n: "Self Tax Refund", where: "中部沒有", c: "blue", off: true, screen: "ap-b", l1: "SELF TAX", l2: "REFUND" },
-          { n: "Cash Japan", where: "中部有", c: "red", screen: "ap-rd", l1: "CASH", l2: "JAPAN" }
-        ],
-        /* logo 是維基共享資源（Wikimedia Commons）上的檔名；松本清、Cocokara、Sun Drug、3COINS、阪急 那裡沒有，用日文字樣 */
-        cols: [
-          { t: "只有 Self Tax Refund", c: "blue", off: true, shops: [["AEON Mall（部分店）", "AEON MALL logo.svg"]] },
-          { t: "兩種都能領", c: "purple", shops: [["唐吉訶德", "Don quijote logo.svg"], ["Bic Camera", "BICCAMERA logo.svg"], ["大國藥妝", "Daikoku Drug Logo.png"], ["松本清", "", "マツキヨ", "#1d50a2"],
-            ["Cocokara", "", "ココカラ", "#e4007f"], ["Sun Drug", "", "サンドラッグ", "#e60012"], ["鶴羽", "Tsuruha Drug Logo.png"]] },
-          { t: "只有 Cash Japan", c: "red", shops: [["Yodobashi", "ヨドバシカメラ.svg"], ["杉藥局", "Sugi Pharmacy Logo.png"], ["高島屋", "Takashimaya-Logo.svg"], ["大丸", "Daimaru Logo full.svg"],
-            ["三越伊勢丹", "Isetan Mitsukoshi Holdings logo.svg"], ["阪急", "", "阪急百貨店", "#2f6b4f"]] }
-        ],
-        none: { t: "兩種都領不到 → 只能退到卡", shops: [["長島 Outlet（三井 Outlet）", "Mitsui outlet park.svg"], ["LaLaport", "ららぽーと.svg"], ["3COINS", "", "3COINS", "#3e3a39"], ["PARCO", "Parco logo.svg"]] },
-        fee: "<b>手續費</b>：Self Tax Refund 約 1.1%｜Cash Japan 約扣退稅金額 10%。唐吉訶德、Bic Camera 退到卡是 0，退到卡比較划算。",
-        note: "網友整理的參考（2026/12），看收據上是哪家退稅公司；實際以機台為準。流程：托運前先掃護照 → 出境後去機台領現金。"
-      },
       warnTitle: "別踩雷",
       warns: [
         ["🍬", "免稅品不能先吃、先用", "少一件，整張收據不退"],
