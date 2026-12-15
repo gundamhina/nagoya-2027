@@ -1119,6 +1119,7 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 .wx-now{font-size:12.5px;line-height:1.5;letter-spacing:.04em;padding:2px 11px;
   color:#3e3a39;background:#fffefb;border:2.5px solid #3e3a39;border-radius:99px;}
 .wx-now[hidden]{display:none;}
+button.wx-now{font-family:inherit;cursor:pointer;}   /* 點了打開未來一週預報的跳窗 */
 .hero-slide::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;display:none;}
 .hero-slide.is-rain::after{display:block;background:rgba(104,128,152,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath d='M10 3l-3 11M33 25l-3 11' stroke='%236fa5cf' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   animation:wx-rain .7s linear infinite;}
@@ -1196,6 +1197,14 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 /* ── 行前頁：未來一週預報 ── */
 #wk[hidden]{display:none;}
 .wk{display:flex;flex-direction:column;gap:12px;margin-top:clamp(16px,2vw,22px);}
+/* 未來一週預報跳窗（render.js）：比選家庭的跳窗寬一點，一天一格才排得下 */
+.wkdlg{width:min(94vw,560px);padding:16px 14px 6px;}
+.wkdlg-h{display:flex;align-items:baseline;gap:10px;padding:0 4px;}
+.wkdlg-h b{font-size:18px;letter-spacing:.08em;}
+.wkdlg-h form{margin-left:auto;}
+.wkdlg .wk{margin-top:12px;}
+.wk-msg{margin:18px 4px;color:var(--muted);}
+.wk-open{margin-top:14px;}
 .wk-p{border:var(--line);border-radius:var(--r);background:var(--card);padding:12px 10px 10px;}
 .wk-p .pl{display:block;font-size:19px;letter-spacing:.06em;padding:0 6px 6px;}
 .wk-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
@@ -1498,6 +1507,59 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tx-pay b{font-size:15px;line-height:1.4;color:var(--ink);}
 .tx-d{font-size:13px;line-height:1.5;color:var(--body);}
 .tx-warn ul{grid-template-columns:repeat(2,minmax(0,1fr));}
+/* 機場領現金樹狀圖（render.js 的 tax.cashShops）：兩台機器 → 線 → 三欄，下面「兩種都不行」；中部沒有的變淡 */
+.tx-cash{--cj-blue:#2f62a8;--cj-purple:#7b4fae;--cj-red:#c4473a;}
+/* 我在店裡選了店之後的畫面（render.js 的 storeView）：退稅小卡＋在這家要買的 */
+.sn-store h2{margin:0 0 10px;}
+.sn-tax{margin:0 0 14px;padding:12px 14px;border:2px solid var(--edge);border-radius:var(--r);background:var(--mustard-2);}
+.sn-tax p{margin:0 0 4px;font-size:14px;line-height:1.5;color:var(--body);}
+.sn-tax p b{margin-right:8px;color:var(--ink);}
+.sn-tax .sn-tax-h{margin-bottom:6px;font-size:16px;font-weight:700;color:var(--ink);}
+.sn-tax a{font-size:13px;color:var(--ink);}
+.sn-k{margin:0 0 6px;font-weight:700;color:var(--ink);}
+.sn-items{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px;}
+.sn-items li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:8px 12px;border:2px solid var(--rule);border-radius:12px;background:var(--card);}
+.sn-items small{font-size:12px;color:var(--muted);}
+.sn-mine,.sn-who{margin-left:auto;font-size:12px;font-weight:700;color:var(--green-ink);}
+.sn-who{color:var(--muted);}
+.cj-head{margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--mustard-2);font-size:15px;font-weight:700;line-height:1.45;color:var(--ink);}
+.cj-tree{max-width:560px;margin:0 auto;}
+.cj-mach{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 6px;}
+.cj-m{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;color:#fff;text-align:center;}
+.cj-m:first-child{grid-column:2 / span 2;}
+.cj-m b{font-size:14px;line-height:1.3;}
+.cj-m small{font-size:11.5px;line-height:1.35;opacity:.92;}
+.cj-m.cj-blue{background:var(--cj-blue);}
+.cj-m.cj-red{background:var(--cj-red);}
+.cj-lines{display:block;width:100%;height:30px;overflow:visible;}
+.cj-lines path{fill:none;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+.cj-l-blue{stroke:var(--cj-blue);}
+.cj-l-red{stroke:var(--cj-red);}
+.cj-l-purple{stroke:var(--cj-purple);}
+.cj-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.cj-col{display:flex;flex-direction:column;border:2px solid;border-radius:12px;overflow:hidden;background:var(--card);}
+.cj-col.cj-blue{border-color:var(--cj-blue);}
+.cj-col.cj-purple{border-color:var(--cj-purple);}
+.cj-col.cj-red{border-color:var(--cj-red);}
+.cj-col .cj-t{padding:6px 4px;color:#fff;text-align:center;}
+.cj-col.cj-blue .cj-t{background:var(--cj-blue);}
+.cj-col.cj-purple .cj-t{background:var(--cj-purple);}
+.cj-col.cj-red .cj-t{background:var(--cj-red);}
+.cj-m.is-off,.cj-col.is-off,.cj-lines .is-off{opacity:.35;}
+.cj-t{margin:0;font-size:13px;font-weight:700;line-height:1.35;color:var(--ink);}
+.cj-shops{list-style:none;margin:0;padding:8px 6px;display:flex;flex-direction:column;gap:8px;}
+.cj-shops li{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;line-height:1.3;color:var(--body);text-align:center;}
+.cj-shops small{font-size:11.5px;}
+/* logo 是給白底設計的，深色模式也放白色小牌子 */
+.cj-logo{display:flex;align-items:center;justify-content:center;width:100%;height:30px;padding:4px 6px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);}
+.cj-logo img{display:block;max-width:100%;max-height:22px;object-fit:contain;}
+.cj-word{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
+.cj-pic{width:54px;height:54px;display:block;}
+.cj-none{margin-top:10px;padding:10px 12px;border:2px dashed var(--cj-red);border-radius:12px;text-align:center;}
+.cj-none .cj-t{color:var(--cj-red);}
+.cj-none .cj-shops{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 0 0;}
+.cj-none .cj-shops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.cj-fee{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--body);}
 .tx-warn li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:2px dashed var(--rule);border-radius:14px;}
 .tx-warn .tx-ico{font-size:22px;}
 .tx-warn b{font-size:14px;line-height:1.4;color:var(--ink);}
@@ -2053,6 +2115,13 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 @media (prefers-reduced-motion:reduce){.cm-me .cm-me-pulse{animation:none;}}
 /* 首頁快捷的逛街地圖：橫跨兩欄 */
 .qb.qb-wide{grid-column:1 / -1;background:var(--mustard-2);}
+/* 我在這家店：猜到店之後按鈕變綠，店名放大 */
+.qb.qb-here{background:var(--card);}
+.qb.qb-here.is-found{background:var(--green-2);}
+.qb-here.is-found .qt{font-size:17px;font-weight:700;}
+/* 多了這顆寬的，下面一般按鈕變奇數個：最後一顆佔滿一排（偶數個就不用） */
+.qrow > .qb-here ~ .qb:last-child:nth-child(odd){grid-column:1 / -1;}
+.qrow > .qb-here ~ .qb:last-child:nth-child(even){grid-column:auto;}
 /* 逛街地圖視窗：全螢幕，地圖撐滿中間，可以拖曳、縮放；店家標籤可以點 */
 .teampick.shopmap{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;}
 .shopmap .tp-in{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));}

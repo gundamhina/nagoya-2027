@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.78",
+  ver: "v3.79",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -149,7 +149,7 @@ window.TRIP = {
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */
-    hero: { title: "北陸・名古屋", dates: "2027.03.14（日）— 03.23（二）", line: "從金澤的町家，到名古屋的街角。",
+    hero: { allPeople: "全團 {n} 人 · {a} 大 {k} 小", allPeopleToday: "今天全團 {n} 人 · {a} 大 {k} 小", title: "北陸・名古屋", dates: "2027.03.14（日）— 03.23（二）", line: "從金澤的町家，到名古屋的街角。",
             
             countFrom: { time: "12:00", note: "距離 3/14 悠旅＋小聚 12:00 桃園起飛" },
             /* 封面長卷三格（金澤、高山、名古屋，在 index.html 的 .hero-slide）各查哪裡的天氣。
@@ -171,7 +171,7 @@ window.TRIP = {
   mapMe: { btn: "📍 我在哪", here: "你在這", busy: "找位置中…", out: "你不在這張圖的範圍，離圖的中心大約 {d}", noLoc: "抓不到位置，打開手機定位再試一次" },
   /* 右下角浮動按鈕 */
   jump: { label: "這頁有哪些段落" },
-  fab: { label: "快捷：逛街地圖、附近有什麼、我在店裡、掃描、計算機、日文", calc: "計算機", say: "日文", scanTitle: "掃描收據或退稅單", camera: "📷 拍照", album: "🖼 從相簿選", cancel: "取消", desc: { near: "這家店要買的", calc: "換台幣、退稅", say: "念出來、給店員看" } },
+  fab: { label: "快捷：逛街地圖、我在這家店、附近有什麼、附近的店、掃描、計算機、日文", calc: "計算機", say: "日文", scanTitle: "掃描收據或退稅單", camera: "📷 拍照", album: "🖼 從相簿選", cancel: "取消", desc: { near: "自己挑是哪一家", calc: "換台幣、退稅", say: "念出來、給店員看" } },
 
   transport: {
     /* 交通頁最上面的動線示意圖（不照比例，畫布 800×300）：points 是點的位置、圖示（plane、lantern、street、gassho、castle）、名字 n、日期 s，
@@ -390,9 +390,17 @@ window.TRIP = {
       all: "全部", mine: "我們家要買的", hideBought: "隱藏已買", hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
       /* 首頁「我在店裡」：q 是店家在日本的搜尋名稱（查附近有沒有分店用），左邊的店家名稱跟 Notion「店家」欄一樣；沒列的直接用店家名稱查 */
       near: {
-        btn: "我在店裡", lead: "選店家，直接列出要在這家店買的東西", title: "你在哪一家店？", hint: "點一下就跳到待購清單，篩好那家店。",
+        btn: "附近的店", lead: "選店家，直接列出要在這家店買的東西", title: "你在哪一家店？", hint: "點一下看這家店的退稅和要買的東西。",
+        /* 我在這家店：直接猜最近的一家（render.js 的 guess），按鈕上寫店名、距離、要買幾樣、退稅 */
+        hereBtn: "我在這家店", hereIdle: "點一下找你在哪家店",
+        hereState: { idle: "點一下找你在哪家店", busy: "找你在哪家店…", none: "300 公尺內沒有清單上的店，點一下自己選", noloc: "抓不到位置，點一下自己選" },
+        hereFar: "約 {d}", hereBuy: "要買 {n} 樣", hereMine: "（我們家 {n}）", hereFee: "退稅手續費 {f}", hereCashYes: "中部可領現金", hereCashNo: "中部領不到現金",
         locating: "正在找附近的店…", here: "你附近", noLoc: "抓不到位置，直接選吧。", noMatch: "附近 300 公尺內沒有清單上的店，直接選吧。", busy: "查附近店家的服務暫時很忙，直接選吧。",
         none: "待購清單裡還沒有填店家的商品。", zero: "清單裡沒有要買的", cancel: "取消", skip: ["待確認", "其他"], missed: "2 公里內沒查到", mine: "我們家", all: "共",
+        /* 選了店之後的畫面（render.js 的 storeView）：退稅內容在 Notion「店家」表 */
+        tax: { title: "退稅", fee: "手續費", feeNone: "還沒查到，結帳時問店員", cash: "中部領現金", cashYes: "✓ 機場 Cash Japan 領得到（扣約 10%）", cashNo: "✕ 領不到，只能退到卡",
+          tip: "提醒", gate: "門檻", gateText: "同一天未稅 ¥5,000，帶護照", more: "退稅細節 →", notThis: "不是這家？換一家店",
+          items: "在這家要買的（{n} 樣）", noItems: "清單裡沒有要在這家買的。", mine: "我們家要", who: "{n} 家要", open: "看完整待購清單 →", back: "← 換一家店" },
         q: { "唐吉軻德": "ドン・キホーテ", "松本清": "マツモトキヨシ", "大國": "ダイコクドラッグ", "無印良品": "無印良品",
           "bic camera": "ビックカメラ", "UNIQLO": "ユニクロ", "GU": "ジーユー", "西松屋": "西松屋", "玩具反斗城": "トイザらス",
           "Outlet 長島": "ジャズドリーム長島", "3COINS": "スリーコインズ", "大須商店街": "大須商店街" }
@@ -439,6 +447,26 @@ window.TRIP = {
         ["tip", "推薦的退稅卡", "玉山熊本熊卡、玉山 JCB 雙幣卡（又是 JCB 又是雙幣）"]
       ],
       payNote: "付現金、交通卡、PayPay 都能退到卡上；付的卡跟退的卡可以不同，但都要是護照本人的。綁卡大多要輸入卡片背面 3 碼，不用的有：Global Blue、Ocean、Smaregi。",
+      /* 中部機場領現金：依據 Threads 網友整理的「日本退稅現金機台樹狀圖」（2026/12，圖上標 AI 內容）；中部機場有 Cash Japan 是查官網據點頁 */
+      cashShops: {
+        title: "機場領現金：看收據是哪家",
+        head: "中部機場只有 Cash Japan → 看中間和右邊兩欄",
+        machines: [
+          { n: "Self Tax Refund", where: "中部沒有", c: "blue", off: true, screen: "ap-b", l1: "SELF TAX", l2: "REFUND" },
+          { n: "Cash Japan", where: "中部有", c: "red", screen: "ap-rd", l1: "CASH", l2: "JAPAN" }
+        ],
+        /* logo 是維基共享資源（Wikimedia Commons）上的檔名；松本清、Cocokara、Sun Drug、3COINS、阪急 那裡沒有，用日文字樣 */
+        cols: [
+          { t: "只有 Self Tax Refund", c: "blue", off: true, shops: [["AEON Mall（部分店）", "AEON MALL logo.svg"]] },
+          { t: "兩種都能領", c: "purple", shops: [["唐吉訶德", "Don quijote logo.svg"], ["Bic Camera", "BICCAMERA logo.svg"], ["大國藥妝", "Daikoku Drug Logo.png"], ["松本清", "", "マツキヨ", "#1d50a2"],
+            ["Cocokara", "", "ココカラ", "#e4007f"], ["Sun Drug", "", "サンドラッグ", "#e60012"], ["鶴羽", "Tsuruha Drug Logo.png"]] },
+          { t: "只有 Cash Japan", c: "red", shops: [["Yodobashi", "ヨドバシカメラ.svg"], ["杉藥局", "Sugi Pharmacy Logo.png"], ["高島屋", "Takashimaya-Logo.svg"], ["大丸", "Daimaru Logo full.svg"],
+            ["三越伊勢丹", "Isetan Mitsukoshi Holdings logo.svg"], ["阪急", "", "阪急百貨店", "#2f6b4f"]] }
+        ],
+        none: { t: "兩種都領不到 → 只能退到卡", shops: [["長島 Outlet（三井 Outlet）", "Mitsui outlet park.svg"], ["LaLaport", "ららぽーと.svg"], ["3COINS", "", "3COINS", "#3e3a39"], ["PARCO", "Parco logo.svg"]] },
+        fee: "<b>手續費</b>：Self Tax Refund 約 1.1%｜Cash Japan 約扣退稅金額 10%。唐吉訶德、Bic Camera 退到卡是 0，退到卡比較划算。",
+        note: "網友整理的參考（2026/12），看收據上是哪家退稅公司；實際以機台為準。流程：托運前先掃護照 → 出境後去機台領現金。"
+      },
       warnTitle: "別踩雷",
       warns: [
         ["🍬", "免稅品不能先吃、先用", "少一件，整張收據不退"],
@@ -562,7 +590,7 @@ window.TRIP = {
     ],
     forecastNote: "上面是 30 年平均。出發前一週點各地的「氣象廳預報」看實際天氣，日本氣象廳的週間預報最多看到 7 天。",
     /* 未來一週預報：打開網頁時向 Open-Meteo 查，查不到整區不顯示。經緯度在上面 weather 的 ll */
-    weekTitle: "未來一週", weekSource: "Open-Meteo",
+    weekTitle: "未來一週", weekSource: "Open-Meteo", weekOpen: "看未來一週預報", weekClose: "關閉", weekLoading: "查詢中…", weekFail: "現在查不到預報，稍後再試。",
     weekNote: "從今天起七天的當地預報。預報最多只看得到未來 16 天，所以要到 3 月初才會出現旅行那幾天；落在旅行期間的日子會加黃框。",
     clothingTitle: "穿衣建議",
     clothing: "日夜溫差約 8℃，用可疊穿的方式處理：發熱衣＋薄毛衣或刷毛＋防風外套，白天熱了脫一件就好。3/15 高山一日遊要當冬天準備 — 高山三月平均最低 −1.6℃，月降雪約 29cm，最深積雪約 18cm，圍巾手套毛帽和防水鞋帶上，小孩再多一組替換衣物與暖暖包。北陸三月雨雪都多（金澤月降水約 120mm、名古屋約 116mm），輕便雨衣比傘好用，尤其小孩。名古屋比金澤暖約 2℃，最後幾天可以少穿一層。",

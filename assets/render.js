@@ -839,6 +839,8 @@
       var Q = T.fab.desc, A = T.transport.places.around, N = T.coupons.shopping.near;
       var cell = function (ic, t, n) { return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn">' + n + "</span>"; };
       return '<div class="qrow"><button type="button" class="qb qb-wide shopmap-go">' + cell("🗺", T.shopMap.btn, T.shopMap.lead) + "</button>" +
+        /* 我在這家店：打開網頁就猜你在哪家店（render.js 的「我在店裡」那段會改按鈕上的字） */
+        '<button type="button" class="qb qb-wide qb-here here-go"><span class="qi">🏬</span><span class="qt here-t">' + N.hereBtn + '</span><span class="qn here-n">' + N.hereIdle + "</span></button>" +
         '<button type="button" class="qb" data-q="shoparound">' + cell("📍", A.btn, A.lead) + "</button>" +
         '<button type="button" class="qb" data-q="shopnear">' + cell("🛒", N.btn, Q.near) + "</button>" +
         '<button type="button" class="qb scan-go">' + cell("📷", T.ledger.scanBtn, T.ledger.scanSub) + "</button>" +
@@ -854,7 +856,14 @@
 
     "hero-tags": function () {
       var n = span[1] - span[0] + 1;
-      var tags = ME ? [{ t: ME.label, c: "salmon" }, { t: ME.count, c: "green" }, { t: n + " 天 " + (n - 1) + " 夜", c: "sky" }] : T.overview.hero.tags || [];
+      /* 全團人數從旅伴表加總（沒有旅伴表就不顯示）。旅途中只算今天在日本的組（groups 的 period 包含今天，
+         例如 3/14、3/15 相逢還沒會合、3/21 起小聚已經回台）；出發前、回來後算全部 */
+      var H = T.overview.hero, md = T.today && T.today.date, a = 0, k = 0;
+      function mdNum(s) { var p = s.split("/"); return +p[0] * 100 + +p[1]; }
+      var here = T.groups.filter(function (g) { var p = g.period.split("–"); return !md || (mdNum(md) >= mdNum(p[0]) && mdNum(md) <= mdNum(p[1])); }).map(function (g) { return g.id; });
+      (T.people.families || []).forEach(function (f) { if (here.indexOf(f.group) >= 0) { a += f.na; k += f.nk; } });
+      var all = a + k ? [{ t: (md ? H.allPeopleToday : H.allPeople).replace("{n}", a + k).replace("{a}", a).replace("{k}", k), c: "green" }] : [];
+      var tags = ME ? [{ t: ME.label, c: "salmon" }, { t: ME.count, c: "green" }].concat(all, [{ t: n + " 天 " + (n - 1) + " 夜", c: "sky" }]) : T.overview.hero.tags || [];
       return '<div class="tags">' + each(tags, function (t) { return '<span class="tag tag-' + t.c + '">' + t.t + "</span>"; }) + "</div>";
     },
     /* 首頁的航班、動線：只留一行摘要，詳細在交通頁（航班只列自己這組；沒選家庭就請他選） */
@@ -1308,6 +1317,35 @@
           '<div class="tx-card tx-pay"><p class="tx-h">💳 ' + t.payTitle + "</p><ul>" + each(t.pay, function (r) {
             return '<li class="tx-' + r[0] + '"><span class="tx-m" aria-hidden="true">' + mark[r[0]] + "</span><b>" + r[1] + '</b><span class="tx-d">' + r[2] + "</span></li>";
           }) + '</ul><p class="tx-note">' + t.payNote + "</p></div>" +
+          /* 機場領現金：樹狀圖。上面兩台機器，線分下來到三欄（藍線只到左欄、紅線只到右欄、兩條匯到中間）；
+             中部沒有的機台和它獨有的那欄變淡。線用 SVG 畫，寬 300 對應三欄（欄中心 50、150、250，機器在 100、200） */
+          (t.cashShops ? (function (k) {
+            /* 店家：[名稱, logo 檔名（維基共享資源）, 沒 logo 時的日文字樣, 字樣顏色]。logo 載不到就只剩名稱 */
+            function shops(l) {
+              return '<ul class="cj-shops">' + each(l, function (s) {
+                var pic = s[1] ? '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(s[1]) + '?width=200" alt="" loading="lazy" onerror="this.remove()">' :
+                  s[2] ? '<span class="cj-word" style="color:' + s[3] + '">' + s[2] + "</span>" : "";
+                return '<li><span class="cj-logo">' + pic + "</span><small>" + s[0] + "</small></li>";
+              }) + "</ul>";
+            }
+            /* 機台插圖：用機場那段的 Cash Japan 機台，換螢幕顏色和字 */
+            function mach(m) {
+              var p = AIRPIC.cash;
+              if (m.screen) p = p.replace('class="ap-o ap-b"', 'class="ap-o ' + m.screen + '"').replace(">CASH<", ">" + m.l1 + "<").replace(">JAPAN<", ">" + m.l2 + "<");
+              return '<svg class="cj-pic" viewBox="0 0 120 120" aria-hidden="true">' + p + "</svg>";
+            }
+            return '<div class="tx-card tx-cash"><p class="tx-h">🏧 ' + k.title + '</p><p class="cj-head">' + k.head + "</p>" +
+              '<div class="cj-tree"><div class="cj-mach">' + each(k.machines, function (m) {
+                return '<div class="cj-m cj-' + m.c + (m.off ? " is-off" : "") + '">' + mach(m) + "<b>" + m.n + "</b><small>" + m.where + "</small></div>";
+              }) + "</div>" +
+              '<svg class="cj-lines" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">' +
+              '<path class="cj-l-blue is-off" d="M100 0V14H50V36"/><path class="cj-l-red" d="M200 0V14H250V36"/><path class="cj-l-purple" d="M100 14H200M150 14V36"/></svg>' +
+              '<div class="cj-cols">' + each(k.cols, function (c) {
+                return '<div class="cj-col cj-' + c.c + (c.off ? " is-off" : "") + '"><p class="cj-t">' + c.t + "</p>" + shops(c.shops) + "</div>";
+              }) + "</div></div>" +
+              '<div class="cj-none"><p class="cj-t">✕ ' + k.none.t + "</p>" + shops(k.none.shops) + "</div>" +
+              '<p class="cj-fee">' + k.fee + "</p>" + '<p class="tx-note">' + k.note + "</p></div>";
+          })(t.cashShops) : "") +
           '<div class="tx-card tx-warn"><p class="tx-h">⚠️ ' + t.warnTitle + "</p><ul>" + each(t.warns, function (r) {
             return '<li><span class="tx-ico" aria-hidden="true">' + r[0] + "</span><b>" + r[1] + "</b><small>" + r[2] + "</small></li>";
           }) + "</ul></div></div>";
@@ -1324,7 +1362,7 @@
         (c.tax ? '<div class="fx-tax"><span class="k">退稅</span><p class="v" id="fx-tax">' + c.tax.calc.hint + "</p></div>" : "") +
         '</div><p class="fine">' + f.note + "</p>" : "";
       /* 退稅：規則、回程那天在機場的順序、機場領現金、官方連結 */
-      var t = c.tax, tax = t ? sec(t.title) + '<p class="fine tl-intro">' + t.lead + "</p>" +
+      var t = c.tax, tax = t ? sec(t.title, "", "", "tax-sec") + '<p class="fine tl-intro">' + t.lead + "</p>" +
         taxBoard(t) +
         sec(t.phrasesTitle) + '<div class="ledger">' + each(t.phrases, say) + '</div><p class="fine">' + t.phrasesNote + "</p>" +
         (t.air ? sec(t.airTitle) + airGuide(t) : "") +
@@ -1359,10 +1397,7 @@
             w.hi + '</span><span class="k">日最高</span></span><span class="c"><span class="lo">' + w.lo + '</span><span class="k">日最低</span></span></div><span class="n">' + w.note + "</span>" +
             (w.fc ? '<a class="wx-fc" href="' + attr(w.fc) + '" target="_blank" rel="noopener noreferrer">氣象廳預報 ↗</a>' : "") + "</div>";
         }, '<div class="wx">', "</div>") + (p.forecastNote ? '<p class="fine">' + p.forecastNote + "</p>" : "") +
-        '<div id="wk" hidden><div class="sec"><span class="sec-t">' + p.weekTitle + '</span><span class="sec-s">' + p.weekSource + '</span><span class="bar"></span></div>' +
-        fold(p.weather.filter(function (w) { return w.ll; }), function (w) { return myPlace(w.place); }, function (w) {
-          return '<div class="wk-p" data-wk="' + w.ll.join(",") + '"><span class="pl">' + w.place + '</span><div class="wk-d"></div></div>';
-        }, '<div class="wk">', "</div>") + '<p class="fine">' + p.weekNote + "</p></div>" +
+        '<button type="button" class="reset wk-open" data-wk-open>' + p.weekOpen + "</button>" +
         '<div class="note" style="margin-top:clamp(28px,3.4vw,42px)"><h3>' + p.clothingTitle + "</h3>" + p.clothing + "</div>";
     }
   };
@@ -1684,13 +1719,31 @@
       .catch(function () {});
   })();
 
-  /* ---------- 行前頁的未來一週預報 ----------
-     一次問完三個地方（Open-Meteo 可以一次給多組經緯度）。查不到就整區不顯示，上面的 30 年平均照樣在。 */
+  /* ---------- 未來一週預報（跳窗） ----------
+     首頁封面下面那條天氣、行前頁「看未來一週預報」都打開同一個跳窗（有 data-wk-open 的按鈕）。
+     跳窗放在 body 最後面：放在分頁裡的話，桌機那頁沒顯示時（display:none）跳窗也出不來。
+     一次問完三個地方（Open-Meteo 可以一次給多組經緯度），打開網頁就先問；查不到就在跳窗裡寫查不到。點跳窗外面或「關閉」收起來。 */
   (function () {
-    var box = document.getElementById("wk");
-    if (!box || !window.fetch) return;
+    var P = T.prep, places = P.weather.filter(function (w) { return w.ll; });
+    if (!places.length) return;
+    var dlg = document.createElement("dialog");
+    dlg.className = "teampick wkdlg";
+    dlg.setAttribute("aria-label", P.weekTitle);
+    dlg.innerHTML = '<div class="wkdlg-h"><b>' + P.weekTitle + '</b><span class="sec-s">' + P.weekSource + '</span><form method="dialog"><button class="reset">' + P.weekClose + "</button></form></div>" +
+      '<p class="wk-msg">' + P.weekLoading + '</p><div class="wk" hidden>' + each(places, function (w) {
+        return '<div class="wk-p" data-wk="' + w.ll.join(",") + '"><span class="pl">' + w.place + '</span><div class="wk-d"></div></div>';
+      }) + '</div><p class="fine">' + P.weekNote + "</p>";
+    document.body.appendChild(dlg);
+    var box = dlg.querySelector(".wk"), msg = dlg.querySelector(".wk-msg");
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest("[data-wk-open]")) return;
+      e.preventDefault();
+      if (!dlg.open) dlg.showModal();
+    });
+    /* 點到跳窗外面（點擊落在 dialog 本身、不是裡面的內容）就關 */
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    if (!window.fetch) { msg.textContent = P.weekFail; return; }
     var rows = Array.prototype.slice.call(box.querySelectorAll("[data-wk]"));
-    if (!rows.length) return;
     var ICON = {
       sun: '<circle cx="12" cy="12" r="4.6" fill="var(--mustard)"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8"/>',
       cloud: '<path d="M7 18h10.2a3.6 3.6 0 0 0 .5-7.2 5.2 5.2 0 0 0-9.9-1.4A4.3 4.3 0 0 0 7 18z" fill="var(--card)"/>',
@@ -1704,7 +1757,7 @@
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=7")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
-        if (!j) return;
+        if (!j) { msg.textContent = P.weekFail; return; }
         var list = Array.isArray(j) ? j : [j];
         rows.forEach(function (row, k) {
           var day = list[k] && list[k].daily;
@@ -1716,9 +1769,11 @@
               Math.round(day.temperature_2m_max[i]) + '°</span><span class="lo">' + Math.round(day.temperature_2m_min[i]) + '°</span><span class="pp">' + (pp == null ? "" : pp + "%") + "</span></div>";
           });
           box.hidden = false;
+          msg.hidden = true;
         });
+        if (box.hidden) msg.textContent = P.weekFail;
       })
-      .catch(function () {});
+      .catch(function () { msg.textContent = P.weekFail; });
   })();
 
   /* ---------- 地點地圖 ----------
@@ -2707,6 +2762,7 @@
     box.innerHTML = '<div class="fab-menu" id="fab-menu" hidden>' +
       '<button type="button" class="fab-i shopmap-go">🗺 ' + T.shopMap.btn + "</button>" +
       '<button type="button" class="fab-i" id="shoparound">📍 ' + A.btn + "</button>" +
+      '<button type="button" class="fab-i here-go">🏬 <span class="here-t">' + N.hereBtn + "</span></button>" +
       '<button type="button" class="fab-i" id="shopnear">🛒 ' + N.btn + "</button>" +
       '<button type="button" class="fab-i scan-go">📷 ' + Lg.scanBtn + "<small>" + Lg.scanSub + "</small></button>" +
       (T.coupons.fx ? '<a class="fab-i" href="#coupon">🧮 ' + Fb.calc + "</a>" : "") +
@@ -2769,6 +2825,31 @@
       return c;
     }
     function store(s) { return (T.stores || []).filter(function (x) { return x.name === s; })[0] || null; }
+    /* 選了店：跳窗換成這家店的畫面，上面退稅（Notion「店家」表的退稅手續費、中部領現金、退稅提醒），下面在這家要買的（沒買的，自己家要的排前面） */
+    function storeView(s, guessed) {
+      var st = store(s) || {}, X = N.tax, L = T.shopList ? T.shopList() : null;
+      var rows = [[X.fee, st.fee || X.feeNone]];
+      if (st.cash === "可以") rows.push([X.cash, X.cashYes]);
+      else if (st.cash === "不行") rows.push([X.cash, X.cashNo]);
+      if (st.taxTip) rows.push([X.tip, st.taxTip]);
+      rows.push([X.gate, X.gateText]);
+      var its = L ? L.items.filter(function (x) { return (x.shop || []).indexOf(s) >= 0 && !L.isBought(x); }) : [];
+      function my(x) { return L && x.want.indexOf(L.me) >= 0; }
+      its.sort(function (a, b) { return my(b) - my(a); });
+      dlg.querySelector(".sn-pick").hidden = true;
+      var v = dlg.querySelector(".sn-store");
+      v.hidden = false;
+      v.innerHTML = "<h2>" + s + "</h2>" +
+        '<div class="sn-tax"><p class="sn-tax-h">🧾 ' + X.title + "</p>" + each(rows, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }) +
+        '<a href="#coupon" data-jump="tax-sec" class="sn-x">' + X.more + "</a></div>" +
+        '<p class="sn-k">' + X.items.replace("{n}", its.length) + "</p>" +
+        (its.length ? '<ul class="sn-items">' + each(its, function (x) {
+          return "<li><b>" + x.name + "</b>" + (x.ja ? "<small>" + x.ja + "</small>" : "") + (my(x) ? '<span class="sn-mine">' + X.mine + "</span>" : x.want.length ? '<span class="sn-who">' + X.who.replace("{n}", x.want.length) + "</span>" : "") + "</li>";
+        }) + "</ul>" : '<p class="fine">' + X.noItems + "</p>") +
+        '<button type="button" class="tp-all sn-open" data-open="' + attr(s) + '">' + X.open + "</button>" +
+        '<button type="button" class="tp-all sn-back">' + (guessed ? X.notThis : X.back) + "</button>";
+      v.scrollIntoView({ block: "start" });
+    }
     function draw(status) {
       var c = counts(), list = Object.keys(c).sort(function (a, b) {
         var na = nearby.indexOf(a) >= 0, nb = nearby.indexOf(b) >= 0;
@@ -2830,27 +2911,112 @@
         })(0);
       }, function (x) { console.info("geolocation_failed", x.message); draw(N.noLoc); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
     }
-    btn.addEventListener("click", function () {
+    function ensure() {
       if (!dlg) {
         dlg = document.createElement("dialog");
         dlg.className = "teampick";
-        dlg.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + N.title + "</h2><p>" + N.hint + '</p><p class="fine sn-st"></p><div class="sn-list tp-list"></div>' +
-          '<button type="button" class="tp-all sn-x">' + N.cancel + "</button></div></div>";
+        dlg.innerHTML = '<div class="tp-in"><div class="tp-list sn-pick"><h2>' + N.title + "</h2><p>" + N.hint + '</p><p class="fine sn-st"></p><div class="sn-list tp-list"></div>' +
+          '<button type="button" class="tp-all sn-x">' + N.cancel + '</button></div><div class="tp-list sn-store" hidden></div></div>';
         document.body.appendChild(dlg);
         dlg.addEventListener("click", function (e) {
           if (e.target.closest(".sn-x")) { dlg.close(); return; }
+          if (e.target.closest(".sn-back")) { backToList(); return; }
+          var o = e.target.closest("[data-open]");
+          if (o) {
+            dlg.close();
+            location.hash = "#shop";
+            if (T.shopPick) T.shopPick(o.getAttribute("data-open"), !!mine[o.getAttribute("data-open")]);
+            return;
+          }
           var b = e.target.closest("[data-shop]");
-          if (!b) return;
-          dlg.close();
-          location.hash = "#shop";
-          if (T.shopPick) T.shopPick(b.getAttribute("data-shop"), !!mine[b.getAttribute("data-shop")]);
+          if (b) storeView(b.getAttribute("data-shop"));
         });
       }
+    }
+    function show() { if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); } }
+    /* 附近的店：列店家、照距離排，自己挑 */
+    function openList() {
+      ensure();
       nearby = []; dist = {}; missed = {}; branch = {};
-      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      dlg.querySelector(".sn-store").hidden = true; dlg.querySelector(".sn-pick").hidden = false;
+      show();
       draw("");
       locate();
+    }
+    btn.addEventListener("click", openList);
+    /* 換一家店：店家清單還沒查過距離就查一次 */
+    function backToList() {
+      dlg.querySelector(".sn-store").hidden = true; dlg.querySelector(".sn-pick").hidden = false;
+      if (!dlg.querySelector(".sn-list").children.length) { nearby = []; dist = {}; missed = {}; branch = {}; draw(""); locate(); }
+    }
+
+    /* ---------- 我在這家店：直接猜最近的一家 ----------
+       先用地點表的分店算距離，300 公尺內最近的那家就是；地點表沒有，再一家一家問 OpenStreetMap（一秒一家），找到 100 公尺內的就停。
+       旅途中的日子、手機已經允許定位時，打開網頁就先猜一次，按鈕上直接寫店名、距離、要買幾樣、退稅；猜的結果 1 分鐘內有效，過了再按就重猜。 */
+    var here = null, hereAt = 0, guessing = false, wantOpen = false;
+    function brief(h) {
+      var st = store(h.name) || {}, L = T.shopList ? T.shopList() : null, n = 0, my = 0, out = [N.hereFar.replace("{d}", far(h.m))];
+      if (L) L.items.forEach(function (x) { if ((x.shop || []).indexOf(h.name) >= 0 && !L.isBought(x)) { n++; if (x.want.indexOf(L.me) >= 0) my++; } });
+      if (L) out.push(N.hereBuy.replace("{n}", n) + (my ? N.hereMine.replace("{n}", my) : ""));
+      if (st.fee) out.push(N.hereFee.replace("{f}", st.fee.replace(/（.*?）/g, "")));
+      if (st.cash === "可以") out.push(N.hereCashYes); else if (st.cash === "不行") out.push(N.hereCashNo);
+      return out.join("・");
+    }
+    function paint(state) {
+      Array.prototype.forEach.call(document.querySelectorAll(".here-go"), function (b) {
+        var t = b.querySelector(".here-t"), n = b.querySelector(".here-n");
+        /* 分店名通常已經含牌子（唐吉軻德 榮店），含了就只寫分店名 */
+        t.textContent = state === "found" ? (here.branch.indexOf(here.name) >= 0 ? here.branch : here.name + (here.branch ? " " + here.branch : "")) : N.hereBtn;
+        if (n) n.textContent = state === "found" ? brief(here) : N.hereState[state];
+        b.classList.toggle("is-found", state === "found");
+      });
+    }
+    function cands() {
+      var c = Object.keys(counts());
+      (T.stores || []).forEach(function (s) { if (s.near && c.indexOf(s.name) < 0) c.push(s.name); });
+      return c.filter(function (s) { return N.skip.indexOf(s) < 0; });
+    }
+    function getPos(ok, bad) {
+      if (testAt) { ok(+testAt[1], +testAt[2]); return; }
+      if (!navigator.geolocation) { bad(); return; }
+      navigator.geolocation.getCurrentPosition(function (p) { ok(p.coords.latitude, p.coords.longitude); }, bad, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    }
+    function settle() {
+      guessing = false; hereAt = Date.now();
+      paint(here ? "found" : "none");
+      if (wantOpen) { wantOpen = false; if (here) { ensure(); storeView(here.name, true); show(); } else openList(); }
+    }
+    function guess() {
+      if (guessing) return;
+      guessing = true; here = null; paint("busy");
+      getPos(function (lat, lon) {
+        var best = null, places = (T.transport.places || {}).list || [], cs = cands();
+        function take(s, m, br) { if (m !== null && m <= 300 && (!best || m < best.m)) best = { name: s, m: m, branch: br || "" }; }
+        cs.forEach(function (s) { places.forEach(function (pl) { if (pl.shop === s && pl.ll) take(s, meters(lat, lon, pl.ll[0], pl.ll[1]), pl.name.replace(/<[^>]+>/g, "")); }); });
+        if (best) { here = best; settle(); return; }
+        var todo = cs.filter(function (s) { return !(store(s) && !store(s).auto); });
+        (function next(i) {
+          if (i >= todo.length || (best && best.m <= 100)) { here = best; settle(); return; }
+          near(todo[i], lat, lon).then(function (m) { take(todo[i], m); }, function (x) { console.warn("nominatim_failed", todo[i], x.message); })
+            .then(function () { setTimeout(function () { next(i + 1); }, 1100); });
+        })(0);
+      }, function () { guessing = false; paint("noloc"); if (wantOpen) { wantOpen = false; openList(); } });
+    }
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".here-go")) return;
+      wantOpen = true;
+      if (here && Date.now() - hereAt < 60000) { settle(); return; }
+      guess();
     });
+    paint("idle");
+    /* 旅途中才自動猜（出發前在台灣猜不到，也不要每次打開都去問 OpenStreetMap）；網址有 at= 測試位置也會猜 */
+    function auto() {
+      if (!T.today && !testAt) return;
+      if (testAt) { guess(); return; }
+      if (navigator.permissions) navigator.permissions.query({ name: "geolocation" }).then(function (p) { if (p.state === "granted") guess(); }, function () {});
+    }
+    setTimeout(auto, 1500);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - hereAt > 180000) auto(); });
   })();
 
   /* ---------- 首頁「附近有什麼」 ----------
