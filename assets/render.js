@@ -3985,6 +3985,11 @@
       function box1(s, its, st) {
         var n = left(its), my = me ? n.filter(function (x) { return x.want.indexOf(me) >= 0; }).length : 0, skip = S.near.skip.indexOf(s) >= 0 || s === V.noShop;
         var tax = [], rows = [];
+        /* 想逛的家庭：跟商品的「我要買」一樣，一家一票，存在 Notion「店家」表。沒選家庭、沒後端就只顯示不給按 */
+        var go = (st.want || []), goMine = !!me && go.indexOf(me) >= 0;
+        var goBtn = skip || !st.id ? "" : !me || !live ? "" :
+          '<button type="button" class="sp-go" data-goid="' + attr(st.id) + '" aria-pressed="' + goMine + '">' + (goMine ? V.goOn : V.go) + "</button>";
+        var goLine = skip || !go.length ? "" : '<span class="sp-shop-g">' + V.goOf + go.join("、") + "</span>";
         if (!skip) {
           if (taxCo(st)) tax.push(st.co + " " + taxCo(st).app.tag);
           if (st.fee) tax.push(X.fee + " " + st.fee.replace(/（.*?）/g, "")); else if (!taxCo(st)) tax.push(V.noTax);
@@ -3998,6 +4003,7 @@
           (skip ? "" : '<span class="sp-logo" data-k="' + (V.kindIcon[kindsOf(s)[0]] || "🛍") + '">' + (st.logo ? '<img src="' + attr(st.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span>") +
           '<b class="sp-shop-n">' + s + "</b>" + (kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "") +
           '<span class="sp-shop-c">' + (n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
+          goLine + goBtn +
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
           (skip ? "" : tripLine(s)) +
           (skip ? "" : '<span class="sp-shop-d">' + (s in dist ? "📍 " + V.far.replace("{d}", farTxt(dist[s])) + (distBr[s] ? "（" + distBr[s] + "）" : "") : distMiss[s] ? "📍 " + V.missed : "") +
@@ -4061,14 +4067,20 @@
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
         .then(function (res) {
           if (res.status === 401) { try { localStorage.removeItem(PK); } catch (e) {} pending = { body: body, done: done }; msg = S.passWrong; draw(); return; }
-          if (!res.ok || !res.j.item) throw new Error(res.j.error || "fail");
-          msg = ""; done(res.j.item); draw();
+          /* 商品回 item、店家（想逛）回 store，兩種都交給 done */
+          if (!res.ok || !(res.j.item || res.j.store)) throw new Error(res.j.error || "fail");
+          msg = ""; done(res.j.item || res.j.store); draw();
         })
         .catch(function (e) { console.error("shopping_send_failed", e.message); msg = S.fail; draw(); });
     }
     function put(it) {
       var k = items.map(function (x) { return x.id; }).indexOf(it.id);
       if (k >= 0) items[k] = it; else items.unshift(it);
+    }
+    /* 按了「想逛」：把後端回來的那一列蓋回 T.stores，畫面照新的想逛家庭重畫 */
+    function putStore(st) {
+      var list = T.stores || [], k = list.map(function (x) { return x.id; }).indexOf(st.id);
+      if (k >= 0) list[k].want = st.want;
     }
     /* 剛新增的那樣：被篩選擋掉就把篩選清掉，畫好後捲到那張卡（新的排在最上面）並閃一下 */
     function showNew(x) {
@@ -4109,6 +4121,14 @@
         var id = b.getAttribute("data-id"), on = b.getAttribute("aria-pressed") !== "true";
         b.disabled = true;
         send({ action: "want", id: id, on: on }, put);
+        return;
+      }
+      /* 店家卡的「想逛」：按鈕在 <summary> 裡，不擋的話會順便把卡片開合 */
+      if ((b = t.closest("button.sp-go"))) {
+        e.preventDefault();
+        var gid = b.getAttribute("data-goid"), gon = b.getAttribute("aria-pressed") !== "true";
+        b.disabled = true;
+        send({ action: "shopwant", id: gid, on: gon }, putStore);
         return;
       }
       if ((b = t.closest(".sp-bought"))) {

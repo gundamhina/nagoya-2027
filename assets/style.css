@@ -1657,6 +1657,11 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-shop-i{font-size:13.5px;line-height:1.5;color:var(--body);}
 .sp-shop-c{font-size:14px;font-weight:700;color:var(--ink);}
 .sp-shop-t{font-size:13.5px;color:var(--body);}
+/* 想逛：一家一票，跟商品的「我要買」同一個樣子 */
+.sp-shop-g{font-size:13px;color:var(--salmon-ink);}
+.sp-go{align-self:flex-start;font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 11px;margin-top:3px;cursor:pointer;}
+.sp-go[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
+.sp-go:disabled{opacity:.5;}
 .sp-shop[open]>summary{border-bottom:2px dashed var(--edge);}
 .sp-shop-in{padding:12px 14px;}
 .sp-shop-d{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:var(--body);}

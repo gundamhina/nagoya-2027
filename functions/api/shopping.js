@@ -5,6 +5,7 @@
  *                                                                   （items 形狀同 notion-data.js 的 shopping；shops 是「店家」總表的店名、cats 是「分類」欄的選項，給新增表單選）
  * 店家：「店家連結」（連到店家總表）；寫入時店名換成總表的那一列（總表沒有就新增）
  *   POST /api/shopping  { action: "want", pass, family, id, on }    勾或取消「我要買」（改那一列的「要買的家庭」）
+ *   POST /api/shopping  { action: "shopwant", pass, family, id, on } 勾或取消「想逛」（id 是「店家」表那一列，改它的「想逛的家庭」），回 { store }
  *   POST /api/shopping  { action: "got",  pass, family, id, on }    勾或取消「已買」（改那一列的「已買的家庭」）
  *   POST /api/shopping  { action: "add",  pass, family, item }      新增一樣推薦商品（item.photo 是縮好的照片 { name, type, data: base64 }，存進「圖片檔」）
  *   POST /api/shopping  { action: "edit", pass, family, id, item }  修改一樣商品（品名、日文名、分類、店家、日期、參考價格、備註、連結）；
@@ -21,7 +22,7 @@
  */
 import { SHOP_DB, isDate, rowOf, shopItem, shopItems } from "../../lib/shopping.mjs";
 import { json, notion, queryAll, bare, text, link, rich, readWrite, uploadFile, families } from "../../lib/server.mjs";
-import { loadStores, linkStores, storeIds } from "../../lib/stores.mjs";
+import { loadStores, linkStores, storeIds, STORE_DB, storeItem } from "../../lib/stores.mjs";
 /* 一列（或剛寫完的那一頁）→ 網站的形狀，店名照店家總表 */
 function itemOf(row, stores) { return shopItem(linkStores([row], stores, true)[0]); }
 
@@ -57,6 +58,17 @@ export async function onRequestPost({ request, env }) {
       const next = b.on ? (now.indexOf(who) >= 0 ? now : now.concat(who)) : now.filter((f) => f !== who);
       const done = await notion(env, "pages/" + b.id, "PATCH", { properties: { [col]: { multi_select: next.map((n) => ({ name: n })) } } });
       return json({ item: itemOf(rowOf(done), await loadStores(env)) });
+    }
+    /* 勾或取消「想逛」：改「店家」表那一列的「想逛的家庭」，跟商品的「我要買」同一套 */
+    if (b.action === "shopwant") {
+      if ((await families(env)).indexOf(b.family) < 0) return json({ error: "bad-family" }, 400);
+      if (!/^[0-9a-f-]{32,36}$/i.test(String(b.id || ""))) return json({ error: "bad-id" }, 400);
+      const page = await notion(env, "pages/" + b.id, "GET");
+      if (!page.parent || bare(page.parent.database_id) !== STORE_DB || page.archived) return json({ error: "not-found" }, 404);
+      const now = rowOf(page)["想逛的家庭"] || [];
+      const next = b.on ? (now.indexOf(b.family) >= 0 ? now : now.concat(b.family)) : now.filter((f) => f !== b.family);
+      const done = await notion(env, "pages/" + b.id, "PATCH", { properties: { "想逛的家庭": { multi_select: next.map((n) => ({ name: n })) } } });
+      return json({ store: storeItem(rowOf(done)) });
     }
     if (b.action === "delete") {
       if (!/^[0-9a-f-]{32,36}$/i.test(String(b.id || ""))) return json({ error: "bad-id" }, 400);
