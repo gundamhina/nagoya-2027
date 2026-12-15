@@ -1508,23 +1508,38 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tx-appw{display:block;color:var(--mark);}
 .tx-gn{margin:2px 0 0;font-size:12px;color:var(--muted);}
 .tx-app span{display:block;}
-.tx-air{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--mustard-2);}
-.tx-air svg{flex:none;width:60px;height:60px;}
-.tx-air p{margin:0 0 4px;font-size:13px;line-height:1.5;color:var(--body);}
-.tx-air p b{margin-right:8px;color:var(--ink);}
-.tx-th{display:flex;justify-content:space-between;margin:8px 0 0;font-size:12px;color:var(--muted);}
-.tx-shops{list-style:none;margin:0;padding:0;}
-.tx-shops li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--rule);}
-.tx-shops li:last-child{border-bottom:0;}
 .tx-logo{display:flex;align-items:center;justify-content:center;height:34px;padding:4px 6px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);}
 .tx-logo img{display:block;max-width:100%;max-height:26px;object-fit:contain;}
 .tx-word{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
-.tx-shop b{display:block;font-size:14px;line-height:1.35;color:var(--ink);}
-.tx-shop small{font-size:12px;color:var(--muted);}
-.tx-shop .tx-cy{color:var(--green-ink);}
-.tx-shop .tx-cn{color:var(--salmon-ink);}
-.tx-pct{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;}
-.tx-pct.is-zero{color:var(--green-ink);}
+/* 退稅樹狀圖（render.js 的 tax.tree）：兩個起點 → 線 → 三欄店家，下面是還沒查到的 */
+.tt-head{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--body);}
+.tt-tree{max-width:620px;margin:0 auto;}
+.tt-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start;}
+.tt-top{align-items:stretch;}
+.tt-m{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;text-align:center;border-radius:14px;background:var(--mustard-2);border:2px solid var(--edge);color:var(--ink);}
+.tt-m img{display:block;width:100%;max-width:120px;height:auto;margin-bottom:4px;}
+.tt-m.is-off{opacity:.6;border-style:dashed;}
+.tt-card{background:var(--salmon-2);}
+.tt-ic{display:grid;place-items:center;width:100%;max-width:120px;aspect-ratio:4/5;margin-bottom:4px;font-size:52px;line-height:1;}
+.tt-m b{display:block;font-size:13.5px;line-height:1.35;}
+.tt-m small{display:block;font-size:11.5px;line-height:1.4;color:var(--body);}
+.tt-lines{display:block;width:100%;height:28px;}
+.tt-lines path{fill:none;stroke:var(--co);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+.tt-lines .is-off{stroke:var(--muted);stroke-dasharray:4 4;opacity:.6;}
+.tt-no{--co:#b0483a;}
+.tt-col{border:2px solid var(--co);border-radius:12px;overflow:hidden;background:var(--card);}
+.tt-t{margin:0;padding:6px 4px;font-size:13px;font-weight:700;line-height:1.35;text-align:center;color:#fff;background:var(--co);}
+.tt-shops{list-style:none;margin:0;padding:8px 6px;display:flex;flex-direction:column;gap:12px;}
+.tt-shops li{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0;}
+.tt-shops .tx-logo{width:100%;}
+.tt-shops b{font-size:12.5px;line-height:1.35;color:var(--ink);}
+.tt-shops small{font-size:11.5px;line-height:1.4;color:var(--body);}
+.tt-shops .is-zero{color:var(--green-ink);font-weight:700;}
+.tt-co{padding:0 7px;border-radius:99px;font-size:11px;line-height:1.6;color:#fff;background:var(--co);}
+.tt-ask{margin-top:10px;border:2px dashed var(--edge);border-radius:12px;}
+.tt-ask .tt-t{color:var(--ink);background:none;padding-top:10px;}
+.tt-ask .tt-shops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+.tt-h2{margin-top:18px;}
 .tx-note{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);}
 .tx-pay ul,.tx-warn ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
 .tx-pay li{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px;row-gap:2px;padding:10px 12px;border-radius:14px;background:var(--sky-2);}
@@ -1582,11 +1597,9 @@ html:has(#map.is-active){overflow-y:hidden;}
 .ap-sky{fill:#a8d3e6;}
 .ap-m{fill:#f6d27a;}
 .ap-sa{fill:#f2a497;}
-.ap-y{fill:#b9daa5;}
-.ap-dk,.ap-dot,.ap-q{fill:#3e3a39;}
+.ap-dot,.ap-q{fill:#3e3a39;}
 .ap-sh{fill:var(--rule);}
 .ap-t{font:700 7.5px var(--round);fill:#fff;letter-spacing:.06em;}
-.ap-tb{font-size:9.5px;}
 .ap-l{font:700 11px var(--round);fill:#3e3a39;}
 .ap-lo{fill:var(--ink);}
 .ap-tk{font-size:5.4px;letter-spacing:0;}
@@ -2203,6 +2216,40 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .pdf-b button{font:inherit;font-size:14px;padding:9px 16px;border-radius:999px;border:2px solid var(--edge);background:var(--card);color:var(--ink);cursor:pointer;}
 .pdf-b .pdf-go{background:var(--ink);color:var(--card);}
 #pbook{display:none;}
+/* ---------- 樂園頁 ---------- */
+.pk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:clamp(16px,2vw,22px);align-items:start;}
+.pk-card{border:var(--line);border-radius:var(--r);background:var(--card);padding:14px 16px;min-width:0;}
+.pk-card h3{margin:0 0 8px;font-size:18px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;}
+.pk-card h3 small{font-size:12px;font-weight:400;color:var(--muted);}
+.pk-card ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.65;color:var(--body);}
+.pk-card li{padding:6px 0;border-top:1px dashed var(--rule);}
+.pk-card li b{color:var(--ink);}
+.pk-bring{margin-top:18px;}
+.pk-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:13.5px;}
+.pk-day{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 12px;align-items:center;margin-bottom:10px;padding:8px 12px;border-radius:14px;background:var(--mustard-2);}
+.pk-d{font-size:15px;line-height:1.35;} .pk-d small{display:block;font-size:11.5px;font-weight:400;color:var(--body);}
+.pk-p{font-size:16px;line-height:1.35;} .pk-p i{font-style:normal;font-size:12px;color:var(--body);margin-right:5px;} .pk-p small{display:block;font-size:11.5px;color:var(--body);}
+.pk-sum{grid-column:1/-1;font-size:13px;color:var(--body);border-top:1px dashed var(--dash);padding-top:4px;margin-top:3px;} .pk-sum b{font-size:15px;color:var(--ink);}
+#park .pl-city button small{display:block;font-size:11.5px;line-height:1.4;}
+#park .pl-city button{border-radius:16px;line-height:1.35;padding:6px 14px;}
+.pk-in{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:14px;}
+.pk-in input{font:inherit;font-size:20px;font-weight:700;width:4.2em;margin:0 6px 0 8px;padding:4px 8px;text-align:center;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:12px;}
+.fine.pk-none{margin-top:10px;}
+.pk-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:14px;align-items:start;}
+.pk-g{border:var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);}
+.pk-g h3{margin:0;padding:8px 16px;font-size:16px;font-weight:700;display:flex;justify-content:space-between;color:var(--pastel-ink);background:var(--green);}
+.pk-g.is-pair h3{background:var(--mustard);} .pk-g.is-no h3{background:var(--rule);color:var(--ink);}
+.pk-g ul{list-style:none;margin:0;padding:2px 16px 6px;}
+.pk-g li{padding:8px 0;border-top:1px dashed var(--rule);} .pk-g li:first-child{border-top:0;}
+.pk-n{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:15px;line-height:1.5;}
+.pk-g small{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;line-height:1.55;color:var(--muted);} .pk-g small i{font-style:normal;} .pk-g small em{font-style:normal;color:var(--salmon-ink);}
+.pk-tag{font-size:11px;line-height:1.5;padding:0 7px;border-radius:99px;background:var(--sky-2);color:var(--ink);}
+.pk-free{margin:14px 0 0;font-size:13.5px;line-height:1.8;color:var(--body);} .pk-free b{display:block;color:var(--ink);font-size:14.5px;}
+.pk-rt{margin-top:16px;} .route.pk-rt{--tw:54px;}
+.pk-rs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+.pk-r{font-size:13.5px;line-height:1.4;padding:3px 10px;border-radius:12px;background:var(--rule);color:var(--ink);} .pk-r small{display:block;font-size:11px;}
+.pk-r.is-solo{background:var(--green);color:var(--pastel-ink);} .pk-r.is-pair{background:var(--mustard);color:var(--pastel-ink);} .pk-r.is-no{color:var(--muted);}
+
 @media print{
   @page{size:A4;margin:14mm 13mm;}
   body.is-pbook > *:not(#pbook){display:none!important;}

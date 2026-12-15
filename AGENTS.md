@@ -59,7 +59,8 @@ python tools/serve.py
   - 「時間軸」一列是一個地點或一段移動：有填「交通方式」的是移動（選項名稱要跟私人資料 `itinerary.ways` 的中文一樣），排在兩個地點中間，「公里」「分鐘」寫這段多遠多久；沒填的是地點，「地點」欄連到地點表（卡片上的「導航」照它開 Google 地圖，開車、步行、大眾運輸跟著上一段移動）。「順序」有小數的地點是順遊（虛線卡）；「備註」是卡片下面的小字；「時間」可以寫 07:30 或上午、下午、全天；同一天兩個方案就在「方案」填 A、B。每天細項、首頁今天卡、逛街地圖下的當天行程都用 `render.js` 的 `routeHtml` 畫。飛機那段自動帶出私人資料同一天的航班（班號、起降、飛行時間）。
   - 行程總表每天一行串起地點和移動（`chain`）：只放全團都去的主要地點，不放順遊；去了又回同一個地方寫成「A ⇄ B 單程…」；當天有開車或飛機時，走路那段縮成「·」。開車段超過一段就在後面加當天合計，表頭上面是全程開車合計（只算方案 A，文字在 `trip-data.js` 的 `itinerary.driveTotal`、`dayDrive`）。
   - 行前清單（v3.77）：Notion「行前清單」一張表放三段，「分類」是出發前確認（行程頁 `#todos`）、手續（行前頁 `#procs`，沒有 Notion 資料就整段不顯示）、行李（行前頁 `#packs`，照「小分類」分組，組的順序照第一次出現）。「全團一起」打勾的共用「已完成」，其他的勾記在「已完成的家庭」；「不需要的家庭」那一家的進度不算它。「看哪裡」寫頁面 id（`stay`）或頁面＃段落（`journey#v2-ground`），網站變成「看細節」連結。畫法和寫回都在 `render.js` 的「行前清單」那段，文字在 `trip-data.js` 的 `prep.list`。
-  - 頁內跳轉列（v3.77）：行程、交通、行前、購物、緊急五頁，`render.js` 照頁面裡的 `.sec` 自動產生，段落少於 3 個的頁面不產生；沒顯示的段落標籤也藏起來。點了標籤會先固定亮那一顆，自己捲超過 30px 才改回照捲到哪亮哪（直接跳的時候瀏覽器有時不發 scroll 事件）。頁首高度變了（壓縮動畫）、手機分頁軌道左右滑了也會重算。首頁行前格子跳到段落標題（`td-sec`、`pk-sec`），不是跳到清單本身。頁首壓縮後的分頁列「總覽」固定在左邊，列往左滑過（`.tabs.is-slid`）就縮成圓圈，縮小時用 margin 補回原本寬度（`--home-w`），後面的分頁不位移；分頁列用 scroll-snap 對齊到圓圈右邊留邊外面（50px，留邊那段用 mask 淡出），最左邊另有一個對齊點（`.tabs::before`），固定住的總覽本身不能當對齊點。圓圈的元素本身是方形底色、圓圈畫在 `::before`，底下滑過的分頁才不會從四個角露出來；右邊還沒滑到底（沒有 `.at-end`）就用 mask 淡出。`app.js` 的 `syncTabs` 在頁首壓縮時（`cond` 變 true）會再對一次目前這頁，壓縮時對齊到留邊外面。往下捲時固定在頁首下面（`.jump-slot.is-fixed`）。頁面切換的 `page-in` 動畫用 `backwards` 不用 `both`：留著 transform 的話，裡面 `position:fixed` 的跳轉列會跟著頁面捲走。
+  - 樂園頁（v3.87）：公開資料（票價、設施身高、走法）在 `trip-data.js` 的 `park`，哪天去照行程裡名稱有 `park.match` 的地點算（`parkDays`），不寫死日期；小孩的年齡、身高是「旅伴」表的「小孩年齡」「小孩身高」（`families` 的 `age`、`cm`），沒填的小孩沒有按鈕，可以自己輸入（記在 `nagoya2027.park`）。官網改票價、身高、開放設施時改 `park` 並更新 `checked`。
+  - 頁內跳轉列（v3.77）：行程、交通、樂園、行前、購物、緊急六頁，`render.js` 照頁面裡的 `.sec` 自動產生，段落少於 3 個的頁面不產生；沒顯示的段落標籤也藏起來。點了標籤會先固定亮那一顆，自己捲超過 30px 才改回照捲到哪亮哪（直接跳的時候瀏覽器有時不發 scroll 事件）。頁首高度變了（壓縮動畫）、手機分頁軌道左右滑了也會重算。首頁行前格子跳到段落標題（`td-sec`、`pk-sec`），不是跳到清單本身。頁首壓縮後的分頁列「總覽」固定在左邊，列往左滑過（`.tabs.is-slid`）就縮成圓圈，縮小時用 margin 補回原本寬度（`--home-w`），後面的分頁不位移；分頁列用 scroll-snap 對齊到圓圈右邊留邊外面（50px，留邊那段用 mask 淡出），最左邊另有一個對齊點（`.tabs::before`），固定住的總覽本身不能當對齊點。圓圈的元素本身是方形底色、圓圈畫在 `::before`，底下滑過的分頁才不會從四個角露出來；右邊還沒滑到底（沒有 `.at-end`）就用 mask 淡出。`app.js` 的 `syncTabs` 在頁首壓縮時（`cond` 變 true）會再對一次目前這頁，壓縮時對齊到留邊外面。往下捲時固定在頁首下面（`.jump-slot.is-fixed`）。頁面切換的 `page-in` 動畫用 `backwards` 不用 `both`：留著 transform 的話，裡面 `position:fixed` 的跳轉列會跟著頁面捲走。
   - 出發前（日本時間 3/14 以前）首頁那排快捷換成四格（`prepQuick`）：出發前確認、行李、還沒定的、待購，前三格有進度條。待購放 5 張我們家還沒選的商品照片，每次打開隨機換、盡量不同分類，點了跳到待購清單那一樣（`homeCell`）。「還沒定的」把地面交通、門票、要訂位的餐裡有「待確認」的列，加上「住宿未定」的晚數一起算（`openCount`），點了跳到交通頁地面交通。
   - 人數不要手打：從 Notion「旅伴」表算（`render.js` 合併資料後那段）。文字裡寫 `{人:春鄉}`、`{人大小:春鄉}`、`{大小:春鄉祈}`；每日行程「當晚」「住宿」只寫地名，人數照當天組別算（扣住宿未定、扣當天回台的組）；組別卡、租車卡的人數也是算的（一家拆兩台車時，在那台車寫 `"part": { "ying": [1, 1] }`，表示只坐那家 1 大 1 小）。租車分組顯示在交通頁。
   - 不放護照號碼、訂位代號、信用卡；名字、地址、金額可以放（家人共用一組密碼）。
@@ -70,7 +71,7 @@ python tools/serve.py
 - 排版分兩層：`assets/render.js` 產生各分頁內容，`assets/style.css` 管樣式。不要在 HTML 內嵌 `<style>`。
 - 互動用 Alpine.js（`assets/alpine.min.js`，內嵌在 repo，不走 CDN）。狀態只有兩個，都在 `body` 的 `x-data="app"`：`page` 目前分頁、`cond` 頁首是否壓縮。改狀態只透過 `assets/app.js` 的 `go()` 與捲動監聽；畫面怎麼跟著變寫在 `index.html` 的 `:class`、`x-text`、`@click` 屬性上。
 - 動態一律用 CSS：class 切換配 transition 或 keyframes。不要用 Web Animations API，不要用 setInterval 輪詢，不要在 JS 裡直接寫 style。例外只有改文字內容的：總覽的倒數（每秒）與日本時間（每分鐘），在 `assets/render.js`。行程頁的日期切換也是換 class（`TRIP.showDay`），彈跳動態在 CSS。手機左右滑切頁靠 `scroll-snap`，交給瀏覽器。
-- 全站是單頁：`index.html` 一個外框，十三個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。順序（也是手機左右滑、各頁編號、首頁目次的順序）＝ `assets/app.js` 的 `PAGES`：常用的總覽、行程、地圖、待購、記帳（#split），再來是少用的旅伴、時間軸、交通、住宿、美食、行前、購物、緊急。導覽列常用的五頁一直都在；少用的八頁在寬螢幕（1000px 以上）和頁首縮成一條時攤開（`.tab-extra`），其他時候收進「更多」（`.tabs-more`，名單在 `app.js` 的 `more`）。新增分頁要同時加 `<section>`、導覽列（常用或 `.tab-extra`＋「更多」兩處）、總覽目次，以及 `app.js` 的 `PAGES`、`NAMES`（少用的還要加進 `more`），`render.js` 的 `ICONS` 也要加圖示；後面的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
+- 全站是單頁：`index.html` 一個外框，十四個 `<section>` 排在 `.pages` 軌道裡，用網址片段切換。順序（也是手機左右滑、各頁編號、首頁目次的順序）＝ `assets/app.js` 的 `PAGES`：常用的總覽、行程、地圖、待購、記帳（#split），再來是少用的旅伴、時間軸、交通、住宿、美食、樂園、行前、購物、緊急。導覽列常用的五頁一直都在；少用的九頁在寬螢幕（1000px 以上）和頁首縮成一條時攤開（`.tab-extra`），其他時候收進「更多」（`.tabs-more`，名單在 `app.js` 的 `more`）。新增分頁要同時加 `<section>`、導覽列（常用或 `.tab-extra`＋「更多」兩處）、總覽目次，以及 `app.js` 的 `PAGES`、`NAMES`（少用的還要加進 `more`），`render.js` 的 `ICONS` 也要加圖示；後面的編號（導覽列、目次、各頁 kicker）要跟著往後挪。
 - 外部服務：Google Fonts 提供字型；Open-Meteo 提供封面插畫上的即時天氣與行前頁的未來一週預報（`render.js` 打開網頁時各查一次，查不到就不顯示）；OpenStreetMap 提供地圖頁的底圖（要標出處，用量很小）；Nominatim（OpenStreetMap 的地址查詢）在後端新增地點時用來補座標，首頁「我在店裡」按下時也會用手機位置查附近有沒有清單上的店（只查一次，不追蹤）；Cloudflare Pages 放網站與後端；Cloudflare Workers AI（Pages 專案的 AI 綁定）在推薦商品選了照片時看圖猜品名（`functions/api/identify.js`，沒有綁定就不辨識）；待購清單的商品圖片直接載入 Notion 裡填的圖片網址（不帶 Referer）；住宿頁的代表照片（私人資料 stay.kanazawa.photo、stay.nagoya.photo）直接載入房源網站上的圖（訂房平台、旅館官網，不帶 Referer），點了到房源相簿。其他地方不引入外部服務。
 - 前端是純靜態檔案，不引入 npm、建置工具。網站放在 Cloudflare Pages（連 GitHub repo，推 `main` 自動部署，不需建置指令，輸出目錄是根目錄）。
 - 繁體中文，金額以新台幣為單位並加千分位。
@@ -80,7 +81,7 @@ python tools/serve.py
 
 | 檔案 | 內容 |
 | --- | --- |
-| `index.html` | 單頁外框：十三個分頁的 `<section>` 與導覽 |
+| `index.html` | 單頁外框：十四個分頁的 `<section>` 與導覽 |
 | `assets/trip-data.js` | **全站唯一內容來源** |
 | `assets/render.js` | 樣板：依 `data-v2` 佔位產生內容，加上倒數與打包清單 |
 | `assets/app.js` | 互動層：分頁切換、頁首壓縮、區塊漸入（Alpine 元件） |
@@ -98,7 +99,7 @@ python tools/serve.py
 | `assets/notion-data.js` | repo 裡只是空的備用檔（`window.TRIP_NOTION = null`），不要放內容 |
 | `lib/notion-ids.mjs` | 網站用到的所有 Notion 表和頁的 ID，換一份 Notion 只改這裡 |
 
-分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#prep` 行前、`#coupon` 購物（換算、退稅、優惠券）、`#shop` 逛街（預設店家，切換看待購清單；首頁「待購」連結帶 `data-spv="item"`，直接進待購清單）、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
+分頁片段：`#overview` 總覽、`#people` 旅伴、`#timeline` 時間軸、`#journey` 交通、`#map` 地圖、`#stay` 住宿資訊、`#itinerary` 行程、`#food` 美食、`#park` 樂園、`#prep` 行前、`#coupon` 購物（換算、退稅、優惠券）、`#shop` 逛街（預設店家，切換看待購清單；首頁「待購」連結帶 `data-spv="item"`，直接進待購清單）、`#emergency` 緊急。舊的 `#route`（動線）已併進交通，`app.js` 的 `ALIAS` 會把它轉到 `#journey`。`#map` 地圖頁剛好一個畫面高、不能上下捲，頁首固定用壓縮的那種（`app.js` 的 `$watch("page")`），手機上地點清單在底部抽屜、桌機是左邊可收起的側欄。
 
 ### 程式裡不寫這趟旅行的東西
 

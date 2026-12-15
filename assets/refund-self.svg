@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" font-family="'Arial Rounded MT Bold','Varela Round',Arial,sans-serif" font-weight="800" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Self Tax Refund 退稅機（可愛版）：特徵照羽田、成田的實機——灰黑色機頭、綠白藍漸層機身、Tax 打勾 logo、飛機和尾跡、右邊掃護照 -->
+  <defs>
+    <linearGradient id="g" x1=".15" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#d6e88f"/><stop offset=".4" stop-color="#fffefb"/><stop offset=".62" stop-color="#fffefb"/><stop offset="1" stop-color="#86c5ea"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6db4e2"/><stop offset=".5" stop-color="#f3f8ee"/><stop offset="1" stop-color="#a5d04a"/></linearGradient>
+  </defs>
+  <ellipse cx="80" cy="192" rx="70" ry="6" fill="#3e3a39" opacity=".14"/>
+  <g stroke="#3e3a39" stroke-width="4">
+    <rect x="112" y="94" width="34" height="96" rx="9" fill="url(#c)"/>
+    <g transform="rotate(8 134 80)"><rect x="119" y="64" width="30" height="32" rx="6" fill="#4a4e55"/><rect x="125" y="70" width="18" height="11" rx="2.500" fill="#e8f4fb" stroke="none"/><path d="M128 88H140" stroke="#fff" stroke-width="3"/></g>
+    <rect x="12" y="86" width="108" height="104" rx="10" fill="url(#g)"/>
+    <path d="M30 8H108Q116 8 116 16L118 74H14L20 17Q21 8 30 8Z" fill="#6a6f78"/>
+    <path d="M84 10H107Q114 10 114 17L116 72H84Z" fill="#c9cdd3" stroke="none"/>
+    <path d="M30 8H108Q116 8 116 16L118 74H14L20 17Q21 8 30 8Z" fill="none"/>
+    <rect x="28" y="17" width="50" height="38" rx="6" fill="#a9d3ea" stroke-width="3.500"/><path d="M36 40 50 24M46 43 58 29" stroke="#fff" stroke-width="4"/>
+    <rect x="89" y="16" width="20" height="20" rx="5" fill="#fffefb" stroke-width="3"/><path d="M94 26 98 30 105 21" fill="none" stroke="#7ab51d" stroke-width="3.500"/>
+    <rect x="89" y="43" width="22" height="16" rx="4" fill="#3e3a39" stroke="none"/>
+    <rect x="8" y="68" width="114" height="20" rx="8" fill="#dfe2e6"/><rect x="20" y="75" width="36" height="6" rx="3" fill="#3e3a39" stroke="none"/><rect x="68" y="75" width="42" height="6" rx="3" fill="#3e3a39" stroke="none"/>
+    <path d="M34 182Q92 166 106 120" fill="none" stroke="#3b82c4" stroke-width="5"/><path d="M58 182Q98 164 108 122" fill="none" stroke="#7ab51d" stroke-width="4"/>
+    <path d="M107 93C110.500 95 110 99 109 102L117 109 115.500 112 107 109.500 105.500 114 108 117 106 118.500 102.500 116.500 98.500 117.500 98 115 101 113 101 108.500 92 107.500 92 104 102 101C103 97 104 93.500 107 93Z" fill="#3b82c4" stroke="none"/>
+    <path d="M78 117V111Q78 101 68 101H31Q21 101 21 111V143Q21 153 31 153H68Q78 153 78 143V132" fill="none" stroke="#2b6f93" stroke-width="5.500"/><path d="M70.500 134 78 123 85.500 134Z" fill="#2b6f93" stroke="#2b6f93" stroke-width="2"/>
+    <text x="27" y="138" font-size="26" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#2b6f93" stroke="none">Tax</text><path d="M54 129 60 136 73 114" fill="none" stroke="#7ab51d" stroke-width="6"/>
+  </g>
+</svg>

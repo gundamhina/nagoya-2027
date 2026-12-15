@@ -7,8 +7,8 @@
 <title>名古屋・北陸 2027 我們的春日旅帖</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <!-- 加到主畫面：Android 讀 manifest，iPhone 讀 apple-touch-icon 與下面兩個 meta -->
-<link rel="manifest" href="manifest.webmanifest?v3.86">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v3.86">
+<link rel="manifest" href="manifest.webmanifest?v3.87">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v3.87">
 <meta property="og:type" content="website">
 <meta property="og:title" content="名古屋・北陸 2027 我們的春日旅帖">
 <meta property="og:description" content="三組旅伴的北陸與名古屋行程、航班、住宿與行前準備。">
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v3.86">
+<link rel="stylesheet" href="assets/style.css?v3.87">
 </head>
 <body id="top" x-data="app" x-init="init()" :class="{ 'is-cond': cond }">
 <div class="wrap">
@@ -44,7 +44,7 @@
     </a>
     <div class="mast-meta">
       <div class="meta-full full">
-        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.75</a>
+        <a class="ver" href="https://github.com/gundamhina/nagoya-2027/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="點擊查看更新紀錄">v3.87</a>
       </div>
       <div class="meta-mini mini">
         <span class="cd"><span class="k">倒數</span><span class="n" x-text="$refs.cdn ? ($refs.cdn.dataset.final || $refs.cdn.textContent) : '—'">—</span><span class="u">天</span></span>
@@ -61,7 +61,7 @@
     </button>
   </div>
 
-  <!-- 導覽列：常用的五頁一直都在；少用的八頁在寬螢幕和頁首縮成一條時攤開，其他時候收進「更多」（在那幾頁時「更多」會亮、顯示頁名） -->
+  <!-- 導覽列：常用的五頁一直都在；少用的九頁在寬螢幕和頁首縮成一條時攤開，其他時候收進「更多」（在那幾頁時「更多」會亮、顯示頁名） -->
   <nav class="tabs" id="tabs" aria-label="旅遊資訊導覽">
     <a href="#overview" @click.prevent="go('overview')" :aria-current="page === 'overview' ? 'page' : null"><span class="n">—</span>總覽</a>
     <a href="#itinerary" @click.prevent="go('itinerary')" :aria-current="page === 'itinerary' ? 'page' : null"><span class="n">01</span>行程</a>
@@ -74,9 +74,10 @@
     <a class="tab-extra" href="#journey" @click.prevent="go('journey')" :aria-current="page === 'journey' ? 'page' : null"><span class="n">07</span>交通</a>
     <a class="tab-extra" href="#stay" @click.prevent="go('stay')" :aria-current="page === 'stay' ? 'page' : null"><span class="n">08</span>住宿資訊</a>
     <a class="tab-extra" href="#food" @click.prevent="go('food')" :aria-current="page === 'food' ? 'page' : null"><span class="n">09</span>美食</a>
-    <a class="tab-extra" href="#prep" @click.prevent="go('prep')" :aria-current="page === 'prep' ? 'page' : null"><span class="n">10</span>行前</a>
-    <a class="tab-extra" href="#coupon" @click.prevent="go('coupon')" :aria-current="page === 'coupon' ? 'page' : null"><span class="n">11</span>購物</a>
-    <a class="tab-extra" href="#emergency" @click.prevent="go('emergency')" :aria-current="page === 'emergency' ? 'page' : null"><span class="n">12</span>緊急</a>
+    <a class="tab-extra" href="#park" @click.prevent="go('park')" :aria-current="page === 'park' ? 'page' : null"><span class="n">10</span>樂園</a>
+    <a class="tab-extra" href="#prep" @click.prevent="go('prep')" :aria-current="page === 'prep' ? 'page' : null"><span class="n">11</span>行前</a>
+    <a class="tab-extra" href="#coupon" @click.prevent="go('coupon')" :aria-current="page === 'coupon' ? 'page' : null"><span class="n">12</span>購物</a>
+    <a class="tab-extra" href="#emergency" @click.prevent="go('emergency')" :aria-current="page === 'emergency' ? 'page' : null"><span class="n">13</span>緊急</a>
     <details class="tabs-more" :class="{ 'is-in': more.indexOf(page) >= 0 }" @click.outside="$el.open = false">
       <summary><svg class="tic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg><span x-text="more.indexOf(page) >= 0 ? '更多・' + name(page) : '更多'">更多</span></summary>
       <div class="more-list">
@@ -85,9 +86,10 @@
       <a href="#journey" @click.prevent="go('journey'); $el.closest('details').open = false" :aria-current="page === 'journey' ? 'page' : null"><span class="n">07</span>交通</a>
       <a href="#stay" @click.prevent="go('stay'); $el.closest('details').open = false" :aria-current="page === 'stay' ? 'page' : null"><span class="n">08</span>住宿資訊</a>
       <a href="#food" @click.prevent="go('food'); $el.closest('details').open = false" :aria-current="page === 'food' ? 'page' : null"><span class="n">09</span>美食</a>
-      <a href="#prep" @click.prevent="go('prep'); $el.closest('details').open = false" :aria-current="page === 'prep' ? 'page' : null"><span class="n">10</span>行前</a>
-      <a href="#coupon" @click.prevent="go('coupon'); $el.closest('details').open = false" :aria-current="page === 'coupon' ? 'page' : null"><span class="n">11</span>購物</a>
-      <a href="#emergency" @click.prevent="go('emergency'); $el.closest('details').open = false" :aria-current="page === 'emergency' ? 'page' : null"><span class="n">12</span>緊急</a>
+      <a href="#park" @click.prevent="go('park'); $el.closest('details').open = false" :aria-current="page === 'park' ? 'page' : null"><span class="n">10</span>樂園</a>
+      <a href="#prep" @click.prevent="go('prep'); $el.closest('details').open = false" :aria-current="page === 'prep' ? 'page' : null"><span class="n">11</span>行前</a>
+      <a href="#coupon" @click.prevent="go('coupon'); $el.closest('details').open = false" :aria-current="page === 'coupon' ? 'page' : null"><span class="n">12</span>購物</a>
+      <a href="#emergency" @click.prevent="go('emergency'); $el.closest('details').open = false" :aria-current="page === 'emergency' ? 'page' : null"><span class="n">13</span>緊急</a>
       </div>
     </details>
   </nav>
@@ -96,7 +98,7 @@
 <noscript><p class="note">此頁內容需要啟用 JavaScript 才能顯示。</p></noscript>
 
 <!-- 內容全部來自 assets/trip-data.js，樣板在 assets/render.js。
-     十三個 section 排在同一條軌道：桌機只顯示目前那頁，手機左右滑用 scroll-snap 切頁。 -->
+     十四個 section 排在同一條軌道：桌機只顯示目前那頁，手機左右滑用 scroll-snap 切頁。 -->
 <div class="pages" x-ref="pages" x-cloak>
 
 <section id="overview" :class="{ 'is-active': page === 'overview' }">
@@ -110,9 +112,9 @@
   <div class="hero-card">
     <div class="hero-art">
       <div class="hero-slides">
-        <div class="hero-slide" data-city="金澤"><img src="assets/hero-pano.svg?v3.86" style="object-position:0% 50%" alt="金澤：兼六園的徽軫燈籠與雪吊松、石浦神社的紅鳥居、東茶屋街的紅殼格子與金箔招牌、金澤四季亭，路上是我們租的三台車，飛機正要降落" width="800" height="400"></div>
-        <div class="hero-slide" data-city="高山"><img src="assets/hero-pano.svg?v3.86" style="object-position:50% 50%" alt="高山：北阿爾卑斯雪山、白川鄉合掌屋、宮川上的紅色中橋、宮川朝市的攤子、三町老街的杉玉與飛驒牛招牌，三台車開過中橋旁的路" width="800" height="400"></div>
-        <div class="hero-slide" data-city="名古屋"><img src="assets/hero-pano.svg?v3.86" style="object-position:100% 50%" alt="名古屋：MIRAI TOWER、綠洲 21、名古屋城、樂高樂園，路上剩兩台 Serena，飛機正要起飛" width="800" height="400"></div>
+        <div class="hero-slide" data-city="金澤"><img src="assets/hero-pano.svg?v3.87" style="object-position:0% 50%" alt="金澤：兼六園的徽軫燈籠與雪吊松、石浦神社的紅鳥居、東茶屋街的紅殼格子與金箔招牌、金澤四季亭，路上是我們租的三台車，飛機正要降落" width="800" height="400"></div>
+        <div class="hero-slide" data-city="高山"><img src="assets/hero-pano.svg?v3.87" style="object-position:50% 50%" alt="高山：北阿爾卑斯雪山、白川鄉合掌屋、宮川上的紅色中橋、宮川朝市的攤子、三町老街的杉玉與飛驒牛招牌，三台車開過中橋旁的路" width="800" height="400"></div>
+        <div class="hero-slide" data-city="名古屋"><img src="assets/hero-pano.svg?v3.87" style="object-position:100% 50%" alt="名古屋：MIRAI TOWER、綠洲 21、名古屋城、樂高樂園，路上剩兩台 Serena，飛機正要起飛" width="800" height="400"></div>
       </div>
       <div class="hero-bar"><button type="button" class="wx-now" data-wk-open hidden></button><div class="hero-pick" role="group" aria-label="封面城市"><button type="button" data-hs="0">金澤</button><button type="button" data-hs="1">高山</button><button type="button" data-hs="2">名古屋</button></div></div>
     </div>
@@ -218,9 +220,19 @@
   <div data-v2="food"></div>
 </section>
 
+<!-- 樂園（網址 #park）：先買什麼、每個小孩能玩什麼（照身高、年齡分）、當天怎麼走；內容在 trip-data.js 的 park，小孩的身高年齡在 Notion「旅伴」 -->
+<section id="park" :class="{ 'is-active': page === 'park' }">
+  <div class="head">
+    <span class="kicker">10 / 遊園地</span>
+    <h1>樂園</h1>
+    <p class="lead" data-v2="park-lead"></p>
+  </div>
+  <div data-v2="park"></div>
+</section>
+
 <section id="prep" :class="{ 'is-active': page === 'prep' }">
   <div class="head">
-    <span class="kicker">10 / 旅支度</span>
+    <span class="kicker">11 / 旅支度</span>
     <h1>行前</h1>
     <p class="lead" data-v2="prep-lead"></p>
   </div>
@@ -234,7 +246,7 @@
 
 <section id="coupon" :class="{ 'is-active': page === 'coupon' }">
   <div class="head">
-    <span class="kicker">11 / 買い物</span>
+    <span class="kicker">12 / 買い物</span>
     <h1>購物</h1>
     <p class="lead" data-v2="coupon-lead"></p>
   </div>
@@ -243,7 +255,7 @@
 
 <section id="emergency" :class="{ 'is-active': page === 'emergency' }">
   <div class="head">
-    <span class="kicker">12 / もしもの時</span>
+    <span class="kicker">13 / もしもの時</span>
     <h1>緊急</h1>
     <p class="lead" data-v2="emergency-lead"></p>
   </div>
@@ -254,17 +266,17 @@
 
 <footer class="foot">
   <span>名古屋・北陸 2027 我們的春日旅帖</span>
-  <span class="v">v3.75</span>
+  <span class="v">v3.87</span>
   <span>待確認安排請以訂房確認信與出發前官方資訊為準。即時天氣與一週預報來自 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>。</span>
 </footer>
 
 </div>
-<script src="assets/trip-data.js?v3.86"></script>
+<script src="assets/trip-data.js?v3.87"></script>
 <!-- 家人登入後才拿得到的資料（Cloudflare 即時讀 Notion 產生；沒登入時回 401，網站就照訪客顯示）。沒有版本號：sw.js 對它們固定先上網抓 -->
 <script src="assets/trip-private.js"></script>
 <script src="assets/notion-data.js"></script>
-<script src="assets/render.js?v3.86"></script>
-<script src="assets/app.js?v3.86"></script>
-<script src="assets/alpine.min.js?v3.86" defer></script>
+<script src="assets/render.js?v3.87"></script>
+<script src="assets/app.js?v3.87"></script>
+<script src="assets/alpine.min.js?v3.87" defer></script>
 </body>
 </html>

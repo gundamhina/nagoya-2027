@@ -347,6 +347,13 @@
     return '<div class="lockcard"><p class="lc-t">' + (err ? L.errTitle : L.title) + "</p><p>" + (err ? L.errText : L.text) + "</p>" +
       (err ? "" : '<button type="button" class="lc-go" data-login>' + L.btn + "</button>") + "</div>";
   }
+  /* 行程裡哪幾天去樂園：那天的地點（不是移動）名稱有 park.match；alt 是方案 A、B，mine 是自己這組那天會不會去 */
+  function parkDays() {
+    return T.itinerary.days.map(function (d, i) {
+      var p = (d.plan || []).filter(function (x) { return !x.way && x.text.indexOf(T.park.match) >= 0; })[0];
+      return p ? { date: d.date, wd: d.wd, alt: p.alt, mine: mineDay(i) && mineItem(p, d) } : null;
+    }).filter(Boolean);
+  }
   function sec(t, n, style, id) {
     return '<div class="sec"' + (id ? ' id="' + id + '"' : "") + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
       (n ? '<span class="sec-n">' + n + "</span>" : "") + '<span class="bar"></span></div>';
@@ -1255,6 +1262,33 @@
         '<p class="fine">' + f.comboNote + "</p>";
     },
 
+    /* 樂園頁：買什麼照行程裡去樂園的那幾天列票價；小孩、走法兩段在下面的樂園區塊畫（選了小孩就重畫） */
+    "park-lead": function () { return T.park.lead; },
+    park: function () {
+      var P = T.park, K = P.ticket, days = parkDays(), kids = FAM && FAM.nk, free = kids && FAM.age < 3;
+      function yen(n) { return "¥" + n.toLocaleString("en-US"); }
+      function links(l) { return '<p class="pk-links">' + each(l, function (x) { return '<a class="inline-link" href="' + attr(x.href) + '" target="_blank" rel="noopener noreferrer">' + x.t + " ↗</a>"; }) + "</p>"; }
+      function card(c, mid) {
+        return '<div class="pk-card"><h3><span class="pk-ic">' + c.icon + "</span>" + c.title + (c.sub ? "<small>" + c.sub + "</small>" : "") + "</h3>" + (mid || "") +
+          "<ul>" + each(c.list, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(c.links) + "</div>";
+      }
+      var price = each(days, function (d) {
+        var b = P.bands[P.cal[d.date]];
+        if (!b) return "";
+        return '<div class="pk-day"><b class="pk-d">' + d.date + "（" + d.wd + "）" + (d.alt ? "<small>" + P.route.alt.replace("{x}", d.alt) + "</small>" : "") + "</b>" +
+          '<span class="pk-p"><i>' + K.adult + "</i><b>" + yen(b[0]) + "</b><small>" + K.day + " " + yen(b[1]) + "</small></span>" +
+          '<span class="pk-p"><i>' + K.kid + "</i><b>" + yen(b[2]) + "</b><small>" + K.day + " " + yen(b[3]) + "</small></span>" +
+          (FAM && d.mine ? '<span class="pk-sum">' + K.sum.replace("{who}", FAM.na + " 大" + (kids ? " " + kids + " 小" : "")).replace("{v}", "<b>" + yen(FAM.na * b[0] + (free ? 0 : kids * b[2])) + "</b>") +
+            (free ? K.sumFree.replace("{n}", FAM.age) : kids && !FAM.age ? K.sumAsk : "") + "</span>" : "") + "</div>";
+      });
+      return sec(P.buyTitle, "", "margin-top:0", "park-buy") + '<div class="pk-cards">' + card(K, price) + card(P.skip) + card(P.parking) + "</div>" +
+        sec(P.kid.title, "", "", "park-kid") + '<div id="pk-kid"></div>' +
+        '<p class="fine">' + P.kid.note + "</p>" + links(P.kid.links) +
+        sec(P.route.title, "", "", "park-route") + '<div id="pk-route"></div>' +
+        '<div class="pk-card pk-bring"><h3>' + P.route.bringT + "</h3><ul>" + each(P.route.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(P.route.links) + "</div>" +
+        '<p class="fine">' + P.source.replace("{d}", P.checked) + "</p>";
+    },
+
     "emergency-lead": function () { return T.emergency.lead; },
     emergency: function () {
       var e = T.emergency;
@@ -1318,12 +1352,8 @@
           '<rect class="ap-o ap-m" x="10" y="60" width="58" height="46" rx="4"/><rect class="ap-o ap-w" x="22" y="48" width="24" height="12" rx="2"/>' +
           '<rect class="ap-o ap-w" x="68" y="98" width="44" height="9" rx="3"/>' +
           '<path class="ap-o ap-n" d="M84 56v-8h12v8"/><rect class="ap-o ap-sa" x="74" y="56" width="32" height="42" rx="6"/><path class="ap-o ap-n" d="M84 64v26M96 64v26"/>',
-        /* Cash Japan 退稅機：白色機身、藍色螢幕、日圓從出口出來 */
-        cash: '<ellipse class="ap-sh" cx="60" cy="113" rx="32" ry="5"/><rect class="ap-o ap-w" x="32" y="10" width="56" height="102" rx="9"/>' +
-          '<rect class="ap-o ap-b" x="40" y="20" width="40" height="46" rx="3"/><text class="ap-t ap-tb" x="60" y="36" text-anchor="middle">CASH</text><text class="ap-t ap-tb" x="60" y="47" text-anchor="middle">JAPAN</text>' +
-          '<rect class="ap-s" x="45" y="53" width="13" height="6" rx="2"/><rect class="ap-s" x="62" y="53" width="13" height="6" rx="2"/>' +
-          '<rect class="ap-o ap-dk" x="44" y="78" width="32" height="6" rx="2"/>' +
-          '<g transform="rotate(-8 60 92)"><rect class="ap-o ap-y" x="44" y="84" width="34" height="17" rx="2"/><text class="ap-l" x="61" y="97" text-anchor="middle">¥</text></g>',
+        /* Cash Japan 退稅機：特徵照實機畫的插圖，另存成圖檔（退稅樹狀圖也用這張） */
+        cash: '<image href="assets/refund-cash.svg?' + T.ver + '" x="12" y="0" width="96" height="120"/>',
         /* 沒退到的：收據上的 QR code、手機上網退到信用卡 */
         qr: '<path class="ap-o ap-w" d="M12 12h46v84l-6-5-6 5-6-5-6 5-6-5-6 5-5-5-5 5z"/>' +
           '<path class="ap-o ap-n" d="M20 24h30M20 33h22"/><rect class="ap-o ap-w" x="22" y="46" width="26" height="26" rx="1"/>' +
@@ -1351,18 +1381,40 @@
           }) + "</ol>" +
           '<div class="tx-card tx-gate"><span class="tx-k">' + t.gate.k + '</span><span class="tx-big">' + t.gate.big + "<small>" + t.gate.unit + "</small></span>" +
           each(t.gate.rows, function (r) { return "<p>" + r + "</p>"; }) + "</div>" +
-          /* 退稅公司：一家一個顏色，底下是要不要裝 APP、怎麼登錄，再一家店一列（logo、手續費、中部機場能不能領現金）。
+          /* 退稅樹狀圖：上面是機場的兩種退稅機台（中部沒有的變淡）和退到信用卡 → 線 → 店家。領得到現金的一家退稅公司一欄，領不到的一欄，還沒查到的放下面虛線框。
+             一家店只出現一次，寫手續費；顏色是退稅公司，圖下面寫各公司要不要裝 APP、怎麼登錄。
              logo 是維基共享資源上的檔名，沒有就用日文字樣；載不到就只剩店名 */
-          '<div class="tx-card tx-fee"><p class="tx-h">' + t.feeTitle + "</p>" +
-          '<div class="tx-air"><svg viewBox="0 0 120 120" aria-hidden="true">' + AIRPIC.cash + "</svg><div>" + each(t.cashLines, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }) + "</div></div>" +
-          '<div class="tx-grps">' + each(t.fees, function (g) {
-            return '<div class="tx-grp ' + coCls(g.co) + '"><p class="tx-co">' + g.co + "<small>" + g.sub + "</small></p>" +
-              '<p class="tx-app"><b>' + g.app.tag + "</b>" + g.app.how + (g.app.warn ? '<span class="tx-appw">' + g.app.warn + "</span>" : "") + (g.app.cash ? "<span>" + g.app.cash + "</span>" : "") + '<a class="inline-link" href="' + attr(g.app.href) + '" target="_blank" rel="noopener noreferrer">' + g.app.link + " ↗</a></p>" +
-              '<p class="tx-th"><span>店家</span><span>手續費</span></p><ul class="tx-shops">' + each(g.rows, function (r) {
-                var pic = r[3] ? '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(r[3]) + '?width=200" alt="" loading="lazy" onerror="this.remove()">' : r[4] ? '<span class="tx-word" style="color:' + r[5] + '">' + r[4] + "</span>" : "";
-                return '<li><span class="tx-logo">' + pic + '</span><span class="tx-shop"><b>' + r[0] + '</b><small class="tx-c' + r[2] + '">' + t.cashMark[r[2]] + '</small></span><span class="tx-pct' + (r[1] === "0" ? " is-zero" : "") + '">' + r[1] + "</span></li>";
-              }) + "</ul>" + (g.note ? '<p class="tx-gn">' + g.note + "</p>" : "") + "</div>";
-          }) + '</div><p class="tx-note">' + t.feeNote + "</p></div>" +
+          (function (k) {
+            function pick(m) { return [].concat.apply([], t.fees.map(function (g) { return g.rows.filter(function (r) { return r[2] === m; }).map(function (r) { return [g, r]; }); })); }
+            function shops(list, tag) {
+              return '<ul class="tt-shops">' + each(list, function (x) {
+                var r = x[1], pic = r[3] ? '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(r[3]) + '?width=200" alt="" loading="lazy" onerror="this.remove()">' : r[4] ? '<span class="tx-word" style="color:' + r[5] + '">' + r[4] + "</span>" : "";
+                return '<li class="' + coCls(x[0].co) + '"><span class="tx-logo">' + pic + "</span><b>" + r[0] + "</b>" + (tag ? '<span class="tt-co">' + x[0].s + "</span>" : "") +
+                  '<small' + (r[1] === "0" ? ' class="is-zero"' : "") + ">" + k.fee + " " + r[1] + "</small></li>";
+              }) + "</ul>";
+            }
+            var yes = t.fees.filter(function (g) { return g.rows.some(function (r) { return r[2] === "y"; }); }), n = yes.length;
+            function mach(m) {
+              return '<div class="tt-m' + (m.off ? " is-off" : "") + '"><img src="assets/' + m.pic + "?" + T.ver + '" alt="" width="96" height="120"><b>' + m.n + "</b><small>" + m.where + "</small></div>";
+            }
+            return '<div class="tx-card tx-fee"><p class="tx-h">' + t.feeTitle + '</p><p class="tt-head">' + k.head + "</p>" +
+              '<div class="tt-tree"><div class="tt-row tt-top">' + each(k.machines, mach) +
+              '<div class="tt-m tt-card"><span class="tt-ic" aria-hidden="true">💳</span><b>' + k.card[0] + "</b><small>" + k.card[1] + "</small></div></div>" +
+              '<svg class="tt-lines" viewBox="0 0 ' + (n + 1) * 10 + ' 30" preserveAspectRatio="none" aria-hidden="true">' +
+              each(k.machines, function (m, j) {
+                return each(yes, function (g, i) { return m.to.indexOf(g.s) < 0 ? "" : '<path class="' + (m.off ? "is-off" : coCls(g.co)) + '" d="M' + (j * 10 + 5) + " 0V14H" + (i * 10 + 5) + 'V30"/>'; });
+              }) + '<path class="tt-no" d="M' + (n * 10 + 5) + ' 0V30"/></svg>' +
+              '<div class="tt-row">' + each(yes, function (g) {
+                return '<div class="tt-col ' + coCls(g.co) + '"><p class="tt-t">' + g.s + "</p>" + shops(g.rows.filter(function (r) { return r[2] === "y"; }).map(function (r) { return [g, r]; })) + "</div>";
+              }) + '<div class="tt-col tt-no"><p class="tt-t">' + k.no + "</p>" + shops(pick("n"), true) + "</div></div>" +
+              '<div class="tt-ask"><p class="tt-t">' + k.ask + "</p>" + shops(pick("q"), true) + "</div></div>" +
+              '<p class="tx-note">' + t.feeNote + "</p>" +
+              '<p class="tx-h tt-h2">' + k.how + '</p><div class="tx-grps">' + each(t.fees, function (g) {
+                return '<div class="tx-grp ' + coCls(g.co) + '"><p class="tx-co">' + g.co + "<small>" + g.sub + "</small></p>" +
+                  '<p class="tx-app"><b>' + g.app.tag + "</b>" + g.app.how + (g.app.warn ? '<span class="tx-appw">' + g.app.warn + "</span>" : "") + (g.app.cash ? "<span>" + g.app.cash + "</span>" : "") + '<a class="inline-link" href="' + attr(g.app.href) + '" target="_blank" rel="noopener noreferrer">' + g.app.link + " ↗</a></p>" +
+                  (g.note ? '<p class="tx-gn">' + g.note + "</p>" : "") + "</div>";
+              }) + "</div></div>";
+          })(t.tree) +
           '<div class="tx-card tx-pay"><p class="tx-h">💳 ' + t.payTitle + "</p><ul>" + each(t.pay, function (r) {
             return '<li class="tx-' + r[0] + '"><span class="tx-m" aria-hidden="true">' + mark[r[0]] + "</span><b>" + r[1] + '</b><span class="tx-d">' + r[2] + "</span></li>";
           }) + '</ul><p class="tx-note">' + t.payNote + "</p></div>" +
@@ -1424,9 +1476,9 @@
 
   /* 訪客：要登入的頁面換成登入卡片，總覽上跟行程有關的區塊拿掉 */
   if (T.guest) {
-    ["people", "timeline", "journey", "stay", "itinerary", "places", "shop", "split", "emergency"].forEach(function (k) { views[k] = lockCard; });
+    ["people", "timeline", "journey", "stay", "itinerary", "places", "shop", "split", "park", "emergency"].forEach(function (k) { views[k] = lockCard; });
     ["today", "flights", "route", "overview", "hero-line", "route-art", "citymaps", "map-lead", "map-note", "legend",
-      "people-lead", "journey-lead", "timeline-lead", "stay-lead", "itinerary-lead", "emergency-lead"].forEach(function (k) { views[k] = function () { return ""; }; });
+      "people-lead", "journey-lead", "timeline-lead", "stay-lead", "itinerary-lead", "park-lead", "emergency-lead"].forEach(function (k) { views[k] = function () { return ""; }; });
   }
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-v2]"), function (el) {
@@ -1453,12 +1505,12 @@
   })();
 
   /* ---------- 頁內跳轉列 ----------
-     行程、交通、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
+     行程、交通、樂園、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
      點了捲到那一段；捲到哪段，那段的標籤就亮。往下捲過標籤列時，固定在頁首下面（.is-fixed）。
      不用 position:sticky：手機的分頁軌道是橫向捲動的容器，sticky 黏不住。內容全部照常顯示，沒有收起來的段落。 */
   (function () {
     var bars = [];
-    ["itinerary", "journey", "prep", "coupon", "emergency"].forEach(function (p) {
+    ["itinerary", "journey", "park", "prep", "coupon", "emergency"].forEach(function (p) {
       var page = document.getElementById(p), head = page && page.querySelector(".head");
       if (!head) return;
       var secs = [].filter.call(page.querySelectorAll(".sec"), function (s) { return s.querySelector(".sec-t"); });
@@ -1566,6 +1618,7 @@
     stay: '<path d="M3 19V7M3 14h18v5M21 14v-2.5a2 2 0 0 0-2-2h-8V14"/><circle cx="7" cy="11" r="1.7"/>',
     itinerary: '<path d="M6 21V4M6 4h11l-2.5 4 2.5 4H6"/>',
     food: '<path d="M4 11h16c0 4.5-3.6 8-8 8s-8-3.5-8-8z"/><path d="M9 8c1-1.5 0-3 0-4M13 8c1-1.5 0-3 0-4"/>',
+    park: '<rect x="3.5" y="9" width="17" height="10.5" rx="2"/><path d="M6.5 9V5.5h4V9M13.5 9V5.5h4V9"/>',   /* 樂園頁：積木 */
     prep: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12.5l2 2 4-4"/>',
     coupon: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',   /* 購物頁：購物袋 */
     split: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M7 9.5v5M17 9.5v5"/>',   /* 分帳頁：鈔票 */
@@ -2402,6 +2455,83 @@
      標價是未稅（税抜、本体価格、免税価格）的，按那格的「含稅」切成「未稅」：合計照含稅加上稅，門檻照未稅算。
      退稅門檻看未稅合計是否滿 5,000（同一天同一家店）；機場領現金的手續費用 10% 估。
      匯率自動帶最新一天的；自己改過就用改的（記在這支手機），按「改回」才換回自動。 */
+  /* ---------- 樂園頁：選小孩（或輸入身高、年齡）→ 設施分三組，走法裡的設施標上能不能坐 ----------
+     小孩的按鈕來自旅伴表填了身高的；自己輸入的記在 nagoya2027.park。走法預設選「今天去的是第幾次」，平常是第一個 */
+  (function () {
+    var kidBox = document.getElementById("pk-kid"), routeBox = document.getElementById("pk-route");
+    if (!kidBox) return;
+    var P = T.park, K = P.kid, R = P.route, KEY = "nagoya2027.park", days = parkDays(), all = T.people.families.filter(function (f) { return f.kids; }),
+      kids = all.filter(function (f) { return f.cm; }), none = all.filter(function (f) { return !f.cm; }), cm = 0, age = 0, at = 0;
+    try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { cm = s.cm || 0; age = s.age || 0; } } catch (e) {}
+    if (!cm && kids.length) { var k0 = FAM && FAM.cm ? FAM : kids[0]; cm = k0.cm; age = k0.age || 0; }
+    days.forEach(function (d, i) { if (d.date === NOW.getMonth() + 1 + "/" + NOW.getDate()) at = Math.min(i, 1); });
+
+    /* 一個設施對這個小孩：k 是 solo 自己坐、pair 大人陪、no 不行；say 是旁邊的小字 */
+    function judge(r) {
+      var old = r.min && age && age < r.min;
+      if (r.age) {
+        var lim = K.needAge.replace("{a}", r.age[0]).replace("{b}", r.age[1]);
+        return !age ? { k: "no", say: lim + "，" + K.ageAsk } : age >= r.age[0] && age < r.age[1] + 1 ? { k: "solo", say: lim } : { k: "no", say: lim };
+      }
+      if (old) return { k: "no", say: K.minAge.replace("{n}", r.min) };
+      if (r.a && cm >= r.a) return { k: "solo", say: cm < r.a + 2 ? K.edge : "" };
+      if (r.w != null && cm >= r.w) return { k: "pair", say: r.a ? (r.w && cm < r.w + 2 ? K.edge : "") : K.tba };
+      return { k: "no", say: K.need.replace("{n}", r.w == null ? r.a : r.w) };
+    }
+    function tags(r) { return each(r.tag || [], function (t) { return '<span class="pk-tag">' + t + "</span>"; }); }
+    function drawKid() {
+      var G = { solo: [], pair: [], no: [] };
+      if (cm) for (var id in P.rides) { var j = judge(P.rides[id]); G[j.k].push([P.rides[id], j.say]); }
+      kidBox.querySelector(".pk-groups").innerHTML = !cm ? '<p class="fine">' + K.ask + "</p>" : each(["solo", "pair", "no"], function (g) {
+        return '<div class="pk-g is-' + g + '"><h3>' + K[g] + "<b>" + G[g].length + "</b></h3><ul>" + each(G[g], function (x) {
+          return '<li><span class="pk-n">' + x[0].n + tags(x[0]) + '</span><small><i>' + x[0].z + "・" + x[0].ja + "</i>" + (x[1] ? "<em>" + x[1] + "</em>" : "") + "</small></li>";
+        }) + "</ul></div>";
+      });
+      Array.prototype.forEach.call(kidBox.querySelectorAll("[data-kid]"), function (b) {
+        var f = kids[b.getAttribute("data-kid")];
+        b.setAttribute("aria-pressed", f.cm === cm && (f.age || 0) === age);
+      });
+    }
+    function drawRoute() {
+      var r = R.routes[at];
+      routeBox.innerHTML = '<div class="pl-city" role="group" aria-label="' + R.pick + '">' + each(R.routes, function (x, i) {
+        var d = days[i];
+        return '<button type="button" data-rt="' + i + '" aria-pressed="' + (i === at) + '">' + (d ? d.date + " " : "") + x.t + "<small>" + (d && d.alt ? R.alt.replace("{x}", d.alt) + "・" : "") + x.s + "</small></button>";
+      }) + '</div><ol class="route pk-rt">' + each(r.steps, function (s) {
+        return '<li class="rt-stop"><span class="tm">' + s.t + '</span><div class="card"><b class="nm">' + s.n + "</b>" + (s.d ? '<span class="nt">' + s.d + "</span>" : "") +
+          (s.r ? '<span class="pk-rs">' + each(s.r, function (id) {
+            var x = P.rides[id], j = cm ? judge(x) : null;
+            return '<span class="pk-r' + (j ? " is-" + j.k : "") + '">' + x.n + (j ? "<small>" + K[j.k] + "</small>" : "") + "</span>";
+          }) + "</span>" : "") + "</div></li>";
+      }) + '</ol><p class="fine">' + R.note + "</p>";
+    }
+    kidBox.innerHTML = (kids.length ? '<div class="pl-city" role="group" aria-label="' + K.title + '">' + each(kids, function (f, i) {
+        return '<button type="button" data-kid="' + i + '">' + f.kids + "<small>" + f.cm + " " + K.cmU + (f.age ? "・" + f.age + " " + K.ageU : "") + "</small></button>";
+      }) + "</div>" : "") +
+      '<div class="pk-in"><label>' + K.cm + '<input type="number" inputmode="numeric" min="50" max="200" id="pk-cm" enterkeyhint="done" value="' + (cm || "") + '">' + K.cmU + "</label><label>" +
+      K.age + '<input type="number" inputmode="numeric" min="0" max="18" id="pk-age" enterkeyhint="done" value="' + (age || "") + '">' + K.ageU + "</label></div>" +
+      (none.length ? '<p class="fine pk-none">' + K.none.replace("{n}", none.map(function (f) { return f.kids; }).join("、")) + "</p>" : "") +
+      '<div class="pk-groups"></div><p class="pk-free"><b>' + K.freeT + "</b>" + K.free.join("、") + "</p>";
+    var inCm = document.getElementById("pk-cm"), inAge = document.getElementById("pk-age");
+    kidBox.addEventListener("input", function () {
+      cm = +inCm.value >= 50 ? +inCm.value : 0; age = +inAge.value || 0;
+      try { localStorage.setItem(KEY, JSON.stringify({ cm: cm, age: age })); } catch (e) {}
+      drawKid(); drawRoute();
+    });
+    kidBox.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-kid]"), f = b && kids[b.getAttribute("data-kid")];
+      if (!f) return;
+      cm = f.cm; age = f.age || 0; inCm.value = cm; inAge.value = age || "";
+      try { localStorage.removeItem(KEY); } catch (x) {}
+      drawKid(); drawRoute();
+    });
+    routeBox.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rt]");
+      if (b) { at = +b.getAttribute("data-rt"); drawRoute(); }
+    });
+    drawKid(); drawRoute();
+  })();
+
   (function () {
     var box = document.getElementById("fx");
     if (!box) return;

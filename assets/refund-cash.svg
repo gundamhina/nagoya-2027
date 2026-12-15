@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" font-family="'Arial Rounded MT Bold','Varela Round',Arial,sans-serif" font-weight="800" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Cash Japan 退稅機（可愛版）：特徵照中部機場的實機——斜的大螢幕、富士山 logo、下半截藍紫色語言按鈕、白色機身、紅色側邊 -->
+  <defs><clipPath id="s"><rect x="31" y="17" width="76" height="102" rx="7"/></clipPath><clipPath id="b"><rect x="14" y="166" width="134" height="24" rx="9"/></clipPath></defs>
+  <ellipse cx="81" cy="192" rx="70" ry="6" fill="#3e3a39" opacity=".14"/>
+  <g stroke="#3e3a39" stroke-width="4">
+    <g clip-path="url(#b)" stroke="none"><rect x="14" y="166" width="134" height="24" fill="#fffefb"/><rect x="14" y="166" width="22" height="24" fill="#d24b5e"/></g>
+    <rect x="14" y="166" width="134" height="24" rx="9" fill="none"/>
+    <rect x="108" y="136" width="32" height="30" rx="7" fill="#e9edf2"/><rect x="114" y="142" width="20" height="13" rx="3" fill="#3e3a39" stroke="none"/>
+    <rect x="34" y="122" width="78" height="46" rx="8" fill="#fffefb"/>
+    <g transform="rotate(-6 76 70)">
+      <rect x="92" y="14" width="42" height="112" rx="11" fill="#e9edf2"/><rect x="117" y="46" width="10" height="20" rx="3" fill="none" stroke-width="2.5" stroke="#a9b2bc"/>
+      <rect x="22" y="8" width="94" height="120" rx="13" fill="#fffefb"/>
+      <g clip-path="url(#s)" stroke="none">
+        <rect x="31" y="17" width="76" height="102" fill="#e8f4fb"/>
+        <path d="M31 83Q69 66 107 83V119H31Z" fill="#5348d6"/>
+        <g fill="#fff"><rect x="37" y="86" width="18" height="9" rx="4.5"/><rect x="60" y="86" width="18" height="9" rx="4.5"/><rect x="83" y="86" width="18" height="9" rx="4.5"/><rect x="37" y="101" width="18" height="9" rx="4.5"/><rect x="60" y="101" width="18" height="9" rx="4.5"/><rect x="83" y="101" width="18" height="9" rx="4.5"/></g>
+        <circle cx="57" cy="36" r="10.5" fill="#f0603a"/><path d="M45 45 54 32H60L69 45Z" fill="#4a9be0"/><path d="M51.500 35.500 54 32H60L62.500 35.500 59.500 38 57 35.500 54.500 38Z" fill="#fff"/>
+        <g fill="#3e3a39"><text x="35" y="45" font-size="19">C</text><text x="70" y="45" font-size="19" textLength="31" lengthAdjust="spacingAndGlyphs">SH</text><text x="37" y="64" font-size="19" textLength="64" lengthAdjust="spacingAndGlyphs">JAPAN</text></g>
+      </g>
+      <rect x="31" y="17" width="76" height="102" rx="7" fill="none" stroke-width="3.500"/>
+    </g>
+    <rect x="49" y="138" width="48" height="9" rx="4" fill="#3e3a39" stroke="none"/>
+    <g transform="rotate(-4 73 153)"><path d="M54 143H92V160Q92 163 89 163H57Q54 163 54 160Z" fill="#c5e3b1" stroke-width="3"/><text x="73" y="159.500" font-size="14" text-anchor="middle" fill="#3e3a39" stroke="none">¥</text></g>
+  </g>
+</svg>

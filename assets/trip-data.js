@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.86",
+  ver: "v3.87",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -404,6 +404,141 @@ window.TRIP = {
     ]
   },
 
+  /* ---------- 樂園 ----------
+   * 樂園本身的公開資料（官網查的，查的日期寫在 checked）。哪一天去照每日行程算，小孩的身高、年齡在 Notion「旅伴」，這裡都不寫。
+   * match：行程裡的地點名稱有這幾個字，就當作那天去樂園
+   * bands：票價分級 → [大人前一天以前, 大人當天, 小孩前一天以前, 小孩當天]；cal：哪一天是哪一級
+   * rides：w 有大人陪最低幾公分（0＝沒有下限、null＝不能陪）、a 自己坐最低幾公分（null＝還沒公布）、
+   *        age 限幾歲到幾歲、min 滿幾歲才能坐、tag 是小標
+   * routes：第一個是整天的走法，第二次去用第二個；steps 的 r 是設施代號，會照選的小孩標出能不能坐
+   */
+  park: {
+    match: "樂高樂園",
+    name: "樂高樂園",
+    lead: "先買什麼、小孩能坐什麼、當天先去哪。選小孩或輸入身高，下面會跟著變。",
+    checked: "2026/12/15",
+    buyTitle: "先買什麼",
+    bands: { D: [7300, 8000, 4900, 5400], F: [7000, 7700, 4700, 5200], K: [6500, 7100, 4500, 5000], P: [5900, 6500, 4300, 4700], U: [5400, 5900, 4100, 4500], W: [4900, 5400, 3700, 4100] },
+    cal: { "3/14": "F", "3/15": "P", "3/16": "U", "3/17": "U", "3/18": "U", "3/19": "F", "3/20": "D", "3/21": "D", "3/22": "D", "3/23": "F" },
+    ticket: {
+      icon: "🎫", title: "門票", adult: "大人", kid: "小孩", early: "前一天以前", day: "當天",
+      sum: "我們家 {who}：{v}", sumFree: "（{n} 歲不用票）", sumAsk: "（小孩先算 3 歲以上）",
+      list: [
+        "<b>最晚前一天上網買</b>：當天買每張貴 ¥400–700，在窗口買再加 ¥500。",
+        "<b>2 歲以下免費</b>：3–18 歲買兒童票，19 歲起買大人票。",
+        "<b>加 ¥800 多玩水族館</b>：隔壁的 SEA LIFE 名古屋，買「コンボ」（套票）。",
+        "<b>不能退</b>：改日期只能一次，要 ¥500 加差價，在園區窗口辦。",
+        "三月的票哪天開賣待確認。"
+      ],
+      links: [{ t: "官網買票", href: "https://www.legoland.jp/tickets/1daypass/" }, { t: "票價日曆", href: "https://www.legoland.jp/media/u0wfjgld/1day-calendar-202610-202704_release20261201.pdf" }]
+    },
+    skip: {
+      icon: "⏩", title: "快速通關", sub: "スキップ・パス",
+      list: [
+        "<b>3 回券 ¥4,500 起</b>：一人坐一次用一張，三張可以全家分；陪坐的大人也要一張。",
+        "<b>當天買 ¥5,000 起</b>：網路賣完，當天就不賣。",
+        "<b>建議</b>：平日先不買，當天看 APP 的等候時間；連假那天前一天先買。",
+        "<b>到園區換</b>：在 Big Shop 等店家，要用的人自己去領。",
+        "<b>不能用</b>：劇場、工作坊。新的忍者設施能不能用待確認。"
+      ],
+      links: [{ t: "官網 3 回券", href: "https://www.legoland.jp/tickets/optional/skip-pass-3/" }]
+    },
+    parking: {
+      icon: "🅿️", title: "停車", sub: "金城ふ頭駐車場",
+      list: [
+        "<b>平日</b>：2 小時 ¥500，24 小時最多 ¥1,500。",
+        "<b>假日</b>：1 小時 ¥500，24 小時最多 ¥2,000。",
+        "<b>不用預約</b>：5,010 個車位，24 小時開；3 樓有天橋走到園區。",
+        "<b>車高 2.2 公尺以下</b>：1、2 樓可以到 2.4 公尺。",
+        "<b>先付再開</b>：離開前先在繳費機付好，再去開車。"
+      ],
+      links: [{ t: "停車場官網", href: "https://www.kinjo-p.jp/" }, { t: "導航", href: "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=%E9%87%91%E5%9F%8E%E3%81%B5%E9%A0%AD%E9%A7%90%E8%BB%8A%E5%A0%B4" }]
+    },
+    kid: {
+      title: "每個小孩能玩什麼", cm: "身高", cmU: "公分", age: "年齡", ageU: "歲",
+      none: "還沒有身高：{n}。問到了填在 Notion「旅伴」，這裡會多一顆按鈕；也可以先在上面自己輸入。",
+      ask: "輸入身高，就會分成可以自己坐、要大人陪、還不能坐。",
+      solo: "可以自己坐", pair: "要大人陪", no: "還不能坐", ageNo: "年齡不合", ageAsk: "要填年齡才知道",
+      edge: "剛好過線，現場會再量", need: "要 {n} 公分", needAge: "限 {a}–{b} 歲", minAge: "{n} 歲以上", tba: "自己坐要幾公分待確認",
+      freeT: "不限身高的遊戲區",
+      free: ["得寶遊戲區（デュプロ・プレイ）", "警察局（ポリス・ビルディング）", "世界重建積木區", "小小世界（ミニランド）", "造船玩水區（ビルド・ア・ボート）", "海盜爬爬區（キャスタウェイ・キャンプ）", "法老的軟球場（ファラオ・リベンジ）"],
+      note: "<b>陪坐的人</b>：16 歲以上、130 公分以上。<b>12 歲以下</b>：園區裡要有 16 歲以上的大人同行。",
+      links: [{ t: "官網身高表", href: "https://www.legoland.jp/resort-guide/service/terms-of-use/restrictions/" }, { t: "園區地圖", href: "https://www.legoland.jp/media/5z0jgymo/legoland_parkmap_20261001_jp.jpg" }, { t: "休園、停開", href: "https://www.legoland.jp/operation/info/closed/" }]
+    },
+    rides: {
+      story: { n: "守護世界 3D 劇場", ja: "世界をまもる！ものがたり", z: "忍者", w: 0, a: null, tag: ["新", "室內"] },
+      star: { n: "旋轉忍者雲霄飛車", ja: "くるくるニンジャゴースター", z: "忍者", w: 100, a: null, tag: ["新", "刺激"] },
+      lloyd: { n: "勞埃德旋轉盤", ja: "ロイド・スピン術・スピナー", z: "忍者", w: 105, a: 110, min: 4, tag: ["旋轉"] },
+      kai: { n: "凱的空中駕駛", ja: "カイ・スカイ・マスター", z: "忍者", w: 90, a: 125, tag: ["旋轉"] },
+      fly: { n: "飛天忍者", ja: "フライング・ニンジャゴー", z: "忍者", w: null, a: 125, tag: ["刺激", "旋轉"] },
+      jr: { n: "小小駕駛學校", ja: "ジュニア・ドライビング・スクール", z: "樂高城市", age: [3, 5], tag: ["等最久"] },
+      drive: { n: "駕駛學校", ja: "ドライビング・スクール", z: "樂高城市", age: [6, 13], tag: ["等最久"] },
+      coast: { n: "海巡隊開船", ja: "コースト・ガード・エイチキュー", z: "樂高城市", w: 0, a: 125, tag: ["會濕"] },
+      rescue: { n: "消防救援隊", ja: "レスキュー・アカデミー", z: "樂高城市", w: 90, a: 110, tag: ["會濕"] },
+      airport: { n: "城市機場", ja: "シティ・エアポート", z: "樂高城市", w: 80, a: 100, tag: ["旋轉"] },
+      cinema: { n: "4D 電影院", ja: "パレス・シネマ", z: "樂高城市", w: 0, a: 100, tag: ["室內"] },
+      factory: { n: "積木工廠參觀", ja: "レゴ・ファクトリー・ツアー", z: "工廠", w: 0, a: 100, tag: ["室內"] },
+      sub: { n: "潛水艇", ja: "サブマリン・アドベンチャー", z: "冒險", w: 0, a: 130, tag: ["室內", "真的魚"] },
+      lost: { n: "失落王國打靶車", ja: "ロスト・キングダム・アドベンチャー", z: "冒險", w: 0, a: 130, tag: ["室內", "暗"] },
+      cargo: { n: "小飛機", ja: "カーゴ・エース", z: "冒險", w: 90, a: 105, tag: ["旋轉"] },
+      beetle: { n: "甲蟲跳跳塔", ja: "ビートル・バウンス", z: "冒險", w: null, a: 90, tag: [] },
+      squid: { n: "水上摩托車", ja: "スクイッド・サーファー", z: "冒險", w: 100, a: 120, tag: ["會濕", "旋轉"] },
+      tower: { n: "觀景塔", ja: "オブザベーション・タワー", z: "積木樂園", w: 0, a: 100, tag: [] },
+      party: { n: "旋轉木馬", ja: "ブリック・パーティ", z: "積木樂園", w: 0, a: 110, tag: [] },
+      train: { n: "得寶小火車", ja: "デュプロ・エクスプレス", z: "積木樂園", w: 0, a: 100, tag: [] },
+      live: { n: "忍者現場秀", ja: "レゴ ニンジャゴー・ライブ", z: "積木樂園", w: 0, a: 100, tag: ["室內"] },
+      imagi: { n: "咖啡杯", ja: "イマジネーション・セレブレーション", z: "積木樂園", w: 90, a: 100, tag: ["旋轉"] },
+      cat: { n: "貓咪雲朵", ja: "キャット・クラウド・バスターズ", z: "積木樂園", w: 100, a: 120, tag: [] },
+      appr: { n: "小飛龍雲霄飛車", ja: "ドラゴン・アプレンティス", z: "騎士王國", w: 90, a: 105, tag: ["刺激"] },
+      dragon: { n: "飛龍雲霄飛車", ja: "ザ・ドラゴン", z: "騎士王國", w: 105, a: 120, tag: ["刺激"] },
+      flyer: { n: "梅林飛行機", ja: "マーリン・フライング・マシーン", z: "騎士王國", w: 90, a: 120, tag: ["旋轉"] },
+      merlin: { n: "梅林的挑戰", ja: "マーリン・チャレンジ", z: "騎士王國", w: 100, a: 120, tag: ["旋轉"] },
+      splash: { n: "海盜水戰", ja: "スプラッシュ・バトル", z: "海盜灣", w: 0, a: 120, tag: ["很濕"] },
+      anchor: { n: "海盜船錨", ja: "アンカー・アウェイ！", z: "海盜灣", w: 90, a: 105, tag: ["旋轉"] }
+    },
+    route: {
+      title: "當天怎麼走", pick: "選走法", alt: "方案 {x}",
+      note: "這是照大家的等候經驗排的建議順序，當天用官方 APP 看等候時間再調整。",
+      routes: [
+        { id: "full", t: "第一次去", s: "玩一整天", steps: [
+          { t: "開門前", n: "提早 30 分鐘到", d: "<b>開門時間待確認</b>：現在平日是 10:00–17:00。先停車、走 3 樓天橋。" },
+          { t: "一開門", n: "新的忍者區", d: "2/19 才開，人會最多，先排這裡。", r: ["star", "story"] },
+          { t: "上午", n: "駕駛學校", d: "每趟人少、等最久，趁早去。照年齡分兩種。", r: ["jr", "drive"] },
+          { t: "上午", n: "騎士王國", d: "兩台雲霄飛車都在這區，小的先坐。", r: ["appr", "dragon"] },
+          { t: "11:30", n: "提早吃午餐", d: "<b>ブリック・ハウス・バーガー</b>：隔壁就是哺乳室。<b>ナイト・テーブル</b>：咖哩，在室內。" },
+          { t: "下午", n: "室內慢慢玩", d: "吃飽、想睡的時候，都不用淋風。", r: ["sub", "lost", "live", "cinema"] },
+          { t: "下午", n: "小小孩的區", d: "旁邊有得寶遊戲區可以放電。", r: ["train", "party", "imagi"] },
+          { t: "最後", n: "會濕的放最後", d: "三月還冷，帶一套替換衣服，或跳過。", r: ["splash", "coast", "rescue"] },
+          { t: "關門前", n: "買東西、離開", d: "Big Shop 在出口。停車費先付好再去開車。" }
+        ] },
+        { id: "again", t: "第二次去", s: "補沒玩到的", steps: [
+          { t: "前一天", n: "買好門票和快速通關", d: "連假人多，3 回券留給等最久的三個。" },
+          { t: "一開門", n: "上次沒玩到的忍者區", d: "", r: ["star", "lloyd", "kai"] },
+          { t: "上午", n: "還想再坐一次的", d: "用快速通關。", r: ["jr", "drive", "appr", "dragon"] },
+          { t: "中午", n: "小小世界、觀景塔", d: "大家去吃飯的時候逛。", r: ["tower"] },
+          { t: "下午", n: "剩下的轉轉類", d: "", r: ["cargo", "airport", "anchor", "flyer", "merlin"] }
+        ] },
+        { id: "rain", t: "下雨、很冷", s: "室內為主", steps: [
+          { t: "上午", n: "工廠、忍者現場秀", d: "", r: ["factory", "live"] },
+          { t: "中午", n: "ナイト・テーブル 吃咖哩", d: "在室內。" },
+          { t: "下午", n: "冒險區的室內", d: "法老的軟球場也在旁邊。", r: ["sub", "lost"] },
+          { t: "下午", n: "4D 電影院", d: "", r: ["cinema"] },
+          { t: "最後", n: "新的忍者區、Big Shop", d: "", r: ["story"] }
+        ] }
+      ],
+      bringT: "帶小孩要知道",
+      bring: [
+        "<b>帶小孩的護照</b>：票價和駕駛學校看入園當天滿幾歲。官網沒寫要看哪種證件，護照有生日，帶著最保險。",
+        "<b>不能帶外食</b>：副食品、過敏餐、水壺可以。剪刀會被收，餐廳有食物剪。",
+        "<b>推車可以租</b>：¥1,000，1 個月到 4 歲、18 公斤以下。拖車不能進。",
+        "<b>置物櫃</b>：¥400–1,000。",
+        "<b>先裝官方 APP</b>：看等候時間、地圖，也能用身高篩設施。"
+      ],
+      links: [{ t: "官方 APP", href: "https://www.legoland.jp/resort-guide/service/mobile-app/" }, { t: "雨天走法", href: "https://www.legoland.jp/resort-guide/how-to-enjoy/recommended/rainy-day/" }, { t: "新忍者區", href: "https://www.legoland.jp/operation/news/press-release/press-release-211/" }]
+    },
+    source: "票價、身高、停車費照官網，{d} 查的。新忍者區 1/28 才公布細節，公布後會再更新。"
+  },
+
   /* ---------- 購物頁（網址仍是 #coupon）：加總換算、退稅、優惠券 ---------- */
   coupons: {
     lead: "結帳前用得到的都在這頁：商品加總換成台幣、看能不能退稅、給店員看的日文，還有各店給外國旅客的優惠券（可以跟退稅疊加）。",
@@ -464,33 +599,43 @@ window.TRIP = {
         { icon: "💴", when: "之後", title: "等退款", text: "退到信用卡，或在機場 Cash Japan 領日圓" }
       ],
       gate: { k: "退稅門檻", big: "¥5,000", unit: "未稅", rows: ["同一天・同一家店・同一本護照", "含稅約 ¥5,500・食品 ¥5,400", "百貨有統一免稅櫃檯：不同店可以合計"] },
-      feeTitle: "🧾 退稅公司：要不要裝 APP、手續費、領現金",
+      feeTitle: "🏧 退稅流程圖：你買的店，錢怎麼拿",
       /* 中部機場領現金：只有 Cash Japan（官網據點頁），收 J-TaxRefund、JPrefund、Global Blue，不收 PIE VAT（官網合作名單） */
-      cashLines: [["中部機場領現金", "只有 Cash Japan 機台，約扣退稅金額的 10%。"], ["順序", "托運前先掃護照 → 過出境 → 去機台領。"], ["哪一家", "通常一家店只用一家，店家決定；商場裡的店可能不同，看收據上印的。"]],
-      cashMark: { y: "💴 可領現金", n: "✕ 只能退到卡", q: "領現金還沒查到" },
+      /* 樹狀圖的字（店家在下面 fees 的 rows）；顏色是退稅公司 */
+      tree: {
+        head: "先找店家，再看線連到哪一台。中部機場只有 Cash Japan。同一種顏色是同一家退稅公司。",
+        /* 機場的退稅機台：to 是收哪幾家退稅公司，off 是中部機場沒有，pic 是機台插圖（assets/） */
+        machines: [
+          { n: "Self Tax Refund", where: "中部沒有", off: true, pic: "refund-self.svg", to: ["J-TaxRefund"] },
+          { n: "Cash Japan", where: "中部有・約扣 10%", pic: "refund-cash.svg", to: ["J-TaxRefund", "Global Blue"] }
+        ],
+        card: ["退到卡", "機場領不到"],
+        fee: "手續費", no: "只能退到卡", ask: "領現金還沒查到 → 先選退到卡",
+        how: "📱 要不要裝 APP、怎麼登錄"
+      },
       /* 手續費依據：Threads 網友整理的「日本五大退稅系統手續費」圖（2026/12，圖上標 AI 內容）。圖上是未稅價的 %，這裡乘 10 換成稅額的 %，跟記帳頁的手續費欄同一個算法。
          領現金依據：Threads 網友整理的「日本退稅現金機台樹狀圖」（2026/12，圖上標 AI 內容）；圖上寫 AEON Mall 中部領不到，但 Cash Japan 官網有收 JPrefund，所以列還沒查到 */
       /* rows：[店家, 手續費, 領現金 y／n／q, logo 檔名, 沒 logo 的日文字樣, 字樣顏色] */
       /* app：tag 有沒有 APP、how 怎麼登錄、warn 提醒、cash 領現金要注意什麼、官網。依據（2026/12 查）：PIE VAT、J-TaxRefund 官網；JPrefund、Global Blue 和期限是 jptaxrefund.com、林氏璧整理的 */
       fees: [
-        { co: "J-TaxRefund", sub: "服飾、藥妝、電器",
+        { co: "J-TaxRefund", s: "J-TaxRefund", sub: "服飾、藥妝、電器",
           app: { tag: "🌐 沒有 APP，用網頁", how: "買完掃收據或店裡的 QR，登錄護照和退到哪張卡；買的隔天起 180 天內要登錄完。", warn: "App Store 那個「J-Tax Refund」是別家公司的，不要裝。", href: "https://j-taxrefund.com/", link: "J-TaxRefund" },
           rows: [["唐吉訶德", "0", "y", "Don quijote logo.svg"], ["Bic Camera", "0", "y", "BICCAMERA logo.svg"], ["大國藥妝", "0", "y", "Daikoku Drug Logo.png"], ["鶴羽", "0", "y", "Tsuruha Drug Logo.png"],
             ["Sun Drug", "0", "y", "", "サンドラッグ", "#e60012"], ["松本清", "約 3.3%", "y", "", "マツキヨ", "#1d50a2"], ["Cocokara", "約 3.3%", "y", "", "ココカラ", "#e4007f"],
             ["UNIQLO", "約 10%", "q", "UNIQLO logo (Japanese).svg"], ["GU", "約 10%", "q", "GU logo.svg"], ["無印良品", "約 13%", "q", "MUJI logo.svg"], ["寶可夢中心", "約 15%", "q", "", "ポケセン", "#d7332a"]] },
-        { co: "Smart Detax／JPrefund", sub: "雜貨、服飾、保養品",
+        { co: "Smart Detax／JPrefund", s: "JPrefund", sub: "雜貨、服飾、保養品",
           app: { tag: "🌐 沒有 APP，用網頁", how: "買完掃店家給的 QR，登錄護照、自拍、選退到哪張卡；200 天內要登錄完。", cash: "要領現金：掃護照前先上網選「機場領現金」，掃完就不能改。", href: "https://jprefund.com/", link: "JPrefund" },
           rows: [["3COINS", "每張 ¥320", "n", "", "3COINS", "#3e3a39"], ["阿卡將本舖", "約 12%", "q", "Akachan Honpo Logo.png"], ["思夢樂", "10–35%", "q", "Shimamura logo.svg"], ["FANCL", "10–35%", "q", "FANCL Corporation logo.svg"],
             ["MURASAKI SPORTS", "10–35%", "q", "", "ムラサキ", "#5b3a8c"], ["PARCO", "還沒查到", "n", "Parco logo.svg"], ["AEON Mall", "還沒查到", "q", "AEON MALL logo.svg"]] },
-        { co: "PIE VAT", sub: "Outlet、戶外用品、購物中心",
+        { co: "PIE VAT", s: "PIE VAT", sub: "Outlet、戶外用品、購物中心",
           app: { tag: "📱 要裝 APP", how: "出發前先裝「PIE VAT」，傳護照、自拍、綁卡；買的當天在店裡掃 QR（或輸入 6 位數字）、拍收據。", href: "https://pievat.com/tourists/how-to", link: "下載 PIE VAT" },
           rows: [["LaLaport", "約 15%", "n", "ららぽーと.svg"], ["長島 Outlet", "約 15%", "n", "Mitsui outlet park.svg"], ["mont-bell", "20–30%", "n", "Mont-bell company logo.svg"]], note: "另外加提領費，合計約 18–34%" },
-        { co: "Global Blue", sub: "百貨、精品、電器",
+        { co: "Global Blue", s: "Global Blue", sub: "百貨、精品、電器",
           app: { tag: "📱 有 APP，不一定要裝", how: "在退稅櫃檯照店員說的辦；想自己綁卡、查進度，裝「Global Blue – Shop Tax Free」或用官網。", href: "https://www.globalblue.com/en/shoppers", link: "Global Blue" },
           rows: [["高島屋", "約 23%", "y", "Takashimaya-Logo.svg"], ["大丸松坂屋", "最多約 23%", "y", "Daimaru Logo full.svg"], ["三越伊勢丹", "沒公開", "y", "Isetan Mitsukoshi Holdings logo.svg"], ["阪急", "還沒查到", "y", "", "阪急百貨店", "#2f6b4f"],
             ["Yodobashi", "沒公布", "y", "ヨドバシカメラ.svg"], ["杉藥局", "看店家公告", "y", "Sugi Pharmacy Logo.png"]] }
       ],
-      feeNote: "百分比是從退的稅裡扣多少。手續費是 0 的店，退到卡比領現金划算。網友整理的參考值（2026/12），實際以結帳時店員說的和機台為準。",
+      feeNote: "<b>順序</b>：托運前先掃護照 → 過出境 → 去機台領。<b>哪一家</b>：店家決定，商場裡的店可能不同，看收據上印的。<b>手續費</b>：從退的稅裡扣多少。手續費是 0 的店，退到卡比領現金划算。網友整理的參考值（2026/12），實際以結帳時店員說的和機台為準。",
       payTitle: "退到哪張卡",
       pay: [
         ["good", "日幣雙幣卡", "拿回全額日幣，最划算"],
@@ -542,7 +687,7 @@ window.TRIP = {
         { pic: "kiosk", photos: [["自助機", "https://www.centrair.jp/assets/img/taxrefund/img-photo-01.png"]], where: "出發大廳・報到前", title: "海關自助機掃護照", lines: [["找", "藍白色直立機台，柱子上寫 TAX REFUND"], ["第 1 航廈", "國際線報到櫃檯前方"], ["第 2 航廈", "報到櫃檯旁的 CIQ 資訊區"], ["人多", "也可以用 VJW 在手機上辦"]] },
         { pic: "judge", photos: [["判定畫面", "https://www.centrair.jp/assets/img/taxrefund/img-photo-02.png"], ["海關確認", "https://www.centrair.jp/assets/img/taxrefund/img-photo-03.png"]], where: "機台上", title: "看判定：GREEN 或 RED", lines: [["GREEN", "完成，直接去報到"], ["RED", "到旁邊的海關確認區，給人員看護照和買的東西"]] },
         { pic: "counter", where: "報到櫃檯", title: "報到、托運行李", lines: [["順序", "確認完才托運；托運了就不能辦"], ["行李", "確認過的東西可以放進托運"]] },
-        { pic: "cash", photos: [["退稅機", "https://www.centrair.jp/assets/img/taxrefund/img-photo-04.png"]], where: "過出境審查後", title: "Cash Japan 領現金", lines: [["找", "白色機台、藍色螢幕寫 CASH JAPAN"], ["第 1 航廈", "免稅店區：自助機在出境審查出來附近，人工櫃檯在 20 號登機口附近"], ["第 2 航廈", "出境審查出口（只有自助機）"], ["只給", "日圓；選退到信用卡的不用來"]] },
+        { pic: "cash", photos: [["退稅機", "https://www.centrair.jp/assets/img/taxrefund/img-photo-04.png"]], where: "過出境審查後", title: "Cash Japan 領現金", lines: [["找", "白色機台、斜的大螢幕寫 CASH JAPAN"], ["第 1 航廈", "免稅店區：自助機在出境審查出來附近，人工櫃檯在 20 號登機口附近"], ["第 2 航廈", "出境審查出口（只有自助機）"], ["只給", "日圓；選退到信用卡的不用來"]] },
         { pic: "qr", where: "領完現金", title: "沒退到的、剩下的日幣", lines: [["拍照", "機器上的免稅表單，看哪幾筆沒退到"], ["沒退到", "掃收據上的 QR code，上網退到信用卡"], ["剩日幣", "在免稅店區花掉"]] }
       ],
       checkTitle: "回程那天的退稅清單",
