@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.79",
+  ver: "v3.80",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -387,7 +387,10 @@ window.TRIP = {
       title: "待購清單",
       lead: "大家推薦想買的東西，各家按「我要買」，方便湊團購。按「給店員看」會全螢幕顯示日文和圖片。",
       empty: "還沒有東西。按下面的「推薦一樣商品」，或在 Notion「待購清單」加一列。",
-      all: "全部", mine: "我們家要買的", hideBought: "隱藏已買", hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
+      all: "全部", mine: "我們家要買的", hideMine: "隱藏我們家要買的", hideBought: "隱藏已買",
+      /* 照店家看（render.js 的 shopCards）：店家介紹、退稅讀 Notion「店家」表 */
+      byShop: { label: "看法", item: "照商品看", shop: "照店家看", buy: "要買 {n} 樣", mine: "（我們家 {n}）", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "還沒填店家",
+        dist: "📍 算離我多遠（照距離排）", far: "約 {d}", missed: "2 公里內沒有", map: "🗺 地圖", distBusy: "查第 {i} / {n} 家的分店…", locating: "抓位置中…", noLoc: "抓不到位置，到設定允許這個網站使用定位再試一次" }, hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
       /* 首頁「我在店裡」：q 是店家在日本的搜尋名稱（查附近有沒有分店用），左邊的店家名稱跟 Notion「店家」欄一樣；沒列的直接用店家名稱查 */
       near: {
         btn: "附近的店", lead: "選店家，直接列出要在這家店買的東西", title: "你在哪一家店？", hint: "點一下看這家店的退稅和要買的東西。",

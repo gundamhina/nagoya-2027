@@ -1634,6 +1634,24 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-filter{margin-top:8px;}
 .pl-city button[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
 .sp-list{display:flex;flex-direction:column;gap:10px;margin-top:12px;}
+/* 照店家看：一家一張可以點開的卡 */
+.sp-byshop{display:flex;flex-direction:column;gap:10px;margin-top:12px;}
+.sp-shop{border:2px solid var(--edge);border-radius:var(--r);background:var(--card);}
+.sp-shop>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px 14px;}
+.sp-shop>summary::-webkit-details-marker{display:none;}
+.sp-shop-n{font-size:17px;color:var(--ink);}
+.sp-shop-n::after{content:"▸";margin-left:6px;font-size:13px;color:var(--muted);}
+.sp-shop[open] .sp-shop-n::after{content:"▾";}
+.sp-shop-i{font-size:13.5px;line-height:1.5;color:var(--body);}
+.sp-shop-c{font-size:14px;font-weight:700;color:var(--ink);}
+.sp-shop-t{font-size:13.5px;color:var(--body);}
+.sp-shop[open]>summary{border-bottom:2px dashed var(--edge);}
+.sp-shop-in{padding:12px 14px;}
+.sp-shop-d{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:var(--body);}
+.sp-map{padding:2px 10px;border:2px solid var(--edge);border-radius:999px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--mustard-2);}
+.sp-dist{margin-top:12px;}
+.sp-dist-msg{margin:6px 0 0;}
+.sp-shop-in .sp-list{margin-top:0;}
 .sp-card{display:flex;gap:12px;padding:12px;border:var(--line);border-radius:16px;background:var(--card);}
 .sp-card.is-mine{background:var(--mustard-2);}
 .sp-card.is-bought{opacity:.55;}

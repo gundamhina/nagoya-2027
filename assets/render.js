@@ -2876,6 +2876,7 @@
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
         .then(function (j) { var d = j.map(function (x) { return meters(lat, lon, +x.lat, +x.lon); }); return d.length ? Math.min.apply(null, d) : null; });
     }
+    T.shopNear = near; T.shopMeters = meters;   /* 待購頁「照店家看」算距離也用 */
     /* 測試面板的「位置」：網址有 at=緯度,經度 就用它，不問手機 */
     var testAt = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
     function locate() {
@@ -3467,7 +3468,7 @@
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideBought = false, hideNobody = false, pending = null, msg = "", savedAt = 0, stale = false;
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, byShop = false, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", pending = null, msg = "", savedAt = 0, stale = false;
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -3666,8 +3667,54 @@
       if (hideBought && isBought(x)) return false;
       if (hideNobody && !x.want.length) return false;
       if (mineOnly && !(me && x.want.indexOf(me) >= 0)) return false;
+      if (hideMine && me && x.want.indexOf(me) >= 0) return false;
       if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
       return !cats.length || cats.indexOf(x.cat) >= 0;
+    }
+    /* 照店家看：一家一張卡，收起來就看得到介紹、要買幾樣、退稅；點開是完整退稅和這家的商品（商品卡跟照商品看一樣）。
+       Notion「店家」表的每一家都列（還沒有要買的也列，排在後面），再加上待購清單裡出現、但店家表沒有的；有選「店家」篩選就只列選的那幾家。
+       商品照樣套用篩選；一樣東西填了兩家店，兩家都會列。退稅資料在 Notion「店家」表 */
+    function shopCards(shown) {
+      var X = S.near.tax, V = S.byShop;
+      function at(s) { return shown.filter(function (x) { return (x.shop || []).indexOf(s) >= 0; }); }
+      function left(its) { return its.filter(function (x) { return !isBought(x); }); }
+      /* 地圖：算過距離、最近的是地點表的分店就開那家；不然用日文店名搜尋，Google 地圖會列出你附近的分店 */
+      function mapOf(s, st) {
+        var pl = distBr[s] && places().filter(function (p) { return p.shop === s && p.name.replace(/<[^>]+>/g, "") === distBr[s]; })[0];
+        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pl ? pl.q || distBr[s] : st.ja || S.near.q[s] || s);
+      }
+      var list = (T.stores || []).map(function (o) { return o.name; });
+      knownShops().forEach(function (s) { if (list.indexOf(s) < 0 && at(s).length) list.push(s); });
+      list = list.filter(function (s) { return S.near.skip.indexOf(s) < 0 || at(s).length; });
+      if (shops.length) list = list.filter(function (s) { return shops.indexOf(s) >= 0; });
+      list.sort(function (a, b) { return left(at(b)).length - left(at(a)).length; });
+      /* 算過距離就照距離排，近的在前；查不到距離的排在後面 */
+      if (Object.keys(dist).length) list.sort(function (a, b) { return (a in dist ? dist[a] : 1e12) - (b in dist ? dist[b] : 1e12); });
+      var none = shown.filter(function (x) { return !(x.shop || []).length; });
+      function box1(s, its, st) {
+        var n = left(its), my = me ? n.filter(function (x) { return x.want.indexOf(me) >= 0; }).length : 0, skip = S.near.skip.indexOf(s) >= 0 || s === V.noShop;
+        var tax = [], rows = [];
+        if (!skip) {
+          tax.push(st.fee ? X.fee + " " + st.fee.replace(/（.*?）/g, "") : V.noTax);
+          if (st.cash === "可以") tax.push(V.cashYes); else if (st.cash === "不行") tax.push(V.cashNo);
+          rows.push([X.fee, st.fee || X.feeNone]);
+          if (st.cash === "可以") rows.push([X.cash, X.cashYes]); else if (st.cash === "不行") rows.push([X.cash, X.cashNo]);
+          if (st.taxTip) rows.push([X.tip, st.taxTip]);
+          rows.push([X.gate, X.gateText]);
+        }
+        return '<details class="sp-shop" data-shopd="' + attr(s) + '"' + (openShops[s] ? " open" : "") + "><summary>" +
+          '<b class="sp-shop-n">' + s + "</b>" + (st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "") +
+          '<span class="sp-shop-c">' + V.buy.replace("{n}", n.length) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
+          (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
+          (skip ? "" : '<span class="sp-shop-d">' + (s in dist ? "📍 " + V.far.replace("{d}", farTxt(dist[s])) + (distBr[s] ? "（" + distBr[s] + "）" : "") : distMiss[s] ? "📍 " + V.missed : "") +
+            '<a class="sp-map" href="' + mapOf(s, st) + '" target="_blank" rel="noopener noreferrer">' + V.map + "</a></span>") + "</summary>" +
+          '<div class="sp-shop-in">' + (rows.length ? '<div class="sn-tax"><p class="sn-tax-h">🧾 ' + X.title + "</p>" + each(rows, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }) +
+            '<a href="#coupon" data-jump="tax-sec">' + X.more + "</a></div>" : "") +
+          (its.length ? '<div class="sp-list">' + each(its, card) + "</div>" : '<p class="fine">' + X.noItems + "</p>") + "</div></details>";
+      }
+      return '<button type="button" class="tp-all sp-dist">' + V.dist + "</button>" + (distMsg ? '<p class="fine sp-dist-msg">' + distMsg + "</p>" : "") +
+        '<div class="sp-byshop">' + each(list, function (s) { return box1(s, at(s), (T.stores || []).filter(function (o) { return o.name === s; })[0] || {}); }) +
+        (none.length ? box1(V.noShop, none, {}) : "") + "</div>";
     }
     function draw() {
       var have = [], haveShops = knownShops();
@@ -3679,14 +3726,17 @@
       setProg("shop", 0, 0, items.length ? T.overview.prepQuick.shopOf.replace("{n}", items.length) : T.overview.prepQuick.shopNone);
       box.innerHTML = (stale && savedAt ? '<p class="sp-msg">' + S.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
-        (items.length ? '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" : "") +
+        (items.length ? '<div class="pl-city sp-filter sp-view"><span class="sp-flab">' + S.byShop.label + "</span>" +
+          '<button type="button" data-v="item" aria-pressed="' + !byShop + '">' + S.byShop.item + '</button><button type="button" data-v="shop" aria-pressed="' + byShop + '">' + S.byShop.shop + "</button></div>" +
+          '<div class="sp-toggles">' + (me ? '<label class="sp-hide"><input type="checkbox" data-t="mine"' + (mineOnly ? " checked" : "") + ">" + S.mine + "</label>" +
+            '<label class="sp-hide"><input type="checkbox" data-t="notmine"' + (hideMine ? " checked" : "") + ">" + S.hideMine + "</label>" : "") +
           '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label>" +
           '<label class="sp-hide"><input type="checkbox" data-t="nobody"' + (hideNobody ? " checked" : "") + ">" + S.hideNobody + "</label></div>" +
           '<div class="pl-city sp-filter"><span class="sp-flab">' + S.catLabel + '</span><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
           each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" +
           (haveShops.length ? '<div class="pl-city sp-filter"><span class="sp-flab">' + S.shopLabel + '</span><button type="button" data-s="" aria-pressed="' + !shops.length + '">' + S.all + "</button>" +
             each(haveShops, function (c) { return '<button type="button" data-s="' + attr(c) + '" aria-pressed="' + (shops.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" : "") : "") +
-        (items.length ? (shown.length ? '<div class="sp-list">' + each(shown, card) + "</div>" : '<p class="fine">' + S.none + "</p>") : '<p class="fine">' + S.empty + "</p>") +
+        (items.length ? (shown.length || byShop ? (byShop ? shopCards(shown) : '<div class="sp-list">' + each(shown, card) + "</div>") : '<p class="fine">' + S.none + "</p>") : '<p class="fine">' + S.empty + "</p>") +
         (!live ? '<p class="fine">' + S.offline + "</p>" : !me ? '<p class="fine">' + S.pickFam + "</p>" : form());
     }
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
@@ -3714,7 +3764,8 @@
     /* 剛新增的那樣：被篩選擋掉就把篩選清掉，畫好後捲到那張卡（新的排在最上面）並閃一下 */
     function showNew(x) {
       put(x);
-      if (!passes(x)) { cats = []; shops = []; mineOnly = false; hideBought = false; hideNobody = false; }
+      if (!passes(x)) { cats = []; shops = []; mineOnly = false; hideMine = false; hideBought = false; hideNobody = false; }
+      byShop = false;
       msg = S.addDone; setTimeout(function () { msg = ""; }, 3000);
       setTimeout(function () {
         var b = box.querySelector('.sp-bought[data-id="' + x.id + '"]'), c = b && b.closest(".sp-card");
@@ -3726,6 +3777,8 @@
     }
     box.addEventListener("click", function (e) {
       var t = e.target, b;
+      if ((b = t.closest("[data-v]"))) { byShop = b.getAttribute("data-v") === "shop"; draw(); return; }
+      if (t.closest(".sp-dist")) { measure(); return; }
       if ((b = t.closest("[data-f]"))) {
         var c = b.getAttribute("data-f"), at = cats.indexOf(c);
         if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
@@ -3763,9 +3816,44 @@
     box.addEventListener("change", function (e) {
       if (e.target.name === "photo") { photoChange(e.target); return; }
       var k = e.target.getAttribute("data-t");
-      if (k === "mine") mineOnly = e.target.checked; else if (k === "bought") hideBought = e.target.checked; else if (k === "nobody") hideNobody = e.target.checked; else return;
+      /* 「我們家要買的」和「隱藏我們家要買的」相反，勾一個就取消另一個 */
+      if (k === "mine") { mineOnly = e.target.checked; if (mineOnly) hideMine = false; }
+      else if (k === "notmine") { hideMine = e.target.checked; if (hideMine) mineOnly = false; }
+      else if (k === "bought") hideBought = e.target.checked; else if (k === "nobody") hideNobody = e.target.checked; else return;
       draw();
     });
+    /* 照店家看「算離我多遠」：先用地點表的分店（馬上有），再一家一家問 OpenStreetMap 2 公里內最近的分店（一秒一家）。
+       網址有 at=緯度,經度 就用它，不問手機 */
+    function places() { return (T.transport.places || {}).list || []; }
+    function farTxt(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(1) + " 公里"; }
+    var measuring = false;
+    function measure() {
+      var V = S.byShop, at = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+      if (measuring || !T.shopMeters) return;
+      function go(lat, lon) {
+        measuring = true; dist = {}; distBr = {}; distMiss = {};
+        var names = (T.stores || []).map(function (o) { return o.name; }).filter(function (s) { return S.near.skip.indexOf(s) < 0; });
+        places().forEach(function (pl) {
+          if (!pl.shop || !pl.ll || names.indexOf(pl.shop) < 0) return;
+          var m = T.shopMeters(lat, lon, pl.ll[0], pl.ll[1]);
+          if (!(pl.shop in dist) || m < dist[pl.shop]) { dist[pl.shop] = m; distBr[pl.shop] = pl.name.replace(/<[^>]+>/g, ""); }
+        });
+        var todo = names.filter(function (s) { var o = (T.stores || []).filter(function (x) { return x.name === s; })[0]; return !(s in dist) && o && o.auto; });
+        (function next(i) {
+          distMsg = i < todo.length ? V.distBusy.replace("{i}", i + 1).replace("{n}", todo.length) : "";
+          draw();
+          if (i >= todo.length) { measuring = false; return; }
+          T.shopNear(todo[i], lat, lon).then(function (m) { if (m === null) distMiss[todo[i]] = true; else dist[todo[i]] = m; }, function (x) { console.warn("shop_dist_failed", todo[i], x.message); })
+            .then(function () { setTimeout(function () { next(i + 1); }, 1100); });
+        })(0);
+      }
+      if (at) { go(+at[1], +at[2]); return; }
+      if (!navigator.geolocation) { distMsg = V.noLoc; draw(); return; }
+      distMsg = V.locating; draw();
+      navigator.geolocation.getCurrentPosition(function (p) { go(p.coords.latitude, p.coords.longitude); }, function () { distMsg = V.noLoc; draw(); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    }
+    /* 照店家看：記住哪幾家點開了，重畫（例如按已買）時保持打開 */
+    box.addEventListener("toggle", function (e) { var d = e.target; if (d.classList && d.classList.contains("sp-shop")) openShops[d.getAttribute("data-shopd")] = d.open; }, true);
     box.addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target;
@@ -3798,7 +3886,7 @@
         .catch(function (x) { console.warn("shop_got_failed", x.message); });
     };
     T.shopPick = function (shop, onlyMine) {
-      cats = []; shops = [shop]; mineOnly = !!onlyMine; hideBought = !!onlyMine; hideNobody = false; draw();
+      cats = []; shops = [shop]; mineOnly = !!onlyMine; hideMine = false; byShop = false; hideBought = !!onlyMine; hideNobody = false; draw();
       setTimeout(function () { var r = box.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + r.top - 120, behavior: "smooth" }); }, 350);
     };
     /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */
