@@ -1766,7 +1766,10 @@ body.has-fab{padding-bottom:84px;}
 /* 行前首頁的待購：一排商品照片加一行「看看有沒有想要的」 */
 .qb-pics{grid-column:1 / -1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;}
 .qb-pics[hidden]{display:none;}
-.qb-pics img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:2px solid var(--edge);border-radius:10px;box-sizing:border-box;}
+.qb-pics-h{grid-column:1 / -1;font-size:13px;font-weight:700;color:var(--ink);}
+.qb-pics>span{min-width:0;cursor:pointer;}
+.qb-pics small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:4px;font-size:11.5px;line-height:1.35;text-align:center;color:var(--ink);overflow-wrap:anywhere;}
+.qb-pics img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:2px solid var(--edge);border-radius:10px;box-sizing:border-box;}
 .qb-go{grid-column:1 / -1;margin-top:10px;padding:6px 12px;text-align:center;font-size:14px;font-weight:700;background:var(--mustard);color:var(--pastel-ink);border:2px solid var(--edge);border-radius:99px;}
 .shopcalc .sn-n{font-size:12.5px;color:var(--muted);}
 .sn-b{grid-template-columns:1fr;}
@@ -2092,6 +2095,7 @@ body.is-cond .tabs-more{display:none;}
 .bc-list img{width:52px;height:52px;object-fit:cover;border:2px solid var(--edge);border-radius:10px;cursor:pointer;}
 .sp-edit .sp-del{color:var(--salmon-ink);}
 .lg-quick .lg-selfbtn{margin:0;padding:3px 12px;border-style:dashed;}
+.sp-card[id]{scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
 .sp-card.is-new{box-shadow:0 0 0 4px var(--salmon-2,#f6d3c8);transition:box-shadow .4s;}
 /* 網站自己的確認視窗（render.js 的 askBox） */
 .askdlg{width:min(86vw,340px);}

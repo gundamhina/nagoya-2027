@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.84",
+  ver: "v3.85",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -145,7 +145,7 @@ window.TRIP = {
     /* 出發前首頁那排四格（render.js 的 prepQuick） */
     prepQuick: { todo: "出發前確認", todoLeft: "還有 {n} 項沒確認", todoDone: "都確認了", todoNone: "清單還是空的", pack: "行李", packOf: "已打包 {n} / {t}",
       open: "還沒定的", openOf: "交通、門票、訂位、住宿 {n} 項", openNone: "都定了",
-      shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣" },
+      shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopPics: "家人推薦的，我們家還沒選：", shopPicsAll: "家人推薦的：", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣" },
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */

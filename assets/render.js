@@ -3504,7 +3504,7 @@
       var zl = JSON.stringify((x.imgs || []).map(function (m) { return m.url; })), many = (x.imgs || []).length > 1;
       var wantBtn = !me ? "" : live ? '<button type="button" class="sp-want" data-id="' + attr(x.id) + '" aria-pressed="' + !!mine + '">' + S.wantBtn + "</button>"
         : '<a class="sp-want" href="https://www.notion.so/' + attr(x.id.replace(/-/g, "")) + '" target="_blank" rel="noopener noreferrer">' + S.wantBtn + " ↗</a>";
-      return '<div class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
+      return '<div' + (byShop ? "" : ' id="sp-i-' + attr(x.id) + '"') + ' class="sp-card' + (mine ? " is-mine" : "") + (done ? " is-bought" : "") + '">' +
         (x.img ? '<span class="sp-imgw' + (many ? " is-many" : "") + '"><img class="sp-img" src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-zoom="" data-zoom-list="' + attr(zl) + '">' +
           (many ? '<span class="sp-more" role="button" data-zoom="' + attr(x.img) + '" data-zoom-list="' + attr(zl) + '">' + S.morePics.replace("{n}", x.imgs.length) + "</span>" : "") + "</span>" : "") +
         '<div class="sp-body"><p class="sp-name">' + x.name + '<span class="sp-cat">' + attr(x.cat) + "</span></p>" +
@@ -3832,15 +3832,21 @@
         (items.length ? (shown.length || byShop ? (byShop ? shopCards(shown) : '<div class="sp-list">' + each(shown, card) + "</div>") : '<p class="fine">' + S.none + "</p>") : '<p class="fine">' + S.empty + "</p>") +
         (!live ? '<p class="fine">' + S.offline + "</p>" : !me ? '<p class="fine">' + S.pickFam + "</p>" : form());
     }
-    /* 首頁的「待購」：推薦了幾樣、我們家選了幾樣；行前的大格再放 5 張商品照片，我們家還沒選的在前（清單本來就是新的在前） */
+    /* 首頁的「待購」：推薦了幾樣、我們家選了幾樣；行前的大格再放 5 張商品照片和品名，從我們家還沒選的裡面隨機挑，先一種分類一樣，不夠再補。
+       每次打開網站換一批；同一次打開裡順序固定（lucky 記住每樣抽到的號碼），重畫時不會一直跳。點照片跳到待購清單的那一樣（app.js 的 data-jump） */
+    var lucky = {};
     function homeCell() {
       var Q = T.overview.prepQuick, pics = document.querySelector(".qb-pics");
-      function mineOf(x) { return me && x.want.indexOf(me) >= 0; }
+      function mineOf(x) { return !!me && x.want.indexOf(me) >= 0; }
       setProg("shop", 0, 0, items.length ? Q.shopOf.replace("{n}", items.length) + (me ? Q.shopMine.replace("{n}", items.filter(mineOf).length) : "") : Q.shopNone);
       if (!pics) return;
-      var list = items.filter(function (x) { return x.img && !mineOf(x); }).concat(items.filter(function (x) { return x.img && mineOf(x); })).slice(0, 5);
+      function luck(x) { return lucky[x.id] || (lucky[x.id] = Math.random()); }
+      var one = [], more = [], seen = {}, list;
+      items.filter(function (x) { return x.img && !mineOf(x); }).sort(function (a, b) { return luck(a) - luck(b); })
+        .forEach(function (x) { (seen[x.cat] ? more : one).push(x); seen[x.cat] = 1; });
+      list = one.concat(more).slice(0, 5);
       pics.hidden = !list.length;
-      pics.innerHTML = each(list, function (x) { return '<img src="' + attr(x.img) + '" alt="' + attr(plain(x.name)) + '" loading="lazy" referrerpolicy="no-referrer">'; });
+      pics.innerHTML = '<b class="qb-pics-h">' + (me ? Q.shopPics : Q.shopPicsAll) + "</b>" + each(list, function (x) { return '<span href="#shop" data-jump="sp-i-' + attr(x.id) + '"><img src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><small>' + x.name + "</small></span>"; });
     }
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
     /* 畫面還是手機存的舊資料（最新的還沒抓到、或沒網路）時先不准改，免得蓋掉別人剛改的 */
@@ -4001,8 +4007,14 @@
     /* 從分頁列進來是店家；首頁的「待購」（data-spv="item"）進來是待購清單 */
     document.addEventListener("click", function (e) {
       var a = e.target.closest('a[href="#shop"]');
-      if (a) show(a.getAttribute("data-spv") !== "item");
-    });
+      if (!a) return;
+      /* 點的是首頁的商品照片：清掉篩選，那一樣才不會被擋掉，跳過去後閃一下。要比 app.js 先畫好，所以用 capture */
+      var p = e.target.closest('[data-jump^="sp-i-"]');
+      if (p) { cats = []; shops = []; mineOnly = false; hideMine = false; hideBought = false; hideNobody = false; }
+      show(a.getAttribute("data-spv") !== "item");
+      var c = p && document.getElementById(p.getAttribute("data-jump"));
+      if (c) { c.classList.add("is-new"); setTimeout(function () { c.classList.remove("is-new"); }, 3500); }
+    }, true);
     /* 即時資料：只有網站在 Cloudflare 上（有 /api/shopping）才拿得到 */
     liveData("api/shopping", function (j, at) {
       if (!j.items) return;
