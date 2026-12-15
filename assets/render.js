@@ -347,10 +347,10 @@
     return '<div class="lockcard"><p class="lc-t">' + (err ? L.errTitle : L.title) + "</p><p>" + (err ? L.errText : L.text) + "</p>" +
       (err ? "" : '<button type="button" class="lc-go" data-login>' + L.btn + "</button>") + "</div>";
   }
-  /* 行程裡哪幾天去樂園：那天的地點（不是移動）名稱有 park.match；alt 是方案 A、B，mine 是自己這組那天會不會去 */
-  function parkDays() {
+  /* 行程裡哪幾天去：那天的地點（不是移動）名稱有 match（沒給就是 park.match 樂高）；alt 是方案 A、B，mine 是自己這組那天會不會去 */
+  function parkDays(match) {
     return T.itinerary.days.map(function (d, i) {
-      var p = (d.plan || []).filter(function (x) { return !x.way && x.text.indexOf(T.park.match) >= 0; })[0];
+      var p = (d.plan || []).filter(function (x) { return !x.way && x.text.indexOf(match || T.park.match) >= 0; })[0];
       return p ? { date: d.date, wd: d.wd, alt: p.alt, mine: mineDay(i) && mineItem(p, d) } : null;
     }).filter(Boolean);
   }
@@ -1281,12 +1281,46 @@
           (FAM && d.mine ? '<span class="pk-sum">' + K.sum.replace("{who}", FAM.na + " 大" + (kids ? " " + kids + " 小" : "")).replace("{v}", "<b>" + yen(FAM.na * b[0] + (free ? 0 : kids * b[2])) + "</b>") +
             (free ? K.sumFree.replace("{n}", FAM.age) : kids && !FAM.age ? K.sumAsk : "") + "</span>" : "") + "</div>";
       });
-      return sec(P.buyTitle, "", "margin-top:0", "park-buy") + '<div class="pk-cards">' + card(K, price) + card(P.skip) + card(P.parking) + "</div>" +
+      function dayTxt(l) { return l.map(function (d) { return d.date + (d.alt ? " " + P.route.alt.replace("{x}", d.alt) : ""); }).join("・"); }
+      /* 人潮預測：一天一格，數字 0–100，顏色照 levels；去的那幾天加框 */
+      var C = P.crowd, crowd = '<div class="pk-crowd">' + each(C.days, function (d) {
+        var go = days.filter(function (x) { return x.date === d[0]; })[0], lv = C.levels.filter(function (l) { return d[2] < l[0]; })[0];
+        return '<div class="pk-cd is-' + lv[1] + (go ? " is-go" : "") + '"><b>' + d[0] + "</b><small>" + d[1] + "</small><i>" + d[2] + "</i><em>" + lv[2] + "</em>" + (go ? "<u>" + (go.alt ? P.route.alt.replace("{x}", go.alt) : C.go) + "</u>" : "") + "</div>";
+      }) + '</div><ul class="pk-ul">' + each(C.list, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(C.links);
+      /* 樂高以外的地方（P.duo、P.suzuka），畫法一樣；小孩照 FAM.age 分免費、幼兒、小學；還沒排進行程的也算我們家要多少 */
+      function place(k) {
+        var U = P[k];
+        return '<div data-pkp="' + k + '" hidden>' + sec(P.buyTitle, "", "margin-top:0", k + "-buy") + '<div class="pk-cards">' + each(U.venues, function (v) {
+            var go = parkDays(v.match), who = FAM && (!go.length || go.some(function (d) { return d.mine; }));
+            return card(v, each([].concat(v.price), function (p) {
+              var each1 = !kids ? 0 : !FAM.age ? p.kid : FAM.age < p.from ? 0 : FAM.age < 7 ? p.kid : p.grade;
+              return '<div class="pk-day is-3">' + (p.t ? '<b class="pk-d">' + p.t + "</b>" : "") + each([[K.adult, p.adult], [U.grade, p.grade], [U.kid.replace("{n}", p.from), p.kid]], function (x) { return '<span class="pk-p"><i>' + x[0] + "</i><b>" + yen(x[1]) + "</b></span>"; }) +
+                (who ? '<span class="pk-sum">' + K.sum.replace("{who}", FAM.na + " 大" + (kids ? " " + kids + " 小" : "")).replace("{v}", "<b>" + yen(FAM.na * p.adult + (kids || 0) * each1) + "</b>") +
+                  (kids && !FAM.age ? U.sumAsk : kids && !each1 ? K.sumFree.replace("{n}", FAM.age) : "") + "</span>" : "") + "</div>";
+            }));
+          }) + card(U.parking) + "</div>" +
+          sec(U.crowd.title, "", "", k + "-crowd") + '<ul class="pk-ul">' + each(U.crowd.list, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(U.crowd.links) +
+          (U.rides ? sec(U.rides.title, "", "", k + "-rides") + '<div class="pk-groups">' + each(U.rides.groups, function (g) {
+            return '<div class="pk-g' + (g.cls ? " " + g.cls : "") + '"><h3>' + g.t + "<small>" + g.s + "</small></h3><ul>" + each(g.list, function (r) {
+              return '<li><span class="pk-n">' + r[0] + "</span><small><i>" + r[1] + "</i>" + (r[2] ? "<em>" + r[2] + "</em>" : "") + "</small></li>";
+            }) + "</ul></div>";
+          }) + '</div><p class="fine">' + U.rides.note + "</p>" + links(U.rides.links) : "") +
+          sec(P.route.title, "", "", k + "-route") + '<ol class="route pk-rt">' + each(U.steps, function (s) {
+            return '<li class="rt-stop"><span class="tm">' + s.t + '</span><div class="card"><b class="nm">' + s.n + "</b>" + (s.d ? '<span class="nt">' + s.d + "</span>" : "") + "</div></li>";
+          }) + "</ol>" +
+          (U.bring ? '<div class="pk-card pk-bring"><h3>' + U.bringT + "</h3><ul>" + each(U.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(U.bringLinks) + "</div>" : "") +
+          '<p class="fine">' + U.source.replace("{d}", U.checked) + "</p></div>";
+      }
+      function tab(k, t, l) { return '<button type="button" data-pk="' + k + '" aria-pressed="' + (k === "lego") + '">' + t + "<small>" + (dayTxt(l) || P.tabNone) + "</small></button>"; }
+      return '<div class="pk-tabs" role="group" aria-label="' + P.tabPick + '">' + tab("lego", P.tab, days) + tab("duo", P.duo.tab, parkDays(P.duo.venues[0].match)) + tab("suzuka", P.suzuka.tab, parkDays(P.suzuka.venues[0].match)) + "</div>" +
+        place("duo") + place("suzuka") + '<div data-pkp="lego">' +
+        sec(P.buyTitle, "", "margin-top:0", "park-buy") + '<div class="pk-cards">' + card(K, price) + card(P.skip) + card(P.parking) + "</div>" +
+        sec(C.title, "", "", "park-crowd") + crowd +
         sec(P.kid.title, "", "", "park-kid") + '<div id="pk-kid"></div>' +
         '<p class="fine">' + P.kid.note + "</p>" + links(P.kid.links) +
         sec(P.route.title, "", "", "park-route") + '<div id="pk-route"></div>' +
         '<div class="pk-card pk-bring"><h3>' + P.route.bringT + "</h3><ul>" + each(P.route.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(P.route.links) + "</div>" +
-        '<p class="fine">' + P.source.replace("{d}", P.checked) + "</p>";
+        '<p class="fine">' + P.source.replace("{d}", P.checked) + "</p></div>";
     },
 
     "emergency-lead": function () { return T.emergency.lead; },
@@ -2460,6 +2494,13 @@
   (function () {
     var kidBox = document.getElementById("pk-kid"), routeBox = document.getElementById("pk-route");
     if (!kidBox) return;
+    var page = document.getElementById("park");
+    page.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pk]");
+      if (!b) return;
+      [].forEach.call(page.querySelectorAll("[data-pk]"), function (x) { x.setAttribute("aria-pressed", x === b); });
+      [].forEach.call(page.querySelectorAll("[data-pkp]"), function (x) { x.hidden = x.getAttribute("data-pkp") !== b.getAttribute("data-pk"); });
+    });
     var P = T.park, K = P.kid, R = P.route, KEY = "nagoya2027.park", days = parkDays(), all = T.people.families.filter(function (f) { return f.kids; }),
       kids = all.filter(function (f) { return f.cm; }), none = all.filter(function (f) { return !f.cm; }), cm = 0, age = 0, at = 0;
     try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { cm = s.cm || 0; age = s.age || 0; } } catch (e) {}
@@ -3954,6 +3995,7 @@
           rows.push([X.gate, X.gateText]);
         }
         return '<details class="sp-shop" data-shopd="' + attr(s) + '"' + (openShops[s] ? " open" : "") + "><summary>" +
+          (skip ? "" : '<span class="sp-logo" data-k="' + (V.kindIcon[kindsOf(s)[0]] || "🛍") + '">' + (st.logo ? '<img src="' + attr(st.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span>") +
           '<b class="sp-shop-n">' + s + "</b>" + (kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "") +
           '<span class="sp-shop-c">' + (n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
