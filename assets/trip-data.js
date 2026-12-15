@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.82",
+  ver: "v3.83",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -145,7 +145,7 @@ window.TRIP = {
     /* 出發前首頁那排四格（render.js 的 prepQuick） */
     prepQuick: { todo: "出發前確認", todoLeft: "還有 {n} 項沒確認", todoDone: "都確認了", todoNone: "清單還是空的", pack: "行李", packOf: "已打包 {n} / {t}",
       open: "還沒定的", openOf: "交通、門票、訂位、住宿 {n} 項", openNone: "都定了",
-      shop: "待購", shopOf: "要買 {n} 樣", shopNone: "清單還是空的" },
+      shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣" },
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */
@@ -417,10 +417,12 @@ window.TRIP = {
       empty: "還沒有東西。按下面的「推薦一樣商品」，或在 Notion「待購清單」加一列。",
       all: "全部", mine: "我們家要買的", hideMine: "隱藏我們家要買的", hideBought: "隱藏已買",
       /* 逛街頁店家（render.js 的 shopCards）：店家介紹、退稅讀 Notion「店家」表 */
-      byShop: { item: "待購清單", shop: "店家", buy: "要買 {n} 樣", mine: "（我們家 {n}）", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "還沒填店家", noStore: "沒有符合篩選的店家。", noStoreDay: "這天的行程附近（800 公尺內）沒有清單上的店。",
+      byShop: { item: "待購清單", shop: "店家", buy: "要買 {n} 樣", mine: "（我們家 {n}）", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "還沒填店家", noStore: "沒有符合篩選的店家。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
         /* 行程有沒有排到（render.js 的 tripOf）：地點表的分店離當天行程的點直線 800 公尺內算順路，離住處 800 公尺內算住處附近 */
-        areaLabel: "地區", areaNone: "沒登錄", dayLabel: "日期", tripOn: "行程有排", tripNear: "順路・離 {n} 約 {d}", tripIn: "順路・就在 {n}", tripHome: "住處附近・離 {n} 約 {d}", tripNo: "還沒排進行程", tripUnknown: "沒登錄分店，不知道順不順路",
-        dist: "📍 算離我多遠（照距離排）", far: "約 {d}", missed: "2 公里內沒有", map: "🗺 地圖", distBusy: "查第 {i} / {n} 家的分店…", locating: "抓位置中…", noLoc: "抓不到位置，到設定允許這個網站使用定位再試一次" }, hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
+        areaLabel: "地區", areaNone: "沒登錄", dayLabel: "日期", homeLabel: "🏨 住處附近",
+        kindIcon: { "藥妝": "💊", "服飾": "👕", "內衣": "👙", "雜貨": "🧺", "廚房": "🍳", "家電": "🔌", "母嬰": "🍼", "玩具": "🧸", "百貨・商圈": "🏬", "伴手禮": "🎁" },
+        tripOn: "行程有排", tripNear: "{b}・<span>離{n} {d}</span>", tripIn: "{b}・<span>就在 {n}</span>", tripSame: "同一間", tripMap: "地圖：{n}", tripNo: "還沒排進行程", tripUnknown: "沒登錄分店，不知道順不順路",
+        dist: "📍 算離我多遠（照距離排）", far: "約 {d}", missed: "2 公里內沒有", map: "🗺 地圖", mapMore: "🗺 找其他分店", distBusy: "查第 {i} / {n} 家的分店…", locating: "抓位置中…", noLoc: "抓不到位置，到設定允許這個網站使用定位再試一次" }, hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
       /* 首頁「我在店裡」：q 是店家在日本的搜尋名稱（查附近有沒有分店用），左邊的店家名稱跟 Notion「店家」欄一樣；沒列的直接用店家名稱查 */
       near: {
         btn: "附近的店", lead: "選店家，直接列出要在這家店買的東西", title: "你在哪一家店？", hint: "點一下看這家店的退稅和要買的東西。",
@@ -448,7 +450,7 @@ window.TRIP = {
       waitFresh: "還在抓最新的清單（或現在沒有網路），抓到才能修改，免得蓋掉別人剛改的。",
       add: "＋ 推薦一樣商品（拍照會自動辨識）", addSend: "送出", addAlso: "我們家也要買", addDone: "已加進清單。",
       f: { name: "品名（必填）", ja: "日文名（給店員看）", cat: "分類（選一個）", shop: "哪裡買（可複選）", shopNew: "其他店家：打字新增", catNew: "其他分類：打字新增", date: "預計哪天", price: "參考價格（日圓）", photo: "商品照片", url: "商品頁網址", note: "備註" },
-      cats: ["藥妝", "零食伴手禮", "玩具", "3C 家電", "衣服鞋子", "其他"],
+      cats: ["藥妝", "服飾", "內衣", "雜貨", "廚房", "家電", "母嬰", "玩具", "伴手禮", "其他"],
       list: []
     },
     tax: {
