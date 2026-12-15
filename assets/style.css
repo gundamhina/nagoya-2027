@@ -1648,6 +1648,8 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-shop[open]>summary{border-bottom:2px dashed var(--edge);}
 .sp-shop-in{padding:12px 14px;}
 .sp-shop-d{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:var(--body);}
+.sp-trip{display:flex;flex-wrap:wrap;gap:2px 12px;}
+.sp-trip a{color:var(--ink);}
 .sp-map{padding:2px 10px;border:2px solid var(--edge);border-radius:999px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--mustard-2);}
 .sp-dist{margin-top:12px;}
 .sp-dist-msg{margin:6px 0 0;}

@@ -3468,7 +3468,7 @@
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, byShop = false, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", pending = null, msg = "", savedAt = 0, stale = false;
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, byShop = false, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", area = "", day = "", pending = null, msg = "", savedAt = 0, stale = false;
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -3671,6 +3671,57 @@
       if (shops.length && !(x.shop || []).some(function (s) { return shops.indexOf(s) >= 0; })) return false;
       return !cats.length || cats.indexOf(x.cat) >= 0;
     }
+    /* 這家店在行程的哪幾天：拿地點表的分店（店家同名，或地點本身就叫這個名字，例如名古屋站）跟「時間軸」每天連到的地點比，500 公尺內算順路。
+       連到 3 天以上的地點是住處（每天早晚都在），不拿來比，不然住處旁邊的店會每天都算順路。
+       回傳 { br 分店, days: [{ date, n 行程的地點, m 公尺, on 行程就是排這裡 }] }，一天只留最近的那個點 */
+    var trips = {}, atDays = {};
+    T.itinerary.days.forEach(function (d) {
+      var seen = {};
+      (d.plan || []).forEach(function (p) { (p.at || []).forEach(function (a) { if (!seen[a.n]) { seen[a.n] = 1; atDays[a.n] = (atDays[a.n] || 0) + 1; } }); });
+    });
+    function tripOf(s) {
+      if (trips[s]) return trips[s];
+      var br = places().filter(function (p) { return p.shop === s || plain(p.name) === s; }), days = [];
+      T.itinerary.days.forEach(function (d) {
+        var best = null;
+        (d.plan || []).forEach(function (p) { (p.at || []).forEach(function (a) { br.forEach(function (b) {
+          if (!a.ll || !b.ll || !T.shopMeters || atDays[a.n] > 2) return;
+          var m = T.shopMeters(a.ll[0], a.ll[1], b.ll[0], b.ll[1]);
+          if (m <= 500 && (!best || m < best.m)) best = { date: d.date, n: plain(a.n), m: m, on: plain(a.n) === plain(b.name) };
+        }); }); });
+        if (best) days.push(best);
+      });
+      return (trips[s] = { br: br, days: days });
+    }
+    function tripLine(s) {
+      var V = S.byShop, t = tripOf(s);
+      if (!t.days.length) return '<span class="sp-shop-t">📅 ' + (t.br.length ? V.tripNo : V.tripUnknown) + "</span>";
+      return '<span class="sp-shop-t sp-trip">' + each(t.days, function (d) {
+        return '<a href="#itinerary" data-jump="v2-day-' + d.date.replace("/", "-") + '">' + (d.on ? "📅 " + d.date + " " + V.tripOn : "🚶 " + d.date + " " + V.tripNear.replace("{n}", d.n).replace("{d}", farTxt(d.m))) + "</a>";
+      }) + "</span>";
+    }
+    /* 照店家看的地區、日期篩選：跟地圖頁一樣，選了一個另一個就回到全部。日期只列有店家的那幾天；"@none" 是還沒排進行程的 */
+    function inTrip(s) {
+      var t = tripOf(s);
+      if (area) return area === "@none" ? !t.br.length : t.br.some(function (p) { return p.city === area; });
+      if (day) return day === "@none" ? !t.days.length : t.days.some(function (d) { return d.date === day; });
+      return true;
+    }
+    function tripFilters() {
+      var V = S.byShop, U = T.placeUi, names = (T.stores || []).map(function (o) { return o.name; }).filter(function (s) { return S.near.skip.indexOf(s) < 0; }), cs = [], ds = {}, lost = false;
+      names.forEach(function (s) {
+        var t = tripOf(s);
+        if (!t.br.length) lost = true;
+        t.br.forEach(function (p) { if (p.city && cs.indexOf(p.city) < 0) cs.push(p.city); });
+        t.days.forEach(function (d) { ds[d.date] = 1; });
+      });
+      function row(cls, lab, key, cur, list) {
+        return '<div class="pl-city sp-filter ' + cls + '"><span class="sp-flab">' + lab + "</span>" + each(list, function (o) { return '<button type="button" data-' + key + '="' + attr(o[0]) + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>"; }) + "</div>";
+      }
+      var dates = T.itinerary.days.map(function (d) { return d.date; }).filter(function (d) { return ds[d]; });
+      return (cs.length ? row("", V.areaLabel, "area", area, [["", S.all]].concat(cs.map(function (c) { return [c, c]; }), lost ? [["@none", V.areaNone]] : [])) : "") +
+        (dates.length ? row("", V.dayLabel, "sday", day, [["", S.all]].concat(dates.map(function (d) { return [d, T.today && T.today.date === d ? U.today + " " + d : d]; }), [["@none", U.noDay]])) : "");
+    }
     /* 照店家看：一家一張卡，收起來就看得到介紹、要買幾樣、退稅；點開是完整退稅和這家的商品（商品卡跟照商品看一樣）。
        Notion「店家」表的每一家都列（還沒有要買的也列，排在後面），再加上待購清單裡出現、但店家表沒有的；有選「店家」篩選就只列選的那幾家。
        商品照樣套用篩選；一樣東西填了兩家店，兩家都會列。退稅資料在 Notion「店家」表 */
@@ -3687,10 +3738,11 @@
       knownShops().forEach(function (s) { if (list.indexOf(s) < 0 && at(s).length) list.push(s); });
       list = list.filter(function (s) { return S.near.skip.indexOf(s) < 0 || at(s).length; });
       if (shops.length) list = list.filter(function (s) { return shops.indexOf(s) >= 0; });
+      list = list.filter(inTrip);
       list.sort(function (a, b) { return left(at(b)).length - left(at(a)).length; });
       /* 算過距離就照距離排，近的在前；查不到距離的排在後面 */
       if (Object.keys(dist).length) list.sort(function (a, b) { return (a in dist ? dist[a] : 1e12) - (b in dist ? dist[b] : 1e12); });
-      var none = shown.filter(function (x) { return !(x.shop || []).length; });
+      var none = area || day ? [] : shown.filter(function (x) { return !(x.shop || []).length; });
       function box1(s, its, st) {
         var n = left(its), my = me ? n.filter(function (x) { return x.want.indexOf(me) >= 0; }).length : 0, skip = S.near.skip.indexOf(s) >= 0 || s === V.noShop;
         var tax = [], rows = [];
@@ -3706,6 +3758,7 @@
           '<b class="sp-shop-n">' + s + "</b>" + (st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "") +
           '<span class="sp-shop-c">' + V.buy.replace("{n}", n.length) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
+          (skip ? "" : tripLine(s)) +
           (skip ? "" : '<span class="sp-shop-d">' + (s in dist ? "📍 " + V.far.replace("{d}", farTxt(dist[s])) + (distBr[s] ? "（" + distBr[s] + "）" : "") : distMiss[s] ? "📍 " + V.missed : "") +
             '<a class="sp-map" href="' + mapOf(s, st) + '" target="_blank" rel="noopener noreferrer">' + V.map + "</a></span>") + "</summary>" +
           '<div class="sp-shop-in">' + (rows.length ? '<div class="sn-tax"><p class="sn-tax-h">🧾 ' + X.title + "</p>" + each(rows, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }) +
@@ -3714,7 +3767,7 @@
       }
       return '<button type="button" class="tp-all sp-dist">' + V.dist + "</button>" + (distMsg ? '<p class="fine sp-dist-msg">' + distMsg + "</p>" : "") +
         '<div class="sp-byshop">' + each(list, function (s) { return box1(s, at(s), (T.stores || []).filter(function (o) { return o.name === s; })[0] || {}); }) +
-        (none.length ? box1(V.noShop, none, {}) : "") + "</div>";
+        (none.length ? box1(V.noShop, none, {}) : "") + (list.length || none.length ? "" : '<p class="fine">' + V.noStore + "</p>") + "</div>";
     }
     function draw() {
       var have = [], haveShops = knownShops();
@@ -3732,6 +3785,7 @@
             '<label class="sp-hide"><input type="checkbox" data-t="notmine"' + (hideMine ? " checked" : "") + ">" + S.hideMine + "</label>" : "") +
           '<label class="sp-hide"><input type="checkbox" data-t="bought"' + (hideBought ? " checked" : "") + ">" + S.hideBought + "</label>" +
           '<label class="sp-hide"><input type="checkbox" data-t="nobody"' + (hideNobody ? " checked" : "") + ">" + S.hideNobody + "</label></div>" +
+          (byShop ? tripFilters() : "") +
           '<div class="pl-city sp-filter"><span class="sp-flab">' + S.catLabel + '</span><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
           each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + c + "</button>"; }) + "</div>" +
           (haveShops.length ? '<div class="pl-city sp-filter"><span class="sp-flab">' + S.shopLabel + '</span><button type="button" data-s="" aria-pressed="' + !shops.length + '">' + S.all + "</button>" +
@@ -3779,6 +3833,8 @@
       var t = e.target, b;
       if ((b = t.closest("[data-v]"))) { byShop = b.getAttribute("data-v") === "shop"; draw(); return; }
       if (t.closest(".sp-dist")) { measure(); return; }
+      if ((b = t.closest("[data-area]"))) { area = b.getAttribute("data-area"); day = ""; draw(); return; }
+      if ((b = t.closest("[data-sday]"))) { day = b.getAttribute("data-sday"); area = ""; draw(); return; }
       if ((b = t.closest("[data-f]"))) {
         var c = b.getAttribute("data-f"), at = cats.indexOf(c);
         if (!c) cats = []; else if (at >= 0) cats.splice(at, 1); else cats.push(c);
