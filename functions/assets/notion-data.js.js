@@ -4,7 +4,8 @@
  * 沒登入時 functions/_middleware.js 直接回 401。
  *
  * 讀到的結果在這台 Cloudflare 機器上記 60 秒，這段時間內打開的人不再問 Notion（快、也不會超過 Notion 的次數限制）。
- * 沒設定金鑰、Notion 3 秒內沒回應或出錯，就改給 repo 裡那個空的備用檔（window.TRIP_NOTION = null），網站照樣打得開。
+ * Notion 3 秒內沒回應或出錯：這台機器有上一份就給上一份；沒有（或沒設定金鑰）就給 repo 裡那個空的備用檔（window.TRIP_NOTION = null），
+ * 標頭 x-notion-data 寫 none，手機的 sw.js 看到就改用手機上存的那份，不會被空的蓋掉。
  * 地點要有「座標」才會出現在地圖上（從網站新增地點時會自動查；直接在 Notion 加的要自己填）。
  */
 import { rowOf } from "../../lib/shopping.mjs";
@@ -27,18 +28,21 @@ async function live(env) {
   return format(build(t));
 }
 
-export async function onRequestGet({ request, env }) {
+async function empty(request, env) {
+  const r = await env.ASSETS.fetch(request), out = new Response(r.body, r);
+  out.headers.set("x-notion-data", "none");
+  return out;
+}
+
+export async function onRequestGet({ request, env, waitUntil }) {
   if (memo && Date.now() - memo.at < TTL) return js(memo.body, "live-cached");
-  if (!env.NOTION_TOKEN) return env.ASSETS.fetch(request);
+  if (!env.NOTION_TOKEN) return empty(request, env);
+  const read = live(env).then((body) => { memo = { body, at: Date.now() }; return body; });
+  waitUntil(read.catch(() => {}));   // 超過 3 秒也讓它讀完，下一個打開的人就有
   try {
-    const body = await Promise.race([
-      live(env),
-      new Promise((_, no) => setTimeout(() => no(new Error("timeout")), WAIT))
-    ]);
-    memo = { body, at: Date.now() };
-    return js(body, "live");
+    return js(await Promise.race([read, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), WAIT))]), "live");
   } catch (e) {
     console.error("notion_data_live_failed", e.message);
-    return env.ASSETS.fetch(request);
+    return memo ? js(memo.body, "stale") : empty(request, env);
   }
 }

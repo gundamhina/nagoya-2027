@@ -3,7 +3,8 @@
  * 沒登入時 functions/_middleware.js 直接回 401，瀏覽器載不到這個檔，網站就照訪客顯示。
  *
  * 當場讀 Notion：「旅伴」「住處地址」「航班」「地面交通」四張表、「網站私人資料」頁的程式碼區塊（格式見 lib/private.mjs）。
- * 結果在這台 Cloudflare 機器上記 60 秒。Notion 讀不到時回 window.TRIP_PRIVATE_ERROR，網站會提示稍後再試。
+ * 結果在這台 Cloudflare 機器上記 60 秒。Notion 讀不到時給上一份；沒有上一份就回 window.TRIP_PRIVATE_ERROR（標頭 x-notion-data: none，
+ * 手機的 sw.js 會改用手機上存的那份），手機也沒有存，網站才提示稍後再試。
  * 某一個程式碼區塊的 JSON 寫壞了，只略過那一塊（記在 Functions 日誌），其他照常。
  */
 import { rowOf } from "../../lib/shopping.mjs";
@@ -13,8 +14,8 @@ import { queryAll, blocksOf } from "../../lib/server.mjs";
 const TTL = 60 * 1000;
 let memo = null;   // { body, at }
 
-function js(body) {
-  return new Response(body, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" } });
+function js(body, from) {
+  return new Response(body, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store", "x-notion-data": from } });
 }
 
 /* 航班、地面交通表讀不到（例如 Notion 連線沒開放給這張表）就當作空的，網站沿用私人資料頁的那一塊 */
@@ -41,13 +42,13 @@ async function build(env) {
 }
 
 export async function onRequestGet({ env }) {
-  if (memo && Date.now() - memo.at < TTL) return js(memo.body);
+  if (memo && Date.now() - memo.at < TTL) return js(memo.body, "live-cached");
   try {
     const body = await build(env);
     memo = { body, at: Date.now() };
-    return js(body);
+    return js(body, "live");
   } catch (e) {
     console.error("trip_private_failed", e.message);
-    return js('window.TRIP_PRIVATE_ERROR = "notion";\n');
+    return memo ? js(memo.body, "stale") : js('window.TRIP_PRIVATE_ERROR = "notion";\n', "none");
   }
 }

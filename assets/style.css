@@ -1552,10 +1552,15 @@ html:has(#map.is-active){overflow-y:hidden;}
 .tx-warn ul{grid-template-columns:repeat(2,minmax(0,1fr));}
 /* 我在店裡選了店之後的畫面（render.js 的 storeView）：退稅小卡＋在這家要買的 */
 .sn-store h2{margin:0 0 10px;}
-.sn-tax{margin:0 0 14px;padding:12px 14px;border:2px solid var(--edge);border-radius:var(--r);background:var(--mustard-2);}
+.sn-store .fp-open{margin-left:8px;font-weight:400;}
+.sn-store .sp-rest{margin:8px 0 14px;}
+.sn-store .sn-list{margin-bottom:8px;}
+.sn-tax{margin:0 0 14px;padding:9px 14px;border:2px solid var(--edge);border-radius:var(--r);background:var(--mustard-2);}
 .sn-tax p{margin:0 0 4px;font-size:14px;line-height:1.5;color:var(--body);}
 .sn-tax p b{margin-right:8px;color:var(--ink);}
-.sn-tax .sn-tax-h{margin-bottom:6px;font-size:16px;font-weight:700;color:var(--ink);}
+.sn-tax>summary{font-size:15px;color:var(--ink);cursor:pointer;}
+.sn-tax>summary small{margin-left:8px;font-size:13px;color:var(--body);}
+.sn-tax[open]>summary{margin-bottom:8px;}
 .sn-tax a{font-size:13px;color:var(--ink);}
 .sn-k{margin:0 0 6px;font-weight:700;color:var(--ink);}
 .sn-items{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px;}
@@ -1651,7 +1656,7 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-logo:empty::after{content:attr(data-k);font-size:24px;line-height:1;}
 .sp-shop-n{font-size:17px;color:var(--ink);}
 .sp-shop-n::after{content:"▸";margin-left:6px;font-size:13px;color:var(--muted);}
-.sp-shop[open] .sp-shop-n::after{content:"▾";}
+.sp-shop[open]>summary .sp-shop-n::after{content:"▾";}
 .sp-kinds{display:flex;flex-wrap:wrap;gap:2px 12px;}
 .sp-kinds i{font-style:normal;font-size:13px;line-height:1.5;color:var(--ink);}
 .sp-shop-i{font-size:13.5px;line-height:1.5;color:var(--body);}
@@ -1667,8 +1672,8 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-shop-d{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:var(--body);}
 .sp-trip{display:flex;flex-direction:column;gap:4px;}
 .sp-tripl{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.sp-tripl a:first-child{flex:1;min-width:0;}
-.sp-tripl a span{display:inline-block;}   /* 「離名古屋站 130 公尺」整段換行，不拆開 */
+.sp-tript{flex:1;min-width:0;}
+.sp-tript span{display:inline-block;}   /* 「離名古屋站 130 公尺」整段換行，不拆開 */
 .sp-same{flex:none;font-style:normal;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--green-2);color:var(--ink);}
 .sp-tmap{flex:none;padding:3px 10px;border:2px solid var(--edge);border-radius:99px;background:var(--mustard-2);text-decoration:none;line-height:1.3;}
 .sp-trip a{color:var(--ink);}
@@ -1676,6 +1681,60 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-dist{margin-top:12px;}
 .sp-dist-msg{margin:6px 0 0;}
 .sp-shop-in .sp-list{margin-top:0;}
+/* 商場卡：外層顏色深一點，裡面是樓層圖和店家卡 */
+.sp-sec{margin:8px 0 0;font-size:15.5px;font-weight:700;color:var(--ink);}
+.sp-mall{background:var(--mustard-2);}
+.sp-shop{scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
+.sp-mall>.sp-shop-in{display:flex;flex-direction:column;gap:12px;padding:12px 10px;}
+.sp-mall>.sp-shop-in>*{margin:0;}
+.sp-mall .sp-byshop{margin-top:0;}
+.sp-inner>summary{padding:10px 12px;}
+.sp-inner .sp-shop-n{font-size:16px;}
+.sp-inner .sp-logo{width:66px;height:34px;top:10px;right:12px;}
+.sp-inner>.sp-shop-in{padding:10px;}
+.sp-inner>.sp-shop-in>.sp-shop-i{display:block;margin-bottom:8px;}
+.sp-flr{font-size:13.5px;color:var(--body);}
+.sp-rest>summary{cursor:pointer;font-size:14px;color:var(--ink);padding:4px 2px;}
+.sp-rest[open]>summary{margin-bottom:8px;}
+/* 樓層圖：一棟樓一個框，高樓層在上，黃色是屋頂 */
+.sp-floors{padding:12px;border:2px solid var(--edge);border-radius:16px;background:var(--card);}
+.sp-floors-h{margin:0;font-size:15px;font-weight:700;color:var(--ink);}
+.sp-floors .fine{margin:2px 0 0;}
+.sp-bld{margin-top:10px;border:2px solid var(--edge);border-radius:12px;overflow:hidden;}
+.sp-bld.is-bld{border-top-width:10px;border-top-color:var(--mustard);box-shadow:0 -2px 0 var(--edge);}
+.sp-bld-n{margin:0;padding:4px 10px;font-size:13.5px;font-weight:700;color:var(--ink);border-bottom:2px solid var(--edge);}
+.sp-fl{display:flex;align-items:stretch;}
+.sp-fl+.sp-fl{border-top:2px solid var(--edge);}
+.sp-fl>b{flex:none;display:flex;align-items:center;justify-content:center;width:56px;padding:4px;box-sizing:border-box;text-align:center;font-size:13.5px;line-height:1.3;color:var(--ink);background:var(--green-2);border-right:2px solid var(--edge);}
+.sp-fl>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;padding:8px;}
+.sp-stop{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;line-height:1.3;text-align:left;color:var(--body);background:var(--card);border:1.5px solid var(--rule);border-radius:99px;padding:4px 10px;cursor:pointer;}
+.sp-stop.is-on{color:var(--ink);font-weight:700;border-color:var(--edge);padding-left:4px;}
+.sp-stop i{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;font-style:normal;font-size:12px;border-radius:99px;color:var(--pastel-ink);background:var(--mustard);}
+.sp-stop small{font-size:12px;font-weight:400;color:var(--salmon-ink);}
+/* 平面圖（點開的視窗）：官方圖檔上面疊框，框的位置是百分比 */
+.fp-open{font-family:inherit;line-height:inherit;cursor:pointer;}
+.sp-flr .fp-open{margin-left:8px;}
+.sp-fmap .fp-open{margin-right:6px;}
+.teampick.fp-dlg{width:min(96vw,900px);max-width:none;}
+.fp-dlg-in{position:relative;padding:14px;}
+.fp-dlg .sp-floors-h,.fp-dlg .sp-floors-h + .fine{padding-right:44px;}
+.fp-dlg .fine{margin:2px 0 8px;}
+.fp-x{position:absolute;top:10px;right:10px;width:36px;height:36px;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;cursor:pointer;}
+.fp-tabs{display:flex;align-items:center;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none;}
+.fp-tabs>b{flex:none;font-size:13.5px;color:var(--ink);}
+.fp-tab{flex:none;font:inherit;font-size:13px;line-height:1.3;color:var(--body);background:var(--card);border:1.5px solid var(--rule);border-radius:99px;padding:5px 11px;cursor:pointer;}
+.fp-tab[aria-pressed="true"]{color:var(--pastel-ink);font-weight:700;background:var(--mustard);border-color:var(--edge);}
+.fp-tab small{margin-left:4px;font-size:12px;font-weight:700;color:var(--salmon-ink);}
+.fp-tab[aria-pressed="true"] small{color:inherit;}
+.fp{position:relative;box-sizing:border-box;max-width:100%;margin:0 auto;min-height:80px;overflow:hidden;border:2px solid var(--edge);border-radius:12px;background:#fff;cursor:zoom-in;}
+.fp.is-zoom{overflow:auto;cursor:zoom-out;width:100%;height:68dvh;}
+.fp:not([style])::before{content:"載入中…";position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#6b6360;}
+.fp-in{position:relative;}
+.fp-in img{display:block;width:100%;height:auto;max-width:none;}
+.fp-box{position:absolute;box-sizing:content-box;margin:-2px;padding:0;border:2px solid #b9503f;border-radius:4px;background:rgba(242,164,151,.16);font:inherit;cursor:pointer;}
+.fp-box.is-on{margin:-3px;border-width:3px;border-color:#d3281c;background:rgba(246,210,122,.16);}
+.fp-box i{position:absolute;left:-9px;top:-11px;min-width:18px;height:18px;line-height:18px;text-align:center;font-style:normal;font-size:12px;font-weight:700;border-radius:99px;color:#fff;background:#d3281c;}
+span.fp-box{pointer-events:none;}
 .sp-card{display:flex;gap:12px;padding:12px;border:var(--line);border-radius:16px;background:var(--card);}
 .sp-card.is-mine{background:var(--mustard-2);}
 .sp-card.is-bought{opacity:.55;}
@@ -1777,6 +1836,15 @@ body.has-fab{padding-bottom:84px;}
 .qb-pics>span{min-width:0;cursor:pointer;}
 .qb-pics small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:4px;font-size:11.5px;line-height:1.35;text-align:center;color:var(--ink);overflow-wrap:anywhere;}
 .qb-pics img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:2px solid var(--edge);border-radius:10px;box-sizing:border-box;}
+/* 想逛的店：一顆一家，點了就勾 */
+.qb.qb-stores{cursor:default;}
+.qb-stores[hidden]{display:none;}
+.qb-chips{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.qb-chips .sp-go{margin:0;padding:6px 12px;font-size:14px;}
+.qb-chips small{margin-left:6px;font-size:12px;color:var(--salmon-ink);}
+.qb-chips .sp-go[aria-pressed="true"] small{color:inherit;}
+.qb-msg{grid-column:1 / -1;margin-top:8px;font-size:13px;color:var(--salmon-ink);}
+a.qb-go{color:var(--pastel-ink);text-decoration:none;}
 .qb-go{grid-column:1 / -1;margin-top:10px;padding:6px 12px;text-align:center;font-size:14px;font-weight:700;background:var(--mustard);color:var(--pastel-ink);border:2px solid var(--edge);border-radius:99px;}
 .shopcalc .sn-n{font-size:12.5px;color:var(--muted);}
 .sn-b{grid-template-columns:1fr;}

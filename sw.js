@@ -80,10 +80,12 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  /* Notion 的資料和家人才看得到的資料：先上網，失敗（離線）才用快取；沒登入回 401 時不存 */
+  /* Notion 的資料和家人才看得到的資料：先上網，失敗（離線）才用快取；沒登入回 401 時不存。
+     後端讀不到 Notion 時（標頭 x-notion-data: none）給的是空的，不存，有存過的就用存的 */
   if (url.origin === self.location.origin && /\/assets\/(notion-data|trip-private)\.js$/.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(function (c) {
       return fetch(req).then(function (r) {
+        if (r.headers.get("x-notion-data") === "none") return c.match(req).then(function (hit) { return hit || r; });
         if (r.ok) c.put(req, r.clone());
         return r;
       }).catch(function () { return c.match(req); });

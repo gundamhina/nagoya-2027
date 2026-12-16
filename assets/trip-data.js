@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.90",
+  ver: "v3.91",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -145,7 +145,8 @@ window.TRIP = {
     /* 出發前首頁那排四格（render.js 的 prepQuick） */
     prepQuick: { todo: "出發前確認", todoLeft: "還有 {n} 項沒確認", todoDone: "都確認了", todoNone: "清單還是空的", pack: "行李", packOf: "已打包 {n} / {t}",
       open: "還沒定的", openOf: "交通、門票、訂位、住宿 {n} 項", openNone: "都定了",
-      shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopPics: "家人推薦的，我們家還沒選：", shopPicsAll: "家人推薦的：", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣" },
+      shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopPics: "家人推薦的，我們家還沒選：", shopPicsAll: "家人推薦的：", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣",
+      goAsk: "想逛・你想去哪幾家店？", goOf: "有人想逛的 {n} 家", goMine: "・我們家勾了 {n} 家", goN: "{n} 家想逛", goAll: "看全部 {n} 家店 →" },
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */
@@ -196,7 +197,7 @@ window.TRIP = {
     places: { list: [],
     /* 首頁「附近有什麼」：地點表裡有座標的地點照距離排 */
     around: { btn: "附近有什麼", lead: "排過的地點", title: "附近有什麼", hint: "地點表排過的地方，照距離排；點一下用 Google 地圖走過去。",
-      locating: "正在抓位置…", noLoc: "抓不到位置，打開手機定位再試一次。", none: "3 公里內沒有排過的地點。", walk: "走路約 {m} 分", cancel: "關閉" } } },
+      locating: "正在抓位置…", noLoc: "抓不到位置，打開手機定位再試一次。", none: "3 公里內沒有排過的地點。", walk: "走路約 {m} 分", inMall: "裡面 {n} 家清單上的店", cancel: "關閉" } } },
 
   stay: {},
 
@@ -707,17 +708,20 @@ window.TRIP = {
     /* 待購清單：內容在 Notion「待購清單」表（同步進 notion-data.js，網站在 Cloudflare 上時再用 /api/shopping 即時讀寫）。
        這裡只放文字；list 是還沒同步過時的備用，空的就好 */
     shopping: {
-      lead: "店家：介紹、退稅、哪天順路。待購清單：大家想買的東西，按「我要買」湊團購，按「給店員看」放大日文和圖片。",
+      lead: "<b>店家</b>：想去的按「想逛」，也看得到退稅、哪天順路。<br><b>待購清單</b>：想買的按「我要買」湊團購，到店裡按「給店員看」放大日文和圖片。",
       empty: "還沒有東西。按下面的「推薦一樣商品」，或在 Notion「待購清單」加一列。",
       all: "全部", mine: "我們家要買的", hideMine: "隱藏我們家要買的", hideBought: "隱藏已買",
       /* 逛街頁店家（render.js 的 shopCards）：店家介紹、退稅讀 Notion「店家」表 */
       byShop: { item: "待購清單", shop: "店家", buy: "大家推薦 {n} 樣", mine: "・我們家選了 {n} 樣", buyNone: "還沒有人推薦",
         /* 想逛：店家卡上一家一票，存在 Notion「店家」表的「想逛的家庭」，做法跟商品的「我要買」一樣 */
-        go: "＋ 想逛", goOn: "✓ 想逛", goOf: "想逛：", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "還沒填店家", noStore: "沒有符合篩選的店家。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
+        go: "＋ 想逛", goOn: "✓ 想逛", goOf: "想逛：", goOnly: "我們家想逛的", buyOnly: "有我們家要買的", hideNoGo: "隱藏沒人想逛的", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "待確認", noStore: "沒有符合篩選的店家。", noStoreGo: "沒有符合的店家。在店家卡按「＋ 想逛」，這裡才會有。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
         /* 行程有沒有排到（render.js 的 tripOf）：地點表的分店離當天行程的點直線 800 公尺內算順路，離住處 800 公尺內算住處附近 */
+        /* 商場・商圈（render.js 的 shopCards）：「店家」表類型有 mallKind 的是商場，裡面的店照地點表的「在哪個商場」放；樓層圖照「樓層」畫 */
+        mallKind: "百貨・商圈", mallT: "🏬 商場・商圈", outT: "🛍 不在商場裡的店", mallIn: "{n} 家店", mallBuy: "這裡可以買 {n} 樣", mallNone: "還沒有要買的", mallAlso: "🏬 也開在", mallDirect: "🎁 直接在這裡買",
+        rest: "其他 {n} 家（還沒有人要買或想逛）", floorT: "🗺 逛街路線圖", floorTip: "數字是建議順序，從樓下往上逛。點店名看要買什麼。", areaTip: "數字是建議順序。點店名看要買什麼。", plainTip: "還沒有人要買或想逛。點店名看那家店。", floorNone: "其他", floorLink: "官方樓層圖 →", planT: "📐 平面圖", planBtnN: "📐 平面圖（{n} 層）", planX: "關閉", planTip: "粗框是有人要買或想逛的店，數字跟上面的順序一樣。點框看那家店，點圖放大。", planTip1: "框起來的就是這家。點圖放大。", planTipHome: "粗框是有人要買或想逛的店。點框看那家店，點圖放大。", planNone: "這層沒有清單上的店。點圖放大。", planN: "{n} 家", planMiss: "平面圖載不到，請看官方樓層圖。", items: "{n} 樣",
         areaLabel: "地區", areaNone: "沒登錄", dayLabel: "日期", homeLabel: "🏨 住處附近",
         kindIcon: { "藥妝": "💊", "服飾": "👕", "內衣": "👙", "雜貨": "🧺", "廚房": "🍳", "家電": "🔌", "母嬰": "🍼", "玩具": "🧸", "百貨・商圈": "🏬", "伴手禮": "🎁", "超商": "🏪" },
-        tripOn: "行程有排", tripNear: "{b}・<span>離{n} {d}</span>", tripIn: "{b}・<span>就在 {n}</span>", tripSame: "同一間", tripMap: "地圖：{n}", tripNo: "還沒排進行程", tripUnknown: "沒登錄分店，不知道順不順路",
+        tripOn: "行程有排", tripNear: "{b}・<span>離{n} {d}</span>", tripIn: "{b}・<span>就在 {n}</span>", tripSame: "同一間", tripMap: "地圖：{n}", tripGo: "看行程", tripNo: "還沒排進行程", tripUnknown: "沒登錄分店，不知道順不順路",
         dist: "📍 算離我多遠（照距離排）", far: "約 {d}", missed: "2 公里內沒有", map: "🗺 地圖", mapMore: "🗺 找其他分店", distBusy: "查第 {i} / {n} 家的分店…", locating: "抓位置中…", noLoc: "抓不到位置，到設定允許這個網站使用定位再試一次" }, hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
       /* 首頁「我在店裡」：q 是店家在日本的搜尋名稱（查附近有沒有分店用），左邊的店家名稱跟 Notion「店家」欄一樣；沒列的直接用店家名稱查 */
       near: {
@@ -727,9 +731,10 @@ window.TRIP = {
         hereState: { idle: "點一下找你在哪家店", busy: "找你在哪家店…", none: "300 公尺內沒有清單上的店，點一下自己選", noloc: "抓不到位置，點一下自己選" },
         hereFar: "約 {d}", hereBuy: "大家推薦 {n} 樣", hereMine: "・我們家選了 {n} 樣", hereFee: "退稅手續費 {f}", hereCashYes: "中部可領現金", hereCashNo: "中部領不到現金",
         locating: "正在找附近的店…", here: "你附近", noLoc: "抓不到位置，直接選吧。", noMatch: "附近 300 公尺內沒有清單上的店，直接選吧。", busy: "查附近店家的服務暫時很忙，直接選吧。",
-        none: "待購清單裡還沒有填店家的商品。", zero: "還沒有人推薦", cancel: "取消", skip: ["待確認", "其他"], missed: "2 公里內沒查到", mine: "我們家", all: "共",
+        none: "待購清單裡還沒有填店家的商品。", zero: "還沒有人推薦", cancel: "取消", skip: ["待確認", "其他"], missed: "2 公里內沒查到", mine: "我們家", all: "共", goMine: "我們家想逛", goN: "{n} 家想逛",
+        inT: "這裡面的店（{n} 家）", fold: "商場裡的店（{n} 家）", openMall: "看這個商場的路線圖 →", backMall: "← 回到 {m}",
         /* 選了店之後的畫面（render.js 的 storeView）：退稅內容在 Notion「店家」表 */
-        tax: { title: "退稅", co: "退稅公司", coNone: "還沒查到，看收據上印哪一家", coHow: "怎麼登錄", fee: "手續費", feeNone: "還沒查到，結帳時問店員", cash: "中部領現金", cashYes: "✓ 機場 Cash Japan 領得到（扣約 10%）", cashNo: "✕ 領不到，只能退到卡",
+        tax: { title: "退稅", co: "退稅公司", coNone: "還沒查到，看收據上印哪一家", foldNone: "公司還沒查到", coHow: "怎麼登錄", fee: "手續費", feeNone: "還沒查到，結帳時問店員", cash: "中部領現金", cashYes: "✓ 機場 Cash Japan 領得到（扣約 10%）", cashNo: "✕ 領不到，只能退到卡",
           tip: "提醒", gate: "門檻", gateText: "同一天未稅 ¥5,000，帶護照", more: "退稅細節 →", notThis: "不是這家？換一家店",
           items: "大家推薦在這家買的（{n} 樣）", noItems: "還沒有人推薦在這家買的東西。", mine: "我們家要", who: "{n} 家要", open: "看完整待購清單 →", back: "← 換一家店" },
         q: { "唐吉軻德": "ドン・キホーテ", "松本清": "マツモトキヨシ", "大國": "ダイコクドラッグ", "無印良品": "無印良品",
