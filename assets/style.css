@@ -1746,7 +1746,7 @@ html:has(#map.is-active){overflow-y:hidden;}
 span.fp-box{pointer-events:none;}
 /* 美食頁：每一餐（一天一格）、候選餐廳卡 */
 .fd-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-top:12px;align-items:start;}
-.fd-d{padding:10px 12px;border:var(--line);border-radius:var(--r);background:var(--card);scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
+.fd-d{padding:10px 12px;border:var(--line);border-radius:var(--r);background:var(--card);scroll-margin-top:calc(var(--bar-h,110px) + 60px);}   /* 美食頁有跳轉列，多留它的高度 */
 .fd-h{margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12.5px;line-height:1.5;color:var(--body);}
 .fd-h b{font-size:15.5px;color:var(--ink);}
 .fd-m{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px 0;border-top:2px dashed var(--rule);font-size:14px;line-height:1.5;}
@@ -1768,7 +1768,7 @@ span.fp-box{pointer-events:none;}
 .fd-v li small{font-size:12px;color:var(--muted);}
 .fd-v li small b{color:var(--salmon-ink);}
 .fd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px;margin-top:12px;align-items:start;}
-.fd-c{display:flex;gap:12px;padding:12px;border:var(--line);border-radius:16px;background:var(--card);scroll-margin-top:calc(var(--bar-h,110px) + 12px);}
+.fd-c{display:flex;gap:12px;padding:12px;border:var(--line);border-radius:16px;background:var(--card);scroll-margin-top:calc(var(--bar-h,110px) + 60px);}
 .fd-c.is-mine{background:var(--mustard-2);}
 .fd-ph{flex:none;display:flex;align-items:center;justify-content:center;width:92px;height:92px;border-radius:12px;overflow:hidden;background:var(--salmon-2);}
 .fd-ph img{display:block;width:100%;height:100%;object-fit:cover;}
@@ -2489,4 +2489,5 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .mk-l li>span{display:block;color:var(--body);}
 .sn-combo{display:inline-block;margin:4px 0 8px;text-decoration:none;}
 .map-fig[id]{scroll-margin-top:110px;}
+#food .map-fig[id]{scroll-margin-top:calc(var(--bar-h,110px) + 60px);}
 .map-fig>figcaption:first-child{border-top:0;}

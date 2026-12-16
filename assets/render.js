@@ -1314,7 +1314,9 @@
     "food-lead": function () { return T.food.lead; },
     food: function () {
       var f = T.food;
-      return '<div id="fd"></div>' +
+      /* 段落標題放在這裡、不跟著篩選重畫，跳轉列才抓得到；內容由下面的美食區塊畫進 fd-meals、fd-cands */
+      return '<div id="fd">' + (T.guest ? "" : ((T.meals || []).length ? sec(f.mealsTitle, " ", "margin-top:0", "fd-meals-t") + '<div id="fd-meals"></div>' : "") +
+        sec(f.listTitle, " ", "", "fd-list") + '<div id="fd-cands"></div>') + "</div>" +
         sec(f.comboTitle) + '<p class="lead">' + f.comboLead + '</p>' +
         '<div class="maps">' + each(f.combos, function (c) {
           return '<figure class="map-fig" id="combo-' + f.combos.indexOf(c) + '">' + (c.img ? '<a href="' + attr(c.img) + '" target="_blank" rel="noopener noreferrer">' +
@@ -1602,12 +1604,12 @@
   })();
 
   /* ---------- 頁內跳轉列 ----------
-     行程、交通、樂園、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
+     行程、交通、美食、樂園、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
      點了捲到那一段；捲到哪段，那段的標籤就亮。往下捲過標籤列時，固定在頁首下面（.is-fixed）。
      不用 position:sticky：手機的分頁軌道是橫向捲動的容器，sticky 黏不住。內容全部照常顯示，沒有收起來的段落。 */
   (function () {
     var bars = [];
-    ["itinerary", "journey", "park", "prep", "coupon", "emergency"].forEach(function (p) {
+    ["itinerary", "journey", "food", "park", "prep", "coupon", "emergency"].forEach(function (p) {
       var page = document.getElementById(p), head = page && page.querySelector(".head");
       if (!head) return;
       var secs = [].filter.call(page.querySelectorAll(".sec"), function (s) { return s.querySelector(".sec-t"); });
@@ -3900,7 +3902,7 @@
     var box = document.getElementById("fd");
     if (!box) return;
     if (T.guest) { box.innerHTML = lockCard(); return; }
-    var F = T.food, S = T.coupons.shopping, me = FAM ? FAM.adults : null, PK = "nagoya2027.pass", city = "", mine = false, msg = "", pending = null, openM = {};
+    var F = T.food, S = T.coupons.shopping, me = FAM ? FAM.adults : null, PK = "nagoya2027.pass", city = "", date = "", eat = "", kind = "", mine = false, msg = "", pending = null, openM = {};
     function all() { return T.transport.places.list.filter(function (p) { return p.food; }); }
     function info(n) { return T.transport.places.list.filter(function (p) { return p.name === n; })[0] || {}; }
     function wants(p) { return p.food.want.indexOf(me) >= 0; }
@@ -3939,7 +3941,7 @@
       var f = p.food, id = attr(f.id), q = p.q || p.name, on = wants(p);
       var set = (T.meals || []).filter(function (m) { return m.at.some(function (x) { return x.id === f.id; }); }).map(function (m) { return m.date + " " + m.meal; });
       return '<div class="fd-c' + (on ? " is-mine" : "") + '" id="fd-' + id + '"><span class="fd-ph">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-zoom="" onerror="this.remove()">' : "") + "</span>" +
-        '<div class="fd-b"><p class="sp-name">' + p.name + '<span class="sp-cat">' + p.city + "</span></p>" +
+        '<div class="fd-b"><p class="sp-name">' + p.name + '<span class="sp-cat">' + p.city + "</span>" + each(f.kinds || [], function (k) { return '<span class="sp-cat">' + icon(k) + "</span>"; }) + "</p>" +
         '<dl class="fd-dl">' + each(F.rows, function (r) { return f[r[0]] ? "<div><dt>" + r[1] + "</dt><dd>" + f[r[0]] + "</dd></div>" : ""; }) + "</dl>" +
         (p.note ? '<p class="fd-nt">' + p.note + "</p>" : "") +
         (set.length ? '<p class="fd-way is-set">✓ ' + F.picked.replace("{d}", set.join("、")) + "</p>" : way ? '<p class="fd-way">📅 ' + F.way.replace("{d}", spans(way)) + "</p>" : "") +
@@ -3949,25 +3951,56 @@
         '<a class="sp-map" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" target="_blank" rel="noopener noreferrer">' + F.map + "</a>" +
         (f.site ? '<a class="sp-map" href="' + attr(f.site) + '" target="_blank" rel="noopener noreferrer">' + F.site + " ↗</a>" : "") + "</div></div></div>";
     }
+    /* 按鈕前面的圖示（trip-data.js 的 food.icon）；Notion 新加的類型沒有圖示就只有字 */
+    function icon(k) { return (F.icon[k] ? F.icon[k] + " " : "") + k; }
+    function row(lab, key, cur, opts) {
+      return '<div class="pl-city sp-filter"><span class="sp-flab">' + lab + "</span>" + each([["", F.all]].concat(opts), function (o) {
+        return '<button type="button" data-' + key + '="' + attr(o[0]) + '" aria-pressed="' + (o[0] === cur) + '"' + (o[2] ? ' class="is-off"' : "") + ">" + o[1] + "</button>";
+      }) + "</div>";
+    }
+    /* 篩選跟逛街頁的店家一樣：地區、日期選了一個另一個就回到全部；正餐／小吃、類型可以再疊上去。
+       日期＝那天順路（附近候選有它）或已經排在那天的；沒有店的那天顏色淡一點，"@none" 是哪天都不順路的 */
     function draw() {
-      var ms = T.meals || [], days = [], way = {}, cs = [], list = all();
+      var ms = T.meals || [], days = [], way = {}, cs = [], es = [], ks = [], on = {}, list = all();
       ms.forEach(function (m) {
         if (days.indexOf(m.date) < 0) days.push(m.date);
         near(m).forEach(function (o) { var w = way[o.p.food.id] = way[o.p.food.id] || []; if (w.indexOf(m.date) < 0) w.push(m.date); });
       });
-      list.forEach(function (p) { if (cs.indexOf(p.city) < 0) cs.push(p.city); });
+      list.forEach(function (p) {
+        function put(l, v) { if (l.indexOf(v) < 0) l.push(v); }
+        put(cs, p.city);
+        (p.food.eat || []).forEach(function (v) { put(es, v); });
+        (p.food.kinds || []).forEach(function (v) { put(ks, v); });
+        var ds = on[p.food.id] = (way[p.food.id] || []).slice();
+        ms.forEach(function (m) { if (m.at.some(function (x) { return x.id === p.food.id; })) put(ds, m.date); });
+      });
+      es.sort(function (a, b) { return Object.keys(F.icon).indexOf(a) - Object.keys(F.icon).indexOf(b); });
+      function fits(p) {
+        var f = p.food, ds = on[f.id];
+        return (!city || p.city === city) && (!date || (date === "@none" ? !ds.length : ds.indexOf(date) >= 0)) &&
+          (!eat || (f.eat || []).indexOf(eat) >= 0) && (!kind || (f.kinds || []).indexOf(kind) >= 0) && (!mine || wants(p));
+      }
       var left = ms.filter(function (m) { return !m.at.length && !m.note; }).length;
-      var shown = list.filter(function (p) { return (!city || p.city === city) && (!mine || wants(p)); }).map(function (p, i) { return { p: p, i: i }; })
+      var shown = list.filter(fits).map(function (p, i) { return { p: p, i: i }; })
         .sort(function (a, b) { return b.p.food.want.length - a.p.food.want.length || a.i - b.i; });
-      box.innerHTML = (ms.length ? sec(F.mealsTitle, left ? F.mealsLeft.replace("{n}", left) : F.mealsDone, "margin-top:0") + '<div class="fd-days">' + each(days, function (dt) {
+      if (ms.length) {
+        box.querySelector("#fd-meals-t .sec-n").textContent = left ? F.mealsLeft.replace("{n}", left) : F.mealsDone;
+        box.querySelector("#fd-meals").innerHTML = '<div class="fd-days">' + each(days, function (dt) {
         var d = day({ date: dt });
         return '<div class="fd-d' + offCls(mineDay(T.itinerary.days.indexOf(d))) + '" id="meal-' + dt.replace("/", "-") + '"><p class="fd-h"><b>' + dt + (d.wd ? "（" + d.wd + "）" : "") + "</b><span>" + (d.title || "") + "</span></p>" +
           each(ms.filter(function (m) { return m.date === dt; }), mealRow) + "</div>";
-      }) + "</div>" : "") +
-        sec(F.listTitle, F.listN.replace("{n}", list.length), ms.length ? "" : "margin-top:0", "fd-list") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
+        }) + "</div>";
+      }
+      box.querySelector("#fd-list .sec-n").textContent = (shown.length < list.length ? shown.length + "／" : "") + F.listN.replace("{n}", list.length);
+      box.querySelector("#fd-cands").innerHTML = (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
         (me ? '<div class="sp-toggles"><label class="sp-hide"><input type="checkbox" data-eatmine' + (mine ? " checked" : "") + "> " + F.mine + "</label></div>" : '<p class="fine">' + F.pickFam + "</p>") +
-        '<div class="pl-city sp-filter"><span class="sp-flab">' + F.areaLabel + "</span>" + each([""].concat(cs), function (c) { return '<button type="button" data-eatcity="' + attr(c) + '" aria-pressed="' + (c === city) + '">' + (c || F.all) + "</button>"; }) + "</div>" +
+        row(F.areaLabel, "eatcity", city, cs.map(function (c) { return [c, c]; })) +
+        (ms.length ? row(F.dayLabel, "eatday", date, T.itinerary.days.map(function (d) {
+          return [d.date, T.today && T.today.date === d.date ? T.placeUi.today + " " + d.date : d.date, !list.some(function (p) { return on[p.food.id].indexOf(d.date) >= 0; })];
+        }).concat([["@none", F.dayNone]])) : "") +
+        (es.length ? row(F.eatLabel, "eattype", eat, es.map(function (k) { return [k, icon(k)]; })) : "") +
+        (ks.length ? row(F.kindLabel, "eatkind", kind, ks.map(function (k) { return [k, icon(k)]; })) : "") +
         (shown.length ? '<div class="fd-list">' + each(shown, function (o) { return card(o.p, way[o.p.food.id]); }) + "</div>" : '<p class="fine">' + (mine ? F.noneMine : F.none) + "</p>");
     }
     function send(id, on) {
@@ -3987,9 +4020,12 @@
     box.addEventListener("click", function (e) {
       var b;
       if ((b = e.target.closest("[data-eat]"))) { b.disabled = true; send(b.getAttribute("data-eat"), b.getAttribute("aria-pressed") !== "true"); return; }
-      if ((b = e.target.closest("[data-eatcity]"))) { city = b.getAttribute("data-eatcity"); draw(); return; }
+      if ((b = e.target.closest("[data-eatcity]"))) { city = b.getAttribute("data-eatcity"); date = ""; draw(); return; }
+      if ((b = e.target.closest("[data-eatday]"))) { date = b.getAttribute("data-eatday"); city = ""; draw(); return; }
+      if ((b = e.target.closest("[data-eattype]"))) { eat = b.getAttribute("data-eattype"); draw(); return; }
+      if ((b = e.target.closest("[data-eatkind]"))) { kind = b.getAttribute("data-eatkind"); draw(); return; }
       /* 從每一餐點餐廳：卡片被篩選擋掉的話先清掉篩選，捲過去由 app.js 的 data-jump 做 */
-      if (e.target.closest('[data-jump^="fd-"]') && (city || mine)) { city = ""; mine = false; draw(); }
+      if (e.target.closest('[data-jump^="fd-"]') && (city || date || eat || kind || mine)) { city = date = eat = kind = ""; mine = false; draw(); }
     });
     box.addEventListener("change", function (e) { if (e.target.hasAttribute("data-eatmine")) { mine = e.target.checked; draw(); } });
     box.addEventListener("toggle", function (e) { var k = e.target.getAttribute("data-meal"); if (k) openM[k] = e.target.open; }, true);
