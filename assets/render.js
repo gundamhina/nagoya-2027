@@ -159,7 +159,7 @@
   }
   /* 還沒定的：地面交通、門票、要訂位的餐裡標了「待確認」的列，加上「住宿未定」的晚數。全團一起算，不分組 */
   function openCount() {
-    var rows = [].concat(T.transport.ground || [], T.itinerary.tickets || [], T.food.bookings || []), days = T.itinerary.days;
+    var rows = [].concat(T.transport.ground || [], T.itinerary.tickets || [], (T.meals || []).filter(function (m) { return m.book === "要訂位" || m.book === "已訂位"; }).map(function (m) { return { todo: m.book === "要訂位" }; })), days = T.itinerary.days;
     var left = rows.filter(function (r) { return r.todo; }).length + days.filter(function (d) { return d.pending; }).length;
     return { left: left, total: rows.length + days.length };
   }
@@ -362,6 +362,8 @@
       return p ? { date: d.date, wd: d.wd, alt: p.alt, mine: mineDay(i) && mineItem(p, d) } : null;
     }).filter(Boolean);
   }
+  /* 今天是不是其中一天（樂園頁：當天把走法排到最前面） */
+  function isToday(l) { return l.some(function (d) { return d.date === NOW.getMonth() + 1 + "/" + NOW.getDate(); }); }
   function sec(t, n, style, id) {
     return '<div class="sec"' + (id ? ' id="' + id + '"' : "") + (style ? ' style="' + style + '"' : "") + '><span class="sec-t">' + t + "</span>" +
       (n ? '<span class="sec-n">' + n + "</span>" : "") + '<span class="bar"></span></div>';
@@ -654,6 +656,7 @@
     });
     if (N.tickets) it.tickets = N.tickets.map(function (t) { var o = {}; for (var x in t) o[x] = t[x]; o.who = gids(t.who); return o; });
     if (N.places && N.places.length) T.transport.places.list = N.places;
+    if (N.meals) T.meals = N.meals;      /* 用餐：一餐一列，at 是決定吃的餐廳（空的就是還沒定） */
     if (N.stores) T.stores = N.stores;   /* 店家總表：哪些店要出現在逛街地圖、我在店裡，上網找分店用的日文名 */
     if (N.shopping) T.coupons.shopping.list = N.shopping;
     if (N.prep) T.prepList = N.prep;   /* 行前清單：出發前確認、出發手續、打包清單（畫法在下面「行前清單」那段） */
@@ -835,8 +838,56 @@
         info + who + note + "</span></li>";
       return head + '<li class="rt-stop' + (p.sub ? " is-sub" : "") + cls + '">' + tm + '<div class="card">' + mark + '<b class="nm">' + p.text + plink(p) + "</b>" +
         (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + who +
-        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + note + "</div></li>";
-    }) + "</ol>";
+        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + note + "</div></li>";
+    }) + "</ol>" + mealLine(d);
+  }
+  /* 近江町市場小地圖：行程和每一餐裡有排市場，就在旁邊放按鈕，按了跳窗（圖在 T.market） */
+  function marketBtn(at) {
+    return (at || []).some(function (p) { return p.n === T.market.place; }) ? '<button type="button" class="rt-nav mk-go">🗺 ' + T.market.btn + "</button>" : "";
+  }
+  function marketSvg() {
+    var M = T.market;
+    function road(d) { return '<path class="mk-e" d="' + d + '"/>'; }
+    function road2(d) { return '<path class="mk-r" d="' + d + '"/>'; }
+    function tx(c, x, y, t, a, rot) { return '<text class="' + c + '" x="' + x + '" y="' + y + '" text-anchor="' + (a || "middle") + '"' + (rot ? ' transform="rotate(' + rot + " " + x + " " + y + ')"' : "") + ">" + t + "</text>"; }
+    var st = ["M441 40V826", "M176 0L220 369Q262 402 300 418L435 459H730", "M182 440Q240 486 292 506L435 550H730", "M160 545L270 616Q300 630 340 632H435", "M44 628L160 500Q212 444 220 369", "M441 232H730"];
+    return '<svg class="mk-svg" viewBox="-60 -50 860 950" role="img" aria-label="' + attr(M.title) + '">' +
+      '<path class="mk-big" d="M-26 -60V690Q-20 730 40 752L420 876L560 910M758 -60V910"/>' +
+      '<path class="mk-b" d="M196 0H426V226H223Z"/><path class="mk-b" d="M46 400L137 416L258 490L426 560V800L284 768L105 704L56 650Z"/>' +
+      each(st, road) + each(st, road2) +
+      tx("mk-bn", 330, 60, "ふれあい館") + tx("mk-bn", 262, 712, "いちば館") +
+      tx("mk-s", 510, 496, "上通り") + tx("mk-s", 510, 530, "中通り") + tx("mk-s", 158, 230, "下近江町通り", "middle", 83) +
+      tx("mk-in", 441, 24, "鮮魚通り口") + tx("mk-in", -40, 672, "むさし口", "start") + tx("mk-in", 456, 850, "エムザ口", "start") + tx("mk-in", 746, 498, "パーキング口", "end") + tx("mk-in", 746, 590, "十間町口", "end") + tx("mk-in", 746, 208, "買物通り口", "end") +
+      tx("mk-d", -44, -18, "↑ 東茶屋街", "start") + tx("mk-d", 786, -18, "兼六園 →", "end") + tx("mk-d", -44, 850, "↙ 金澤站", "start") + tx("mk-d", -44, 330, "← 北", "start") +
+      each(M.marks, function (m) { return '<text class="mk-ic" x="' + m[1] + '" y="' + m[2] + '" text-anchor="middle">' + m[0] + "</text>"; }) +
+      each(M.shops, function (o, i) { return '<circle class="mk-p' + (o.best ? " is-best" : "") + '" cx="' + o.x + '" cy="' + o.y + '" r="22"/>' + tx("mk-n", o.x, o.y + 10, i + 1); }) + "</svg>";
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".mk-go")) return;
+    e.preventDefault();
+    var M = T.market, dlg = document.createElement("dialog");
+    dlg.className = "teampick fp-dlg";
+    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip + "</p>" + marketSvg() +
+      '<p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) + '</p><p class="sp-floors-h">' + M.shopsT + '</p><ol class="mk-l">' +
+      each(M.shops, function (o) {
+        return '<li><a href="' + attr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(M.place + " " + o.n)) + '" target="_blank" rel="noopener noreferrer">' + o.n + " ↗</a>" + (o.best ? "<b>" + o.best + "</b>" : "") + "<span>" + o.text + "</span></li>";
+      }) + '</ol><p class="fine">' + M.note + ' <a class="inline-link" href="' + attr(M.href) + '" target="_blank" rel="noopener noreferrer">' + M.official + " ↗</a></p></div>";
+    dlg.addEventListener("click", function (ev) { if (ev.target === dlg || ev.target.closest(".fp-x")) dlg.close(); });
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  });
+  /* 店家小卡：超商的多一個連結，跳到美食頁那一家的招牌 */
+  function comboLink(st, cls) {
+    var i = T.food.combos.map(function (c) { return c.store; }).indexOf((st || {}).name);
+    return i < 0 ? "" : '<a class="sp-map ' + (cls || "") + '" href="#food" data-jump="combo-' + i + '">' + T.food.comboSee + "</a>";
+  }
+  /* 行程下面一行：這天的午餐、晚餐定了沒、吃哪家，點了到美食頁那一天 */
+  function mealLine(d) {
+    var ms = (T.meals || []).filter(function (m) { return m.date === d.date; });
+    return ms.length ? '<a class="rt-meals" href="#food" data-jump="meal-' + d.date.replace("/", "-") + '">🍽 ' + each(ms, function (m) {
+      return "<span><b>" + m.meal + "</b>" + (m.at.length ? m.at.map(function (p) { return p.n; }).join("、") : m.note || T.food.open) + "</span>";
+    }) + "</a>" : "";
   }
 
   /* 今天卡的內容：第 i 天。旅途中放在首頁最上面，打開網站一個畫面看完當天要的東西；左右箭頭、日期選單可以切到明天或任何一天。
@@ -1257,12 +1308,11 @@
     "food-lead": function () { return T.food.lead; },
     food: function () {
       var f = T.food;
-      return sec(f.dishesTitle, "", "margin-top:0") + fold(f.dishes, function (d) { return myPlace(d.kind); }, todoRow, '<div class="ledger">', "</div>") +
-        sec(f.bookingsTitle) + fold(f.bookings, function (b) { return myWho(b.who); }, todoRow, '<div class="ledger">', "</div>") + '<p class="fine">' + f.bookingsNote + "</p>" +
+      return '<div id="fd"></div>' + sec(f.dishesTitle) + fold(f.dishes, function (d) { return myPlace(d.kind); }, todoRow, '<div class="ledger">', "</div>") +
         sec(f.comboTitle) + '<p class="lead">' + f.comboLead + '</p>' +
         '<div class="maps">' + each(f.combos, function (c) {
-          return '<figure class="map-fig"><a href="' + attr(c.img) + '" target="_blank" rel="noopener noreferrer">' +
-            '<img src="' + attr(c.img) + '" alt="' + attr(c.cap) + '" loading="lazy" decoding="async"></a>' +
+          return '<figure class="map-fig" id="combo-' + f.combos.indexOf(c) + '">' + (c.img ? '<a href="' + attr(c.img) + '" target="_blank" rel="noopener noreferrer">' +
+            '<img src="' + attr(c.img) + '" alt="' + attr(c.cap) + '" loading="lazy" decoding="async"></a>' : "") +
             '<figcaption><span class="mf-t">' + c.cap + '</span><ul class="combo-list">' +
             each(c.picks, function (p) { return "<li>" + p + "</li>"; }) +
             "</ul></figcaption></figure>";
@@ -1297,8 +1347,7 @@
       }) + '</div><ul class="pk-ul">' + each(C.list, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(C.links);
       /* 樂高以外的地方（P.duo、P.suzuka），畫法一樣；小孩照 FAM.age 分免費、幼兒、小學；還沒排進行程的也算我們家要多少 */
       function place(k) {
-        var U = P[k];
-        return '<div data-pkp="' + k + '" hidden>' + sec(P.buyTitle, "", "margin-top:0", k + "-buy") + '<div class="pk-cards">' + each(U.venues, function (v) {
+        var U = P[k], before = sec(P.buyTitle, "", "", k + "-buy") + '<div class="pk-cards">' + each(U.venues, function (v) {
             var go = parkDays(v.match), who = FAM && (!go.length || go.some(function (d) { return d.mine; }));
             return card(v, each([].concat(v.price), function (p) {
               var each1 = !kids ? 0 : !FAM.age ? p.kid : FAM.age < p.from ? 0 : FAM.age < 7 ? p.kid : p.grade;
@@ -1312,22 +1361,22 @@
             return '<div class="pk-g' + (g.cls ? " " + g.cls : "") + '"><h3>' + g.t + "<small>" + g.s + "</small></h3><ul>" + each(g.list, function (r) {
               return '<li><span class="pk-n">' + r[0] + "</span><small><i>" + r[1] + "</i>" + (r[2] ? "<em>" + r[2] + "</em>" : "") + "</small></li>";
             }) + "</ul></div>";
-          }) + '</div><p class="fine">' + U.rides.note + "</p>" + links(U.rides.links) : "") +
-          sec(P.route.title, "", "", k + "-route") + '<ol class="route pk-rt">' + each(U.steps, function (s) {
+          }) + '</div><p class="fine">' + U.rides.note + "</p>" + links(U.rides.links) : "");
+        var route = sec(P.route.title, "", "", k + "-route") + '<ol class="route pk-rt">' + each(U.steps, function (s) {
             return '<li class="rt-stop"><span class="tm">' + s.t + '</span><div class="card"><b class="nm">' + s.n + "</b>" + (s.d ? '<span class="nt">' + s.d + "</span>" : "") + "</div></li>";
           }) + "</ol>" +
-          (U.bring ? '<div class="pk-card pk-bring"><h3>' + U.bringT + "</h3><ul>" + each(U.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(U.bringLinks) + "</div>" : "") +
+          (U.bring ? '<div class="pk-card pk-bring"><h3>' + U.bringT + "</h3><ul>" + each(U.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(U.bringLinks) + "</div>" : "");
+        return '<div data-pkp="' + k + '" hidden>' + (isToday(parkDays(U.venues[0].match)) ? route + before : before + route) +
           '<p class="fine">' + U.source.replace("{d}", U.checked) + "</p></div>";
       }
       function tab(k, t, l) { return '<button type="button" data-pk="' + k + '" aria-pressed="' + (k === "lego") + '">' + t + "<small>" + (dayTxt(l) || P.tabNone) + "</small></button>"; }
+      var before = sec(P.buyTitle, "", "", "park-buy") + '<div class="pk-cards">' + card(K, price) + card(P.skip) + card(P.parking) + "</div>" +
+        sec(C.title, "", "", "park-crowd") + crowd;
+      var kid = sec(P.kid.title, "", "", "park-kid") + '<div id="pk-kid"></div><p class="fine">' + P.kid.note + "</p>" + links(P.kid.links);
+      var route = sec(P.route.title, "", "", "park-route") + links(P.route.now) + '<button type="button" class="pk-mapgo" data-pkm="">🗺 ' + P.route.map.btn + '</button><div id="pk-route"></div>' +
+        '<div class="pk-card pk-bring"><h3>' + P.route.bringT + "</h3><ul>" + each(P.route.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(P.route.links) + "</div>";
       return '<div class="pk-tabs" role="group" aria-label="' + P.tabPick + '">' + tab("lego", P.tab, days) + tab("duo", P.duo.tab, parkDays(P.duo.venues[0].match)) + tab("suzuka", P.suzuka.tab, parkDays(P.suzuka.venues[0].match)) + "</div>" +
-        place("duo") + place("suzuka") + '<div data-pkp="lego">' +
-        sec(P.buyTitle, "", "margin-top:0", "park-buy") + '<div class="pk-cards">' + card(K, price) + card(P.skip) + card(P.parking) + "</div>" +
-        sec(C.title, "", "", "park-crowd") + crowd +
-        sec(P.kid.title, "", "", "park-kid") + '<div id="pk-kid"></div>' +
-        '<p class="fine">' + P.kid.note + "</p>" + links(P.kid.links) +
-        sec(P.route.title, "", "", "park-route") + '<div id="pk-route"></div>' +
-        '<div class="pk-card pk-bring"><h3>' + P.route.bringT + "</h3><ul>" + each(P.route.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(P.route.links) + "</div>" +
+        place("duo") + place("suzuka") + '<div data-pkp="lego">' + (isToday(days) ? route + kid + before : before + kid + route) +
         '<p class="fine">' + P.source.replace("{d}", P.checked) + "</p></div>";
     },
 
@@ -2514,8 +2563,8 @@
      標價是未稅（税抜、本体価格、免税価格）的，按那格的「含稅」切成「未稅」：合計照含稅加上稅，門檻照未稅算。
      退稅門檻看未稅合計是否滿 5,000（同一天同一家店）；機場領現金的手續費用 10% 估。
      匯率自動帶最新一天的；自己改過就用改的（記在這支手機），按「改回」才換回自動。 */
-  /* ---------- 樂園頁：選小孩（或輸入身高、年齡）→ 設施分三組，走法裡的設施標上能不能坐 ----------
-     小孩的按鈕來自旅伴表填了身高的；自己輸入的記在 nagoya2027.park。走法預設選「今天去的是第幾次」，平常是第一個 */
+  /* ---------- 樂園頁：選小孩（或輸入身高、年齡）→ 設施分三組；走法裡每個設施列出誰自己坐、誰要陪、誰不能坐 ----------
+     小孩的按鈕來自旅伴表填了身高的；自己輸入的記在 nagoya2027.park，走法裡多列一個「幾公分」。走法預設選「今天去的是第幾次」，平常是第一個 */
   (function () {
     var kidBox = document.getElementById("pk-kid"), routeBox = document.getElementById("pk-route");
     if (!kidBox) return;
@@ -2532,52 +2581,140 @@
     if (!cm && kids.length) { var k0 = FAM && FAM.cm ? FAM : kids[0]; cm = k0.cm; age = k0.age || 0; }
     days.forEach(function (d, i) { if (d.date === NOW.getMonth() + 1 + "/" + NOW.getDate()) at = Math.min(i, 1); });
 
-    /* 一個設施對這個小孩：k 是 solo 自己坐、pair 大人陪、no 不行；say 是旁邊的小字 */
-    function judge(r) {
-      var old = r.min && age && age < r.min;
+    /* 一個設施對一個小孩：k 是 solo 自己坐、pair 大人陪、no 不行；say 是旁邊的小字；ask 是沒填年齡、還不知道；
+       edge 是剛好過最低身高（再矮就完全不能坐）。只差在要不要陪的不算，不用提醒 */
+    function judge(r, cm, age) {
       if (r.age) {
         var lim = K.needAge.replace("{a}", r.age[0]).replace("{b}", r.age[1]);
-        return !age ? { k: "no", say: lim + "，" + K.ageAsk } : age >= r.age[0] && age < r.age[1] + 1 ? { k: "solo", say: lim } : { k: "no", say: lim };
+        return !age ? { k: "no", say: lim + "，" + K.ageAsk, ask: true } : { k: age >= r.age[0] && age < r.age[1] + 1 ? "solo" : "no", say: lim };
       }
-      if (old) return { k: "no", say: K.minAge.replace("{n}", r.min) };
-      if (r.a && cm >= r.a) return { k: "solo", say: cm < r.a + 2 ? K.edge : "" };
-      if (r.w != null && cm >= r.w) return { k: "pair", say: r.a ? (r.w && cm < r.w + 2 ? K.edge : "") : K.tba };
-      return { k: "no", say: K.need.replace("{n}", r.w == null ? r.a : r.w) };
+      if (r.min && age && age < r.min) return { k: "no", say: K.minAge.replace("{n}", r.min) };
+      var low = r.w == null ? r.a : r.w, solo = r.a && cm >= r.a, edge = low > 0 && cm < low + 2;
+      if (cm < low) return { k: "no", say: K.need.replace("{n}", low) };
+      return { k: solo ? "solo" : "pair", edge: edge, say: [edge ? K.edge : "", r.min && !age ? K.minAge.replace("{n}", r.min) : "", r.a ? "" : K.tba].filter(Boolean).join("；") };
     }
     function tags(r) { return each(r.tag || [], function (t) { return '<span class="pk-tag">' + t + "</span>"; }); }
     function drawKid() {
       var G = { solo: [], pair: [], no: [] };
-      if (cm) for (var id in P.rides) { var j = judge(P.rides[id]); G[j.k].push([P.rides[id], j.say]); }
-      kidBox.querySelector(".pk-groups").innerHTML = !cm ? '<p class="fine">' + K.ask + "</p>" : each(["solo", "pair", "no"], function (g) {
-        return '<div class="pk-g is-' + g + '"><h3>' + K[g] + "<b>" + G[g].length + "</b></h3><ul>" + each(G[g], function (x) {
+      if (cm) for (var id in P.rides) { var j = judge(P.rides[id], cm, age); G[j.k].push([P.rides[id], j.say]); }
+      kidBox.querySelector(".pk-ask").hidden = !!cm;
+      kidBox.querySelector(".pk-groups").hidden = !cm;
+      for (var g in G) {
+        var box = kidBox.querySelector(".pk-g.is-" + g);
+        box.querySelector("b").textContent = G[g].length;
+        box.querySelector("ul").innerHTML = each(G[g], function (x) {
           return '<li><span class="pk-n">' + x[0].n + tags(x[0]) + '</span><small><i>' + x[0].z + "・" + x[0].ja + "</i>" + (x[1] ? "<em>" + x[1] + "</em>" : "") + "</small></li>";
-        }) + "</ul></div>";
-      });
+        });
+      }
       Array.prototype.forEach.call(kidBox.querySelectorAll("[data-kid]"), function (b) {
         var f = kids[b.getAttribute("data-kid")];
         b.setAttribute("aria-pressed", f.cm === cm && (f.age || 0) === age);
       });
     }
+    /* 走法裡的一個設施：有身高的小孩每個都算，分成自己坐、要陪、不能坐（沒填年齡的另外列） */
+    function who(r, l) {
+      var G = { solo: [], pair: [], no: [], ask: [] };
+      l.forEach(function (f) { var j = judge(r, f.cm, f.age || 0); G[j.ask ? "ask" : j.k].push(f.kids + (j.edge ? "（" + R.edge + "）" : "")); });
+      return each(Object.keys(G), function (g) { return G[g].length ? '<span class="pk-w is-' + g + '"><i>' + R.who[g] + "</i>" + each(G[g], function (n, i) { return "<span>" + n + (i < G[g].length - 1 ? "、" : "") + "</span>"; }) + "</span>" : ""; });
+    }
+    /* 要算的小孩：有身高的每個都算，自己輸入的多列一個 */
+    function riders() {
+      var own = cm && !kids.some(function (f) { return f.cm === cm && (f.age || 0) === age; });
+      return own ? kids.concat([{ kids: cm + " " + K.cmU, cm: cm, age: age }]) : kids;
+    }
     function drawRoute() {
-      var r = R.routes[at];
+      var r = R.routes[at], l = riders();
       routeBox.innerHTML = '<div class="pl-city" role="group" aria-label="' + R.pick + '">' + each(R.routes, function (x, i) {
         var d = days[i];
         return '<button type="button" data-rt="' + i + '" aria-pressed="' + (i === at) + '">' + (d ? d.date + " " : "") + x.t + "<small>" + (d && d.alt ? R.alt.replace("{x}", d.alt) + "・" : "") + x.s + "</small></button>";
-      }) + '</div><ol class="route pk-rt">' + each(r.steps, function (s) {
+      }) + "</div>" + (none.length ? '<p class="fine pk-none">' + R.noCm.replace("{n}", none.map(function (f) { return f.kids; }).join("、")) + "</p>" : "") +
+        '<ol class="route pk-rt">' + each(r.steps, function (s) {
         return '<li class="rt-stop"><span class="tm">' + s.t + '</span><div class="card"><b class="nm">' + s.n + "</b>" + (s.d ? '<span class="nt">' + s.d + "</span>" : "") +
           (s.r ? '<span class="pk-rs">' + each(s.r, function (id) {
-            var x = P.rides[id], j = cm ? judge(x) : null;
-            return '<span class="pk-r' + (j ? " is-" + j.k : "") + '">' + x.n + (j ? "<small>" + K[j.k] + "</small>" : "") + "</span>";
+            return '<span class="pk-r"><button type="button" data-pkm="' + id + '">' + P.rides[id].n + " 📍</button>" + who(P.rides[id], l) + "</span>";
           }) + "</span>" : "") + "</div></li>";
       }) + '</ol><p class="fine">' + R.note + "</p>";
     }
+    /* 園區小地圖：點設施看中文名、誰能坐；選走法就照順序連起來，可以一站一站看。id 是打開時先選哪個設施 */
+    function openMap(id) {
+      var M = R.map, v = at, cur = id, dlg = document.createElement("dialog");
+      function pin(k) { return M.pins[k] || M.places[k].pin; }
+      function stops() {
+        var l = [{ id: "gate", t: "" }];
+        if (v >= 0) R.routes[v].steps.forEach(function (s) { (s.r || []).concat(s.at || []).forEach(function (k) { l.push({ id: k, t: s.t }); }); });
+        return v < 0 ? [] : l;
+      }
+      function idx(l) { return l.map(function (s) { return s.id; }).indexOf(cur); }
+      if (id && idx(stops()) < 0) v = -1;
+      function rule(r) {
+        if (r.age) return K.needAge.replace("{a}", r.age[0]).replace("{b}", r.age[1]);
+        var low = r.w == null ? r.a : r.w;
+        return [r.min ? K.minAge.replace("{n}", r.min) : "", low ? M.can.replace("{n}", low) : M.free, r.a ? (r.a > low ? M.solo.replace("{n}", r.a) : "") : K.tba].filter(Boolean).join("，");
+      }
+      function tx(c, x, y, t) { return '<text class="' + c + '" x="' + x + '" y="' + y + '">' + t + "</text>"; }
+      function line(c, l) { return l.length < 2 ? "" : '<path class="' + c + '" d="M' + l.map(function (s) { var q = pin(s.id); return q[0] + " " + (q[1] - 5); }).join("L") + '"/>'; }
+      function svg(l) {
+        function dot(k) {
+          var q = pin(k), i = l.map(function (s) { return s.id; }).indexOf(k), r = P.rides[k];
+          return '<g class="pm-p' + (r ? "" : " is-place") + (M.dash.indexOf(k) >= 0 ? " is-dash" : "") + (k === cur ? " is-on" : "") + (l.length && i < 0 ? " is-off" : "") + '" data-pm="' + k + '" role="button" tabindex="0" aria-label="' + attr((r || M.places[k]).n) + '">' +
+            '<rect x="' + (q[0] - 23) + '" y="' + (q[1] - 20) + '" width="46" height="43"/><circle cx="' + q[0] + '" cy="' + (q[1] - 5) + '" r="13.5"/>' + tx("pm-i", q[0], q[1], q[3]) + tx("pm-t", q[0], q[1] + 20, q[2]) +
+            (i < 0 ? "" : '<circle class="pm-b" cx="' + (q[0] + 13) + '" cy="' + (q[1] - 14) + '" r="7.5"/>' + tx("pm-n", q[0] + 13, q[1] - 10.5, i || M.start)) + "</g>";
+        }
+        return '<svg class="pm-svg" viewBox="0 0 360 560" role="group" aria-label="' + attr(M.title) + '">' +
+          each(M.zones, function (z) { return '<path class="pm-z is-' + z[0] + '" d="' + z[4] + '"/>'; }) + each(M.zones, function (z) { return tx("pm-zn", z[2], z[3], z[1]); }) +
+          each(M.wc, function (w) { return tx("pm-wc", w[0], w[1] + 5, "🚻") + (w[2] ? tx("pm-k", w[0], w[1] + 14, M.keys[1][0]) : ""); }) +
+          line("pm-l", l) + (idx(l) < 0 ? "" : line("pm-l is-next", l.slice(idx(l), idx(l) + 2))) +
+          each(Object.keys(M.places).concat(Object.keys(M.pins)), dot) + "</svg>";
+      }
+      function info(l) {
+        var r = P.rides[cur], o = r || M.places[cur], i = idx(l), no = r && M.pins[cur][4];
+        if (!o) return "<p>" + M.tip + "</p>";
+        return '<p class="pm-h"><b>' + pin(cur)[3] + " " + o.n + "</b>" + (r ? tags(r) : "") + "</p><small>" + [r && r.z, o.ja, no && M.no.replace("{n}", no)].filter(Boolean).join("・") + "</small>" +
+          "<p>" + (r ? rule(r) : o.d) + "</p>" + (r ? '<p class="pm-w">' + who(r, riders()) + (none.length ? '<span class="pk-w"><i>' + R.who.cm + "</i>" + none.map(function (f) { return f.kids; }).join("、") + "</span>" : "") + "</p>" : "") + (M.dash.indexOf(cur) >= 0 ? '<p class="fine">' + M.guess + "</p>" : "") +
+          (i < 0 ? "" : '<div class="pm-go"><button type="button" data-pms="-1"' + (i ? "" : " disabled") + ">" + M.prev + "</button><span>" + (i ? M.stop.replace("{i}", i) : M.go).replace("{n}", l.length - 1) + (l[i].t ? "<br>" + l[i].t : "") + '</span><button type="button" data-pms="1"' + (i < l.length - 1 ? "" : " disabled") + ">" + M.next + "</button></div>");
+      }
+      function draw() {
+        var l = stops();
+        dlg.querySelector(".pl-city").innerHTML = each([{ t: M.all }].concat(R.routes), function (x, i) { return '<button type="button" data-pmv="' + (i - 1) + '" aria-pressed="' + (i - 1 === v) + '">' + x.t + "</button>"; });
+        dlg.querySelector(".pm-map").innerHTML = svg(l);
+        dlg.querySelector(".pm-info").innerHTML = info(l);
+      }
+      dlg.className = "teampick fp-dlg pm-dlg";
+      dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip +
+        '</p><div class="pl-city" role="group" aria-label="' + R.pick + '"></div><div class="pm-map"></div><p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) +
+        '</p><p class="fine">' + M.note + ' <a class="inline-link" href="' + attr(M.href) + '" target="_blank" rel="noopener noreferrer">' + M.official + ' ↗</a></p></div><div class="pm-info" aria-live="polite"></div>';
+      function pick(k) { cur = k; draw(); var g = dlg.querySelector('[data-pm="' + k + '"]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      dlg.addEventListener("click", function (e) {
+        var g = e.target.closest("[data-pm]"), w = e.target.closest("[data-pmv]"), s = e.target.closest("[data-pms]");
+        if (e.target === dlg || e.target.closest(".fp-x")) dlg.close();
+        else if (g) pick(g.getAttribute("data-pm"));
+        else if (w) { v = +w.getAttribute("data-pmv"); cur = v < 0 ? "" : "gate"; draw(); }
+        else if (s) { var l = stops(); pick(l[idx(l) + +s.getAttribute("data-pms")].id); }
+      });
+      dlg.addEventListener("keydown", function (e) {
+        var g = e.target.closest("[data-pm]");
+        if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g.getAttribute("data-pm")); }
+      });
+      dlg.addEventListener("close", function () { dlg.remove(); });
+      if (!cur && v >= 0) cur = "gate";
+      document.body.appendChild(dlg);
+      draw();
+      dlg.showModal();
+      if (id) pick(id);
+    }
+    page.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pkm]");
+      if (b) openMap(b.getAttribute("data-pkm"));
+    });
     kidBox.innerHTML = (kids.length ? '<div class="pl-city" role="group" aria-label="' + K.title + '">' + each(kids, function (f, i) {
         return '<button type="button" data-kid="' + i + '">' + f.kids + "<small>" + f.cm + " " + K.cmU + (f.age ? "・" + f.age + " " + K.ageU : "") + "</small></button>";
       }) + "</div>" : "") +
       '<div class="pk-in"><label>' + K.cm + '<input type="number" inputmode="numeric" min="50" max="200" id="pk-cm" enterkeyhint="done" value="' + (cm || "") + '">' + K.cmU + "</label><label>" +
       K.age + '<input type="number" inputmode="numeric" min="0" max="18" id="pk-age" enterkeyhint="done" value="' + (age || "") + '">' + K.ageU + "</label></div>" +
       (none.length ? '<p class="fine pk-none">' + K.none.replace("{n}", none.map(function (f) { return f.kids; }).join("、")) + "</p>" : "") +
-      '<div class="pk-groups"></div><p class="pk-free"><b>' + K.freeT + "</b>" + K.free.join("、") + "</p>";
+      '<p class="fine pk-ask">' + K.ask + '</p><div class="pk-groups">' + each(["no", "pair", "solo"], function (g) {
+        return '<details class="pk-g is-' + g + '"' + (g === "no" ? " open" : "") + "><summary>" + K[g] + "<b></b></summary><ul></ul></details>";
+      }) + '</div><p class="pk-free"><b>' + K.freeT + "</b>" + K.free.join("、") + "</p>";
     var inCm = document.getElementById("pk-cm"), inAge = document.getElementById("pk-age");
     kidBox.addEventListener("input", function () {
       cm = +inCm.value >= 50 ? +inCm.value : 0; age = +inAge.value || 0;
@@ -3102,7 +3239,7 @@
       dlg.querySelector(".sn-pick").hidden = true;
       var v = dlg.querySelector(".sn-store");
       v.hidden = false;
-      v.innerHTML = "<h2>" + s + "</h2>" + goes + (pl ? '<p class="sn-at">📍 ' + mall + " " + pl.floor + planB(mall, s) + "</p>" : "") +
+      v.innerHTML = "<h2>" + s + "</h2>" + goes + comboLink(st, "sn-x sn-combo") + (pl ? '<p class="sn-at">📍 ' + mall + " " + pl.floor + planB(mall, s) + "</p>" : "") +
         (br.length ? '<p class="sn-k">' + N.inT.replace("{n}", br.length) + planB(s) + '</p><div class="sn-list tp-list">' + each(on.length ? on : off, shopB) + "</div>" +
           (on.length && off.length ? '<details class="sp-rest"><summary>' + V.rest.replace("{n}", off.length) + '</summary><div class="tp-list">' + each(off, shopB) + "</div></details>" : "") : "") +
         taxFold(st, X, rows, '<a href="#coupon" data-jump="tax-sec" class="sn-x">' + X.more + "</a>") +
@@ -3264,7 +3401,9 @@
       guessing = true; here = null; paint("busy");
       getPos(function (lat, lon) {
         var best = null, cs = cands();
-        function take(s, m, br) { if (m !== null && m <= 300 && (!best || m < best.m)) best = { name: s, m: m, branch: br || "" }; }
+        /* 超商到處都有，60 公尺內才算在那裡 */
+        function cv(s) { return ((store(s) || {}).kinds || []).indexOf("超商") >= 0; }
+        function take(s, m, br) { if (m !== null && m <= (cv(s) ? 60 : 300) && (!best || m < best.m)) best = { name: s, m: m, branch: br || "" }; }
         var mine = spots().filter(function (pl) { return pl.ll && cs.indexOf(pl.shop) >= 0; }), at = null;
         mine.forEach(function (pl) { var was = best; take(pl.shop, meters(lat, lon, pl.ll[0], pl.ll[1]), bare(pl.name)); if (best !== was) at = pl; });
         if (best) {
@@ -3748,6 +3887,117 @@
     btn.addEventListener("click", function () { document.body.classList.remove("is-pbook"); open(); });
   })();
 
+  /* ---------- 美食：每一餐＋候選餐廳 ----------
+     餐在 Notion「用餐」表，候選餐廳是「地點」表類型「美食」的那些；「想吃」一家一票，寫回地點表（/api/places 的 eat），密碼跟購物頁同一組。
+     附近候選：午餐看當天走的地方（不算住處），晚餐看當天最後待的那個城市（含住處），3 公里內的；有人想吃的在前，再照距離排 */
+  (function () {
+    var box = document.getElementById("fd");
+    if (!box) return;
+    if (T.guest) { box.innerHTML = lockCard(); return; }
+    var F = T.food, S = T.coupons.shopping, me = FAM ? FAM.adults : null, PK = "nagoya2027.pass", city = "", mine = false, msg = "", pending = null, openM = {};
+    function all() { return T.transport.places.list.filter(function (p) { return p.food; }); }
+    function info(n) { return T.transport.places.list.filter(function (p) { return p.name === n; })[0] || {}; }
+    function wants(p) { return p.food.want.indexOf(me) >= 0; }
+    function far(k) { return k < 1 ? Math.max(10, Math.round(k * 100) * 10) + " 公尺" : k.toFixed(1) + " 公里"; }
+    function day(m) { return T.itinerary.days.filter(function (d) { return d.date === m.date; })[0] || {}; }
+    function near(m) {
+      var ps = dstops(day(m)), last = ps.length ? info(ps[ps.length - 1].n).city : "";
+      ps = ps.filter(function (s) { var i = info(s.n); return m.meal === "晚餐" ? i.city === last : i.type !== "住宿"; });
+      return all().filter(function (p) { return p.ll; }).map(function (p) {
+        var o = { p: p, k: Infinity };
+        ps.forEach(function (s) { var k = km(s.ll, p.ll); if (k < o.k) { o.k = k; o.s = s.n; } });
+        return o;
+      }).filter(function (o) { return o.k <= 3; }).sort(function (a, b) { return b.p.food.want.length - a.p.food.want.length || a.k - b.k; });
+    }
+    /* 連續的日期寫成一段：3/17–3/22 */
+    function spans(l) {
+      var ds = T.itinerary.days.map(function (d) { return d.date; }), out = [];
+      l.forEach(function (x) { var o = out[out.length - 1], i = ds.indexOf(x); if (o && i === o[1] + 1) o[1] = i; else out.push([i, i]); });
+      return out.map(function (o) { return ds[o[0]] + (o[1] > o[0] ? "–" + ds[o[1]] : ""); }).join("、");
+    }
+    function mealRow(m) {
+      var key = m.date + m.meal, ns = m.at.length || m.note ? [] : near(m);
+      return '<div class="fd-m' + (m.at.length ? " is-set" : "") + '"><b class="fd-k">' + m.meal + '</b><div class="fd-v">' +
+        (m.at.length ? each(m.at, function (p) {
+          return '<span class="fd-n">' + (all().some(function (x) { return x.food.id === p.id; }) ? '<a href="#food" data-jump="fd-' + attr(p.id) + '">' + p.n + "</a>" : p.n) +
+            '<a class="sp-tmap" href="' + attr("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(p.q)) + '" target="_blank" rel="noopener noreferrer">' + F.nav + "</a>" + marketBtn([p]) + "</span>";
+        }) : m.note ? "" : '<span class="fd-open">' + F.open + "</span>") +
+        (m.book ? '<span class="fd-bk' + (m.book === "要訂位" ? " is-todo" : "") + '">' + (F.book[m.book] || m.book) + "</span>" : "") + (m.note ? '<span class="fd-nt">' + m.note + "</span>" : "") +
+        (m.at.length || m.note ? "" : !ns.length ? '<span class="fd-nt">' + F.nearNone + "</span>" :
+          '<details data-meal="' + attr(key) + '"' + (openM[key] ? " open" : "") + "><summary>" + F.near.replace("{n}", ns.length) + "</summary><ul>" + each(ns, function (o) {
+            var w = o.p.food.want.length;
+            return '<li><a href="#food" data-jump="fd-' + attr(o.p.food.id) + '">' + o.p.name + "</a><small>" + (w ? "<b>" + F.wantN.replace("{n}", w) + "</b>・" : "") + F.from.replace("{n}", o.s).replace("{d}", far(o.k)) + "</small></li>";
+          }) + "</ul></details>") + "</div></div>";
+    }
+    function card(p, way) {
+      var f = p.food, id = attr(f.id), q = p.q || p.name, on = wants(p);
+      var set = (T.meals || []).filter(function (m) { return m.at.some(function (x) { return x.id === f.id; }); }).map(function (m) { return m.date + " " + m.meal; });
+      return '<div class="fd-c' + (on ? " is-mine" : "") + '" id="fd-' + id + '"><span class="fd-ph">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-zoom="" onerror="this.remove()">' : "") + "</span>" +
+        '<div class="fd-b"><p class="sp-name">' + p.name + '<span class="sp-cat">' + p.city + "</span></p>" +
+        '<dl class="fd-dl">' + each(F.rows, function (r) { return f[r[0]] ? "<div><dt>" + r[1] + "</dt><dd>" + f[r[0]] + "</dd></div>" : ""; }) + "</dl>" +
+        (p.note ? '<p class="fd-nt">' + p.note + "</p>" : "") +
+        (set.length ? '<p class="fd-way is-set">✓ ' + F.picked.replace("{d}", set.join("、")) + "</p>" : way ? '<p class="fd-way">📅 ' + F.way.replace("{d}", spans(way)) + "</p>" : "") +
+        (f.want.length ? '<p class="sp-wants">' + F.wantOf + f.want.join("、") + "</p>" : "") +
+        '<div class="sp-acts">' + (me ? '<button type="button" class="sp-go" data-eat="' + id + '" aria-pressed="' + on + '">' + (on ? F.wantOn : F.want) + "</button>" : "") +
+        (p.ll ? '<a class="sp-map" href="#map" data-mapgo="' + attr(p.name.replace(/<[^>]+>/g, "")) + '">' + F.tripMap + "</a>" : "") +
+        '<a class="sp-map" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" target="_blank" rel="noopener noreferrer">' + F.map + "</a>" +
+        (f.site ? '<a class="sp-map" href="' + attr(f.site) + '" target="_blank" rel="noopener noreferrer">' + F.site + " ↗</a>" : "") + "</div></div></div>";
+    }
+    function draw() {
+      var ms = T.meals || [], days = [], way = {}, cs = [], list = all();
+      ms.forEach(function (m) {
+        if (days.indexOf(m.date) < 0) days.push(m.date);
+        near(m).forEach(function (o) { var w = way[o.p.food.id] = way[o.p.food.id] || []; if (w.indexOf(m.date) < 0) w.push(m.date); });
+      });
+      list.forEach(function (p) { if (cs.indexOf(p.city) < 0) cs.push(p.city); });
+      var left = ms.filter(function (m) { return !m.at.length && !m.note; }).length;
+      var shown = list.filter(function (p) { return (!city || p.city === city) && (!mine || wants(p)); }).map(function (p, i) { return { p: p, i: i }; })
+        .sort(function (a, b) { return b.p.food.want.length - a.p.food.want.length || a.i - b.i; });
+      box.innerHTML = (ms.length ? sec(F.mealsTitle, left ? F.mealsLeft.replace("{n}", left) : F.mealsDone, "margin-top:0") + '<div class="fd-days">' + each(days, function (dt) {
+        var d = day({ date: dt });
+        return '<div class="fd-d' + offCls(mineDay(T.itinerary.days.indexOf(d))) + '" id="meal-' + dt.replace("/", "-") + '"><p class="fd-h"><b>' + dt + (d.wd ? "（" + d.wd + "）" : "") + "</b><span>" + (d.title || "") + "</span></p>" +
+          each(ms.filter(function (m) { return m.date === dt; }), mealRow) + "</div>";
+      }) + "</div>" : "") +
+        sec(F.listTitle, F.listN.replace("{n}", list.length), ms.length ? "" : "margin-top:0", "fd-list") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
+        (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
+        (me ? '<div class="sp-toggles"><label class="sp-hide"><input type="checkbox" data-eatmine' + (mine ? " checked" : "") + "> " + F.mine + "</label></div>" : '<p class="fine">' + F.pickFam + "</p>") +
+        '<div class="pl-city sp-filter"><span class="sp-flab">' + F.areaLabel + "</span>" + each([""].concat(cs), function (c) { return '<button type="button" data-eatcity="' + attr(c) + '" aria-pressed="' + (c === city) + '">' + (c || F.all) + "</button>"; }) + "</div>" +
+        (shown.length ? '<div class="fd-list">' + each(shown, function (o) { return card(o.p, way[o.p.food.id]); }) + "</div>" : '<p class="fine">' + (mine ? F.noneMine : F.none) + "</p>");
+    }
+    function send(id, on) {
+      var pass = "";
+      try { pass = localStorage.getItem(PK) || ""; } catch (e) {}
+      if (!pass) { pending = [id, on]; draw(); box.querySelector(".sp-pass").scrollIntoView({ block: "center" }); return; }
+      fetch("api/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "eat", id: id, on: on, pass: pass, family: me }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+        .then(function (r) {
+          if (r.status === 401) { try { localStorage.removeItem(PK); } catch (e) {} pending = [id, on]; msg = S.passWrong; draw(); box.querySelector(".sp-pass").scrollIntoView({ block: "center" }); return; }
+          if (!r.ok || !r.j.item) throw new Error(r.j.error || "fail");
+          all().forEach(function (p) { if (p.food.id === id) p.food.want = r.j.item.food.want; });
+          msg = ""; draw();
+        })
+        .catch(function (e) { console.error("eat_send_failed", e.message); msg = F.fail; draw(); box.querySelector(".sp-msg").scrollIntoView({ block: "center" }); });
+    }
+    box.addEventListener("click", function (e) {
+      var b;
+      if ((b = e.target.closest("[data-eat]"))) { b.disabled = true; send(b.getAttribute("data-eat"), b.getAttribute("aria-pressed") !== "true"); return; }
+      if ((b = e.target.closest("[data-eatcity]"))) { city = b.getAttribute("data-eatcity"); draw(); return; }
+      /* 從每一餐點餐廳：卡片被篩選擋掉的話先清掉篩選，捲過去由 app.js 的 data-jump 做 */
+      if (e.target.closest('[data-jump^="fd-"]') && (city || mine)) { city = ""; mine = false; draw(); }
+    });
+    box.addEventListener("change", function (e) { if (e.target.hasAttribute("data-eatmine")) { mine = e.target.checked; draw(); } });
+    box.addEventListener("toggle", function (e) { var k = e.target.getAttribute("data-meal"); if (k) openM[k] = e.target.open; }, true);
+    box.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var p = e.target.elements.namedItem("p").value.trim(), job = pending;
+      if (!p) return;
+      try { localStorage.setItem(PK, p); } catch (x) {}
+      pending = null; msg = "";
+      if (job) send(job[0], job[1]);
+    });
+    draw();
+  })();
+
   /* ---------- 待購清單 ----------
      先畫 notion-data.js 裡的內容（離線也看得到），再問 /api/shopping 拿即時的；問得到才出現「我要買」與推薦表單。
      「我要買」和推薦會寫回 Notion（Cloudflare 後端用它保管的金鑰寫，網站本身沒有金鑰），要家庭密碼，密碼記在這支手機上。
@@ -4056,7 +4306,7 @@
       var dates = T.itinerary.days.map(function (d) { return d.date; });
       return (cs.length ? row("", V.areaLabel, "area", area, [["", S.all]].concat(cs.map(function (c) { return [c, c]; }), lost ? [["@none", V.areaNone]] : [])) : "") +
         (dates.length ? row("", V.dayLabel, "sday", day, [["", S.all]].concat(dates.map(function (d) { return [d, T.today && T.today.date === d ? U.today + " " + d : d, !ds[d]]; }), [["@none", U.noDay]])) : "") +
-        (hs.length ? row("", V.homeLabel, "home", home, [["", S.all]].concat(hs.map(function (h) { return [h, h]; }))) : "") +
+        (hs.length ? row("", V.homeLabel, "home", home, [["", V.homeAny]].concat(hs.map(function (h) { return [h, h]; }))) : "") +
         (ks.length ? row("", S.catLabel, "kind", kind, [["", S.all]].concat(ks.map(function (k) { return [k, kindTxt(k)]; }))) : "");
     }
     /* 類型前面放圖示（trip-data.js 的 byShop.kindIcon）；Notion 新加的類型沒有圖示就只有字 */
@@ -4326,7 +4576,7 @@
         var taxBox = !rows.length ? "" : o.g ? '<div class="sn-tax">' + taxRows(rows) + taxMore + "</div>" : taxFold(st, X, rows, taxMore);
         var intro = st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "";
         /* 這家店能做的事全部排在卡片最下面一排 */
-        var acts = goBtn + (o.g && (st.plans || []).length ? mallPlan(o.g, st.plans) : o.plan || "") +
+        var acts = goBtn + comboLink(st) + (o.g && (st.plans || []).length ? mallPlan(o.g, st.plans) : o.plan || "") +
           (skip ? "" : '<a class="sp-map" href="' + mapOf(s, st, o.at) + '" target="_blank" rel="noopener noreferrer">' + V.map + "</a>");
         var also = o.key || o.g || skip ? [] : malls.filter(function (g) { return g.br.some(function (p) { return p.shop === s; }); });
         return '<details class="sp-shop' + (o.g ? " sp-mall" : o.key ? " sp-inner" : "") + '" data-shopd="' + attr(key) + '"' + (openShops[key] ? " open" : "") + "><summary>" +
