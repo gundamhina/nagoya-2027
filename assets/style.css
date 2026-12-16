@@ -1091,6 +1091,7 @@ body.is-cond .head-bar{box-shadow:0 3px 0 var(--edge);}
 .rt-stop .card{margin-left:30px;border:var(--line);border-radius:16px;background:var(--card);padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;}
 .rt-stop .nm{font-size:15px;line-height:1.55;color:var(--ink);}
 .rt-nav{margin-left:auto;font-size:12px;line-height:1.5;padding:1px 10px;border:2px solid var(--edge);border-radius:99px;background:var(--sky);color:var(--pastel-ink);white-space:nowrap;}
+.rt-park{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:3px 0;} .rt-park .rt-nav{margin-left:0;font-size:13px;padding:5px 12px;}
 .route .nt{flex-basis:100%;font-size:12.5px;line-height:1.6;color:var(--muted);}
 .rt-stop.is-sub .card{border:2px dashed var(--dash);background:transparent;padding:6px 12px;}
 .rt-stop.is-sub .nm{font-size:13.5px;font-weight:400;}

@@ -649,7 +649,7 @@
       out.crew = gids(d.crew) || [];
       out.pending = d.pending ? gid(d.pending) : null;
       out.plan = d.plan.map(function (p) {
-        return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null, at: p.at || null,
+        return { t: p.t, text: p.text, way: way[p.way] || null, must: p.must, who: gids(p.who), url: p.url || null, at: p.at || null, park: p.park || null,
           km: p.km || 0, min: p.min || 0, note: p.note || "", alt: p.alt || null, sub: !!p.sub };
       });
       return out;
@@ -821,6 +821,12 @@
     var m = { car: "driving", bus: "driving", walk: "walking", train: "transit", coach: "transit" }[prev && prev.way];
     return "https://www.google.com/maps/dir/?api=1" + (m ? "&travelmode=" + m : "") + "&destination=" + encodeURIComponent(p.at[0].q);
   }
+  /* 停車場：時間軸那一列的「地點」連到類型「停車」的地點，點了開車導航過去 */
+  function parkHtml(p) {
+    return each(p.park || [], function (x) {
+      return '<span class="rt-park"><a class="rt-nav" href="' + attr("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(x.q)) + '" target="_blank" rel="noopener noreferrer">🅿️ ' + x.n + " ↗</a>" + (x.note ? '<span class="nt">' + x.note.replace(/(^|<br>)([^：<]{1,4}：)/g, "$1<b>$2</b>") + "</span>" : "") + "</span>";
+    });
+  }
   function routeHtml(d, rows, stOf) {
     var it = T.itinerary, c = it.todayCard, alt = null;
     return '<ol class="route">' + each(rows, function (p, k) {
@@ -835,10 +841,10 @@
       });
       else if (info) info = '<b class="km">' + info + "</b>";
       if (p.way) return head + '<li class="rt-leg' + cls + '">' + tm + '<span class="tx">' + mark + '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" + p.text +
-        info + who + note + "</span></li>";
+        info + who + note + parkHtml(p) + "</span></li>";
       return head + '<li class="rt-stop' + (p.sub ? " is-sub" : "") + cls + '">' + tm + '<div class="card">' + mark + '<b class="nm">' + p.text + plink(p) + "</b>" +
         (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + who +
-        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + note + "</div></li>";
+        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + note + parkHtml(p) + "</div></li>";
     }) + "</ol>" + mealLine(d);
   }
   /* 近江町市場小地圖：行程和每一餐裡有排市場，就在旁邊放按鈕，按了跳窗（圖在 T.market） */
@@ -1308,7 +1314,7 @@
     "food-lead": function () { return T.food.lead; },
     food: function () {
       var f = T.food;
-      return '<div id="fd"></div>' + sec(f.dishesTitle) + fold(f.dishes, function (d) { return myPlace(d.kind); }, todoRow, '<div class="ledger">', "</div>") +
+      return '<div id="fd"></div>' +
         sec(f.comboTitle) + '<p class="lead">' + f.comboLead + '</p>' +
         '<div class="maps">' + each(f.combos, function (c) {
           return '<figure class="map-fig" id="combo-' + f.combos.indexOf(c) + '">' + (c.img ? '<a href="' + attr(c.img) + '" target="_blank" rel="noopener noreferrer">' +
@@ -1968,7 +1974,7 @@
        選了日期城市就回到「全部」（一天可能跨城市），選城市日期就回到全部日期。旅途中預設選今天 */
     var dayRow = sheet.querySelector(".pl-day"), byDay = {}, anyDay = {}, day = "";
     T.itinerary.days.forEach(function (d) {
-      (d.plan || []).forEach(function (p) { (p.at || []).forEach(function (a) { (byDay[d.date] = byDay[d.date] || {})[a.n] = 1; anyDay[a.n] = 1; }); });
+      (d.plan || []).forEach(function (p) { (p.at || []).concat(p.park || []).forEach(function (a) { (byDay[d.date] = byDay[d.date] || {})[a.n] = 1; anyDay[a.n] = 1; }); });
     });
     if (Object.keys(anyDay).length) {
       dayRow.hidden = false;
