@@ -351,8 +351,15 @@ button.tc-pin{cursor:pointer;}
 .jumpbar::-webkit-scrollbar{display:none;}
 .jumpbar button{flex:0 0 auto;font:inherit;font-size:12.5px;letter-spacing:.06em;line-height:1.5;padding:4px 12px;color:var(--body);background:var(--card);border:1.5px solid var(--rule);border-radius:99px;cursor:pointer;}
 .jumpbar button.on{color:var(--ink);border-color:var(--ink);font-weight:700;}
-.jump-slot.is-fixed .jumpbar{position:fixed;top:var(--bar-h,110px);z-index:19;box-shadow:0 6px 8px -6px rgba(0,0,0,.18);}
+.jump-in{background:var(--paper);}
+/* 住宿、樂園：固定時上面多一排，換哪一間、哪個樂園 */
+.jump-tabs{display:none;padding-bottom:0;}
+.jump-slot.is-fixed .jump-tabs{display:flex;}
+.jump-tabs button{flex:1 0 auto;font-size:13.5px;color:var(--ink);border:2px solid var(--edge);}
+.jump-tabs button[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);font-weight:700;}
+.jump-slot.is-fixed .jump-in{position:fixed;top:var(--bar-h,110px);z-index:19;box-shadow:0 6px 8px -6px rgba(0,0,0,.18);}
 .sec.jp-to{scroll-margin-top:calc(var(--bar-h,110px) + 64px);}
+.has-jt .sec.jp-to{scroll-margin-top:calc(var(--bar-h,110px) + 84px);}
 @media print{.jump-slot{display:none;}}
 
 /* 頁尾 */
@@ -2467,6 +2474,7 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 /* 近江町市場小地圖（跳窗） */
 .mk-go{font-family:inherit;cursor:pointer;}
 .rt-nav + .mk-go{margin-left:0;}
+.mk-of{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0;font-size:14px;color:var(--ink);} .mk-of .rt-nav{margin-left:0;font-size:13px;padding:5px 12px;}
 .mk-svg{display:block;width:100%;max-width:620px;margin:0 auto;background:var(--map-land);border:var(--line);border-radius:var(--r);}
 .mk-svg path{fill:none;stroke-linejoin:round;stroke-linecap:round;}
 .mk-svg .mk-big{stroke:var(--rule);stroke-width:34;}

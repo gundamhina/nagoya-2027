@@ -879,11 +879,11 @@
     e.preventDefault();
     var M = T.market, dlg = document.createElement("dialog");
     dlg.className = "teampick fp-dlg";
-    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip + "</p>" + marketSvg() +
+    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><p class="mk-of"><b>' + M.officialT + "</b>" + each(M.official, function (o) { return '<a class="rt-nav" href="' + attr(o[1]) + '" target="_blank" rel="noopener noreferrer">' + o[0] + " ↗</a>"; }) + '</p><p class="fine">' + M.tip + "</p>" + marketSvg() +
       '<p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) + '</p><p class="sp-floors-h">' + M.shopsT + '</p><ol class="mk-l">' +
       each(M.shops, function (o) {
         return '<li><a href="' + attr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(M.place + " " + o.n)) + '" target="_blank" rel="noopener noreferrer">' + o.n + " ↗</a>" + (o.best ? "<b>" + o.best + "</b>" : "") + "<span>" + o.text + "</span></li>";
-      }) + '</ol><p class="fine">' + M.note + ' <a class="inline-link" href="' + attr(M.href) + '" target="_blank" rel="noopener noreferrer">' + M.official + " ↗</a></p></div>";
+      }) + '</ol><p class="fine">' + M.note + "</p></div>";
     dlg.addEventListener("click", function (ev) { if (ev.target === dlg || ev.target.closest(".fp-x")) dlg.close(); });
     dlg.addEventListener("close", function () { dlg.remove(); });
     document.body.appendChild(dlg);
@@ -1383,13 +1383,13 @@
         return '<div data-pkp="' + k + '" hidden>' + (isToday(parkDays(U.venues[0].match)) ? route + before : before + route) +
           '<p class="fine">' + U.source.replace("{d}", U.checked) + "</p></div>";
       }
-      function tab(k, t, l) { return '<button type="button" data-pk="' + k + '" aria-pressed="' + (k === "lego") + '">' + t + "<small>" + (dayTxt(l) || P.tabNone) + "</small></button>"; }
+      function tab(k, t, l, s) { return '<button type="button" data-pk="' + k + '" data-short="' + attr(s) + '" aria-pressed="' + (k === "lego") + '">' + t + "<small>" + (dayTxt(l) || P.tabNone) + "</small></button>"; }
       var before = sec(P.buyTitle, "", "", "park-buy") + '<div class="pk-cards">' + card(K, price) + card(P.skip) + card(P.parking) + "</div>" +
         sec(C.title, "", "", "park-crowd") + crowd;
       var kid = sec(P.kid.title, "", "", "park-kid") + '<div id="pk-kid"></div><p class="fine">' + P.kid.note + "</p>" + links(P.kid.links);
       var route = sec(P.route.title, "", "", "park-route") + links(P.route.now) + '<button type="button" class="pk-mapgo" data-pkm="">🗺 ' + P.route.map.btn + '</button><div id="pk-route"></div>' +
         '<div class="pk-card pk-bring"><h3>' + P.route.bringT + "</h3><ul>" + each(P.route.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(P.route.links) + "</div>";
-      return '<div class="pk-tabs" role="group" aria-label="' + P.tabPick + '">' + tab("lego", P.tab, days) + tab("duo", P.duo.tab, parkDays(P.duo.venues[0].match)) + tab("suzuka", P.suzuka.tab, parkDays(P.suzuka.venues[0].match)) + "</div>" +
+      return '<div class="pk-tabs" role="group" aria-label="' + P.tabPick + '">' + tab("lego", P.tab, days, P.tabShort) + tab("duo", P.duo.tab, parkDays(P.duo.venues[0].match), P.duo.tabShort) + tab("suzuka", P.suzuka.tab, parkDays(P.suzuka.venues[0].match), P.suzuka.tabShort) + "</div>" +
         place("duo") + place("suzuka") + '<div data-pkp="lego">' + (isToday(days) ? route + kid + before : before + kid + route) +
         '<p class="fine">' + P.source.replace("{d}", P.checked) + "</p></div>";
     },
@@ -1610,28 +1610,41 @@
   })();
 
   /* ---------- 頁內跳轉列 ----------
-     行程、交通、美食、樂園、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
+     行程、交通、住宿、美食、樂園、行前、購物、緊急這幾頁很長：標題下面一排小標籤，列出這頁每一段（取 .sec 的標題，括號裡的字省略）。
      點了捲到那一段；捲到哪段，那段的標籤就亮。往下捲過標籤列時，固定在頁首下面（.is-fixed）。
-     不用 position:sticky：手機的分頁軌道是橫向捲動的容器，sticky 黏不住。內容全部照常顯示，沒有收起來的段落。 */
+     不用 position:sticky：手機的分頁軌道是橫向捲動的容器，sticky 黏不住。內容全部照常顯示，沒有收起來的段落。
+     住宿、樂園一次只顯示一間（一個樂園）：標籤列放在那排大按鈕下面，固定時上面多一排小的切換鈕（.jump-tabs），按了等於按大按鈕，再捲到那一間的開頭。 */
   (function () {
     var bars = [];
-    ["itinerary", "journey", "food", "park", "prep", "coupon", "emergency"].forEach(function (p) {
+    ["itinerary", "journey", "stay", "food", "park", "prep", "coupon", "emergency"].forEach(function (p) {
       var page = document.getElementById(p), head = page && page.querySelector(".head");
       if (!head) return;
       var secs = [].filter.call(page.querySelectorAll(".sec"), function (s) { return s.querySelector(".sec-t"); });
       if (secs.length < 3) return;
-      var slot = document.createElement("div"), nav = document.createElement("nav");
+      var slot = document.createElement("div"), wrap = document.createElement("div"), nav = document.createElement("nav"), picks = page.querySelector(".stay-tabs, .pk-tabs"), tabs = null;
       slot.className = "jump-slot";
+      wrap.className = "jump-in";
       nav.className = "jumpbar";
       nav.setAttribute("aria-label", T.jump.label);
       nav.innerHTML = secs.map(function (s, i) {
         if (!s.id) s.id = "jp-" + p + "-" + i;
         s.classList.add("jp-to");
-        return '<button type="button" data-jp="' + s.id + '">' + s.querySelector(".sec-t").textContent.replace(/[（(][^）)]*[）)]/g, "").trim() + "</button>";
+        /* 住宿每一間的第一段標題就是地名，跟切換鈕重複，換成「房子」 */
+        return '<button type="button" data-jp="' + s.id + '">' + (picks && s.parentNode.matches("[data-stay-pane]") && s === s.parentNode.querySelector(".sec") ? T.jump.house : s.querySelector(".sec-t").textContent.replace(/[（(][^）)]*[）)]/g, "").trim()) + "</button>";
       }).join("");
-      slot.appendChild(nav);
-      head.parentNode.insertBefore(slot, head.nextSibling);
-      bars.push({ page: page, slot: slot, nav: nav, secs: secs, btns: [].slice.call(nav.children), on: -1 });
+      if (picks && picks.children.length > 1) {
+        tabs = document.createElement("div");
+        tabs.className = "jumpbar jump-tabs";
+        tabs.setAttribute("role", "group");
+        tabs.setAttribute("aria-label", picks.getAttribute("aria-label"));
+        tabs.innerHTML = [].map.call(picks.children, function (b, i) { return '<button type="button" data-jt="' + i + '">' + attr(b.getAttribute("data-short") || b.firstChild.textContent) + "</button>"; }).join("");
+        wrap.appendChild(tabs);
+        page.classList.add("has-jt");
+      }
+      wrap.appendChild(nav);
+      slot.appendChild(wrap);
+      if (picks) picks.parentNode.insertBefore(slot, picks.nextSibling); else head.parentNode.insertBefore(slot, head.nextSibling);
+      bars.push({ page: page, slot: slot, wrap: wrap, nav: nav, picks: picks, tabs: tabs, secs: secs, btns: [].slice.call(nav.children), on: -1 });
     });
     if (!bars.length) return;
     function barTop() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-h")) || 0; }
@@ -1639,15 +1652,19 @@
       var top = barTop();
       bars.forEach(function (b) {
         if (!b.page.classList.contains("is-active")) { b.slot.classList.remove("is-fixed"); return; }
-        var r = b.slot.getBoundingClientRect(), fixed = r.top < top;
-        if (!fixed) b.slot.style.height = b.nav.offsetHeight + "px";
+        /* 有切換鈕的頁面：已經固定了就多留 24px 才放開，不然換一間時頁首高度剛好在變，會跳回沒固定的樣子 */
+        var r = b.slot.getBoundingClientRect(), fixed = r.top < top + (b.tabs && b.slot.classList.contains("is-fixed") ? 24 : 0);
         b.slot.classList.toggle("is-fixed", fixed);
-        if (fixed) { b.nav.style.left = r.left + "px"; b.nav.style.width = r.width + "px"; } else { b.nav.style.left = b.nav.style.width = ""; }
+        b.slot.style.height = b.wrap.offsetHeight + "px";
+        if (fixed) { b.wrap.style.left = r.left + "px"; b.wrap.style.width = r.width + "px"; } else { b.wrap.style.left = b.wrap.style.width = ""; }
+        if (b.tabs) [].forEach.call(b.picks.children, function (x, i) {
+          b.tabs.children[i].setAttribute("aria-pressed", x.getAttribute("aria-pressed") === "true" || x.getAttribute("aria-selected") === "true");
+        });
         /* 沒顯示的段落（例如沒登入時的出發手續）標籤也藏起來 */
         b.btns.forEach(function (x, i) { x.hidden = !b.secs[i].offsetParent; });
         /* 亮哪一個：剛點過標籤、還沒自己捲超過 30px，就亮點的那個（捲到頁底時最後幾段捲不到上面）；
            不然亮標題已經捲到標籤列下面的最後一段；捲到底就亮最後一段 */
-        var line = top + b.nav.offsetHeight + 60, on = 0, end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        var line = top + b.wrap.offsetHeight + 60, on = 0, end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
         if (b.pin != null && Math.abs(window.scrollY - b.pinY) < 30) on = b.pin;
         else {
           b.pin = null;
@@ -1672,6 +1689,18 @@
     /* 換頁（section 的 class 變了）也重算一次 */
     if ("MutationObserver" in window) bars.forEach(function (b) { new MutationObserver(soon).observe(b.page, { attributes: true, attributeFilter: ["class"] }); });
     document.addEventListener("click", function (e) {
+      if (e.target.closest("[data-stay], [data-pk]")) soon();   /* 按大按鈕換一間：段落標籤跟著換 */
+      var jt = e.target.closest("[data-jt]");
+      if (jt) {
+        bars.forEach(function (b) {
+          if (b.tabs !== jt.parentNode) return;
+          b.picks.children[+jt.getAttribute("data-jt")].click();
+          b.pin = null;
+          window.scrollBy({ top: b.slot.getBoundingClientRect().top - barTop() + 2, behavior: "instant" });
+        });
+        soon();
+        return;
+      }
       var x = e.target.closest("[data-jp]"), t = x && document.getElementById(x.getAttribute("data-jp"));
       if (!t) return;
       /* 直接跳過去：手機上手指一碰，app.js 會重量頁面高度，平滑捲動會被打斷停在原地 */
