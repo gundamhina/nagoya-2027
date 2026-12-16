@@ -827,6 +827,12 @@
       return '<span class="rt-park"><a class="rt-nav" href="' + attr("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(x.q)) + '" target="_blank" rel="noopener noreferrer">🅿️ ' + x.n + " ↗</a>" + (x.note ? '<span class="nt">' + x.note.replace(/(^|<br>)([^：<]{1,4}：)/g, "$1<b>$2</b>") + "</span>" : "") + "</span>";
     });
   }
+  /* 開車回住處那一段：跟停車場同一種樣子，導航到住處，有完整地址就多一顆「給司機看的地址」 */
+  function homeHtml(p, next, d) {
+    var at = p.way === "car" && next && next.at && next.at[0], key = stayOf(d.night), a = key && taxi(key);
+    return at && T.transport.places.list.some(function (x) { return x.name === at.n && x.type === "住宿"; }) ? '<span class="rt-park rt-home"><a class="rt-nav" href="' + attr(navUrl(next, p)) + '" target="_blank" rel="noopener noreferrer">🏠 ' + at.n + " ↗</a>" + (a ? taxiBtn(a, "rt-nav") : "") + "</span>" : "";
+  }
+  function taxiBtn(a, cls) { return '<button type="button" class="' + cls + '"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">" + T.itinerary.todayCard.taxi + " ⤢</button>"; }
   function routeHtml(d, rows, stOf) {
     var it = T.itinerary, c = it.todayCard, alt = null;
     return '<ol class="route">' + each(rows, function (p, k) {
@@ -841,7 +847,7 @@
       });
       else if (info) info = '<b class="km">' + info + "</b>";
       if (p.way) return head + '<li class="rt-leg' + cls + '">' + tm + '<span class="tx">' + mark + '<span class="ptag way-' + p.way + '">' + it.ways[p.way] + "</span>" + p.text +
-        info + who + note + parkHtml(p) + "</span></li>";
+        info + who + note + homeHtml(p, rows[k + 1], d) + parkHtml(p) + "</span></li>";
       return head + '<li class="rt-stop' + (p.sub ? " is-sub" : "") + cls + '">' + tm + '<div class="card">' + mark + '<b class="nm">' + p.text + plink(p) + "</b>" +
         (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + who +
         (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + note + parkHtml(p) + "</div></li>";
@@ -903,17 +909,17 @@
     var n = dayNo(i), id = "v2-day-" + d.date.replace("/", "-");
     var label = rel === 0 ? c.today : rel === 1 ? c.tomorrow : rel === -1 ? c.yesterday : d.date + "（" + d.wd + "）";
     var head = '<div class="tc-h"><button type="button" class="tc-nav" data-tc="' + (i - 1) + '"' + (i ? "" : " disabled") + ' aria-label="前一天">‹</button>' +
-      '<span class="k' + (rel ? " is-other" : "") + '">' + label + (n ? " · " + n + "日目" : "") + "</span>" +
       '<select class="tc-pick" aria-label="選日期">' + each(it.days, function (x, k) { return '<option value="' + k + '"' + (k === i ? " selected" : "") + ">" + x.date + "（" + x.wd + "）</option>"; }) + "</select>" +
       '<button type="button" class="tc-nav" data-tc="' + (i + 1) + '"' + (i < it.days.length - 1 ? "" : " disabled") + ' aria-label="後一天">›</button>' +
+      '<span class="k' + (rel ? " is-other" : "") + '">' + label + (n ? " · " + n + "日目" : "") + "</span>" +
       (rel ? '<button type="button" class="tc-back" data-tc="' + ti + '">' + c.back + "</button>" : "") + "</div>" +
       '<a class="tc-t" href="#itinerary" data-jump="' + id + '">' + d.title + (d.choice ? " " + d.choice : "") + "</a>";
     if (ME && !n) return '<div class="tc-in is-off">' + head + '<p class="tc-off">' + c.off + "</p></div>";
     var list = dayPlan(d, !rel);
-    /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」 */
+    /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」；那天有開車回住處就放在那一段（homeHtml），這裡不重複 */
     var stayKey = stayOf(d.night), a = stayKey && taxi(stayKey);
     var night = d.night ? '<div class="tc-night"><span class="k">' + (rel ? c.nightOf : c.night) + '</span><span class="v">' + d.night + "</span>" +
-      (a ? '<button type="button" class="tc-btn"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">" + c.taxi + " ⤢</button>" : "") + "</div>" : "";
+      (a && list.indexOf("rt-home") < 0 ? taxiBtn(a, "tc-btn") : "") + "</div>" : "";
     /* 當晚住處的門鎖密碼：數字放大，點了全螢幕；還沒拿到就用紅字寫那一行說明 */
     var door = stayKey && doorLine(stayKey);
     if (door) {
@@ -1732,8 +1738,8 @@
   /* ---------- 倒數：天、時、分、秒，算到第一班飛機起飛 ----------
      沒選組：整趟的第一班（overview.hero.countFrom）。選了組：那一組去程的起飛時間，出發後的「第幾天」也從那一組的第一天算 */
   var yr = +T.start.slice(0, 4), d0 = T.itinerary.days[span[0]].date.split("/"), tripLen = span[1] - span[0] + 1;
-  var hm = (ME ? T.transport.flights[T.team][0].from[2] : (T.overview.hero.countFrom || { time: "00:00" }).time).split(":");
-  var target = new Date(yr, d0[0] - 1, +d0[1], +hm[0], +hm[1]);
+  var cft = (ME ? T.transport.flights[T.team][0].from[2] : (T.overview.hero.countFrom || { time: "00:00" }).time).split(":");
+  var target = new Date(yr, d0[0] - 1, +d0[1], +cft[0], +cft[1]);
   /* 網址用 ?today= 模擬時，從那天中午開始往後走 */
   var loaded = Date.now();
   function nowMs() { return NOW.getTime() + (Date.now() - loaded); }
