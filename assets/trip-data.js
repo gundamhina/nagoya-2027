@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.91",
+  ver: "v3.93",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -714,7 +714,7 @@ window.TRIP = {
       /* 逛街頁店家（render.js 的 shopCards）：店家介紹、退稅讀 Notion「店家」表 */
       byShop: { item: "待購清單", shop: "店家", buy: "大家推薦 {n} 樣", mine: "・我們家選了 {n} 樣", buyNone: "還沒有人推薦",
         /* 想逛：店家卡上一家一票，存在 Notion「店家」表的「想逛的家庭」，做法跟商品的「我要買」一樣 */
-        go: "＋ 想逛", goOn: "✓ 想逛", goOf: "想逛：", goOnly: "我們家想逛的", buyOnly: "有我們家要買的", hideNoGo: "隱藏沒人想逛的", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "待確認", noStore: "沒有符合篩選的店家。", noStoreGo: "沒有符合的店家。在店家卡按「＋ 想逛」，這裡才會有。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
+        go: "＋ 想逛", goOn: "✓ 想逛", goOf: "想逛：", byMall: "照商場分", goOnly: "我們家想逛的", buyOnly: "有我們家要買的", hideNoGo: "隱藏沒人想逛的", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "待確認", noStore: "沒有符合篩選的店家。", noStoreGo: "沒有符合的店家。在店家卡按「＋ 想逛」，這裡才會有。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
         /* 行程有沒有排到（render.js 的 tripOf）：地點表的分店離當天行程的點直線 800 公尺內算順路，離住處 800 公尺內算住處附近 */
         /* 商場・商圈（render.js 的 shopCards）：「店家」表類型有 mallKind 的是商場，裡面的店照地點表的「在哪個商場」放；樓層圖照「樓層」畫 */
         mallKind: "百貨・商圈", mallT: "🏬 商場・商圈", outT: "🛍 不在商場裡的店", mallIn: "{n} 家店", mallBuy: "這裡可以買 {n} 樣", mallNone: "還沒有要買的", mallAlso: "🏬 也開在", mallDirect: "🎁 直接在這裡買",
