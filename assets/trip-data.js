@@ -718,11 +718,11 @@ window.TRIP = {
         /* 行程有沒有排到（render.js 的 tripOf）：地點表的分店離當天行程的點直線 800 公尺內算順路，離住處 800 公尺內算住處附近 */
         /* 商場・商圈（render.js 的 shopCards）：「店家」表類型有 mallKind 的是商場，裡面的店照地點表的「在哪個商場」放；樓層圖照「樓層」畫 */
         mallKind: "百貨・商圈", mallT: "🏬 商場・商圈", outT: "🛍 不在商場裡的店", mallIn: "{n} 家店", mallBuy: "這裡可以買 {n} 樣", mallNone: "還沒有要買的", mallAlso: "🏬 也開在", mallDirect: "🎁 直接在這裡買",
-        rest: "其他 {n} 家（還沒有人要買或想逛）", floorT: "🗺 逛街路線圖", floorTip: "數字是建議順序，從樓下往上逛。點店名看要買什麼。", areaTip: "數字是建議順序。點店名看要買什麼。", plainTip: "還沒有人要買或想逛。點店名看那家店。", floorNone: "其他", floorLink: "官方樓層圖 →", planT: "📐 平面圖", planBtnN: "📐 平面圖（{n} 層）", planX: "關閉", planTip: "粗框是有人要買或想逛的店，數字跟上面的順序一樣。點框看那家店，點圖放大。", planTip1: "框起來的就是這家。點圖放大。", planTipHome: "粗框是有人要買或想逛的店。點框看那家店，點圖放大。", planNone: "這層沒有清單上的店。點圖放大。", planN: "{n} 家", planMiss: "平面圖載不到，請看官方樓層圖。", items: "{n} 樣",
+        rest: "其他 {n} 家（還沒有人要買或想逛）", floorT: "逛街路線圖", tabShop: "店家 {n}", tabItem: "商品", floorTip: "數字是建議順序，從樓下往上逛。點店名看要買什麼。", areaTip: "數字是建議順序。點店名看要買什麼。", plainTip: "還沒有人要買或想逛。點店名看那家店。", floorNone: "其他", floorLink: "官方樓層圖 →", planT: "📐 平面圖", planBtnN: "📐 各層平面圖", planX: "關閉", planAll: "看 {m} 全部樓層和店家", planTip: "粗框是有人要買或想逛的店，數字跟上面的順序一樣。點框看那家店，點圖放大。", planTip1: "框起來的就是這家。點圖放大。", planTipHome: "粗框是有人要買或想逛的店。點框看那家店，點圖放大。", planNone: "這層沒有清單上的店。點圖放大。", planN: "{n} 家", planMiss: "平面圖載不到，請看官方樓層圖。", items: "{n} 樣",
         areaLabel: "地區", areaNone: "沒登錄", dayLabel: "日期", homeLabel: "🏨 住處附近",
         kindIcon: { "藥妝": "💊", "服飾": "👕", "內衣": "👙", "雜貨": "🧺", "廚房": "🍳", "家電": "🔌", "母嬰": "🍼", "玩具": "🧸", "百貨・商圈": "🏬", "伴手禮": "🎁", "超商": "🏪" },
-        tripOn: "行程有排", tripNear: "{b}・<span>離{n} {d}</span>", tripIn: "{b}・<span>就在 {n}</span>", tripSame: "同一間", tripMap: "地圖：{n}", tripGo: "看行程", tripNo: "還沒排進行程", tripUnknown: "沒登錄分店，不知道順不順路",
-        dist: "📍 算離我多遠（照距離排）", far: "約 {d}", missed: "2 公里內沒有", map: "🗺 地圖", mapMore: "🗺 找其他分店", distBusy: "查第 {i} / {n} 家的分店…", locating: "抓位置中…", noLoc: "抓不到位置，到設定允許這個網站使用定位再試一次" }, hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
+        tripOn: "行程有排", tripNear: "{b}・<span>離{n} {d}</span>", tripIn: "{b}・<span>就在 {n}</span>", tripSame: "同一間", tripMap: "📍 我們的地圖", tripGo: "看行程", tripNo: "還沒排進行程", tripUnknown: "沒登錄分店，不知道順不順路",
+        dist: "📍 算離我多遠（照距離排）", far: "約 {d}", missed: "2 公里內沒有", map: "🗺 Google 地圖", distBusy: "查第 {i} / {n} 家的分店…", locating: "抓位置中…", noLoc: "抓不到位置，到設定允許這個網站使用定位再試一次" }, hideNobody: "隱藏沒人要買的", morePics: "共 {n} 張\n點開看", none: "沒有符合篩選的商品。", catLabel: "分類", shopLabel: "店家",
       /* 首頁「我在店裡」：q 是店家在日本的搜尋名稱（查附近有沒有分店用），左邊的店家名稱跟 Notion「店家」欄一樣；沒列的直接用店家名稱查 */
       near: {
         btn: "附近的店", lead: "選店家，直接列出大家推薦在這家買的東西", title: "你在哪一家店？", hint: "點一下看這家店的退稅和大家推薦的東西。",

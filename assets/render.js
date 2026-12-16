@@ -47,8 +47,9 @@
   /* 店家的退稅小卡：收起來只寫退稅公司和手續費，點開看全部，商品才不會被擠到下面（「我在這家店」和逛街頁店家卡共用） */
   function taxFold(st, X, rows, link) {
     return '<details class="sn-tax"><summary><b>🧾 ' + X.title + "</b><small>" + (taxCo(st) ? st.co : X.foldNone) + (st.fee ? "・" + X.fee + " " + st.fee.replace(/（.*?）/g, "") : "") + "</small></summary>" +
-      each(rows, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }) + link + "</details>";
+      taxRows(rows) + link + "</details>";
   }
+  function taxRows(rows) { return each(rows, function (r) { return "<p><b>" + r[0] + "</b>" + r[1] + "</p>"; }); }
   /* 時間軸一列有交通方式就是「移動」，沒有就是「地點」。移動寫公里與時間；開車量只算第一個方案（沒分方案的都算） */
   function legKm(p) { return [p.km ? Math.round(p.km) + " km" : "", p.min ? hm(p.min) : ""].filter(Boolean).join(" · "); }
   /* 飛機那一段的班機：從交通頁的航班（transport.flights）找當天、這一段那幾組的班機，同一班只列一次 */
@@ -2187,7 +2188,7 @@
       build(fit !== false);
       refresh();
     }
-    function showCity(c) {
+    function showCity(c, fit) {
       city = c;
       [].forEach.call(tabs.querySelectorAll("[data-city]"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-city") === c); });
       picked = picked.filter(inCity);
@@ -2200,8 +2201,24 @@
         var lab = t === "@alt" ? '<i class="pl-sw is-alt" aria-hidden="true">☆</i>' + U.alt : t ? '<i class="pl-sw t-' + ty(t)[0] + '" aria-hidden="true">' + ty(t)[1] + "</i>" + t : P.allTypes;
         return '<button type="button" role="tab" data-type="' + attr(t) + '">' + lab + "</button>";
       }) : "";
-      filter();
+      filter(fit);
       sortList();
+    }
+    /* 從別頁的「我們的地圖」按鈕（data-mapgo 是地點名稱）過來：換到那個城市、清掉日期和類型，拉近到那個圖釘並打開泡泡。
+       地圖要等這頁露出來才量得到大小，所以先記著，initMap 再做。手機上逛街頁就在地圖頁隔壁，
+       IntersectionObserver 可能當它一直露著、不再通知，所以換頁後自己再做一次 */
+    var want = "";
+    document.addEventListener("click", function (e) { var a = e.target.closest("[data-mapgo]"); if (!a) return; want = a.getAttribute("data-mapgo"); setTimeout(function () { if (want && map) initMap(); }, 500); }, true);
+    function goWant() {
+      var i = P.list.map(function (p) { return plain(p.name); }).indexOf(want);
+      want = "";
+      if (i < 0 || !P.list[i].ll) return;
+      day = ""; type = ""; markDay();
+      if (phoneQ.matches) setState("peek");
+      showCity(cities.indexOf(P.list[i].city) >= 0 ? P.list[i].city : "全部", false);
+      var r = fitPad(); r.animate = false;
+      map.fitBounds([P.list[i].ll], r);
+      if (marks[i]) marks[i].openPopup();
     }
     /* 第一次載入 Leaflet 和它的樣式；已經載入過就重量大小 */
     /* 網址是 #map 時，瀏覽器會自己捲到 id="map" 那一段（頁首底下），而這頁鎖住不能捲，要捲回頂端 */
@@ -2209,7 +2226,7 @@
     function initMap() {
       setState(state);
       top0();
-      if (map || loading) { if (map) map.invalidateSize(); return; }
+      if (map || loading) { if (map) { map.invalidateSize(); if (want) goWant(); } return; }
       loading = true;
       leaflet(function () {
         map = window.L.map(mapEl, { zoomControl: false, attributionControl: false, scrollWheelZoom: true });
@@ -2224,7 +2241,8 @@
         map.setView([35.9, 136.9], 8);
         map.on("zoomend", draw);
         map.on("moveend", function () { calcView(); rows(); });
-        filter();
+        filter(!want);
+        if (want) goWant();
         top0();
         autoLocate();
       });
@@ -3079,7 +3097,7 @@
       }
       br.sort(function (a, b) { return hot(b) - hot(a); });
       var on = br.filter(hot), off = br.filter(function (p) { return !hot(p); });
-      function planB(m, shop) { var n = T.mallPlans ? T.mallPlans(m, shop) : 0; return n ? '<button type="button" class="sp-map fp-open" data-snplan="' + attr(m) + '" data-one="' + attr(shop || "") + '">' + (n > 1 ? V.planBtnN.replace("{n}", n) : V.planT) + "</button>" : ""; }
+      function planB(m, shop) { var n = T.mallPlans ? T.mallPlans(m, shop) : 0; return n ? '<button type="button" class="sp-map fp-open" data-snplan="' + attr(m) + '" data-one="' + attr(shop || "") + '">' + (n > 1 ? V.planBtnN : V.planT) + "</button>" : ""; }
       var goes = (st.want || []).length ? '<p class="sp-shop-g">' + V.goOf + st.want.join("、") + "</p>" : "";
       dlg.querySelector(".sn-pick").hidden = true;
       var v = dlg.querySelector(".sn-store");
@@ -3740,7 +3758,7 @@
     if (T.guest) { box.innerHTML = lockCard(); return; }
     /* 篩選：分類、店家各自可以多選（都沒選＝全部）；「我們家要買的」「隱藏已買」各自獨立，跟分類一起套用。
        這些只管待購清單；看店家時另外一組（goOnly 我們家想逛的、buyOnly 有我們家要買的、hideNoGo 隱藏沒人想逛的），篩的是店，不是卡片裡的商品 */
-    var S = T.coupons.shopping, items = S.list.slice(), live = false, planData = {}, planDlg = null, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, goOnly = false, buyOnly = false, hideNoGo = false, byShop = true, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", area = "", day = "", home = "", kind = "", pending = null, msg = "", savedAt = 0, stale = false;
+    var S = T.coupons.shopping, items = S.list.slice(), live = false, planData = {}, planDlg = null, mallTab = {}, cats = [], shops = [], shopOpts = [], catOpts = [], mineOnly = false, hideMine = false, hideBought = false, hideNobody = false, goOnly = false, buyOnly = false, hideNoGo = false, byShop = true, openShops = {}, dist = {}, distBr = {}, distMiss = {}, distMsg = "", area = "", day = "", home = "", kind = "", pending = null, msg = "", savedAt = 0, stale = false;
     var me = FAM ? FAM.adults : null, BK = "nagoya2027.bought", PK = "nagoya2027.pass", bought = {};
     try { bought = JSON.parse(localStorage.getItem(BK)) || {}; } catch (e) {}
     function pass() { try { return localStorage.getItem(PK) || ""; } catch (e) { return ""; } }
@@ -3975,7 +3993,7 @@
     function tripLine(s) {
       var V = S.byShop, t = tripOf(s);
       if (!t.days.length && !t.home.length) return '<span class="sp-shop-t">📅 ' + (t.br.length ? V.tripNo : V.tripUnknown) + "</span>";
-      /* 一行一間分店：同一個牌子不同天常常是不同分店，所以寫出分店名（去掉牌子），旁邊的 🗺 把地圖移到那間的位置再搜尋，不會跑到別間 */
+      /* 一行一間分店：同一個牌子不同天常常是不同分店，所以寫出分店名（去掉牌子），旁邊的「我們的地圖」打開地圖頁、停在那間的圖釘 */
       /* 同一間分店排到兩天以上（白天、住處附近一起算）就標「同一間」 */
       var on = {};
       function add(b, date) { var l = on[b.name] = on[b.name] || []; if (l.indexOf(date) < 0) l.push(date); }
@@ -3984,8 +4002,8 @@
       function line(b, date, txt) {
         var n = plain(b.name), sub = n.indexOf(s) === 0 ? n.slice(s.length).trim() : n;
         return '<span class="sp-tripl"><span class="sp-tript">' + txt.replace("{b}", sub ? "<b>" + attr(sub) + "</b>" : "").replace(" ・", " ") + "</span>" + (on[b.name].length > 1 ? '<i class="sp-same">' + V.tripSame + "</i>" : "") +
-          '<a class="sp-tmap" href="#itinerary" data-jump="v2-day-' + date.replace("/", "-") + '" aria-label="' + attr(date + " " + V.tripGo) + '">' + V.tripGo + "</a>" +
-          '<a class="sp-tmap" href="https://www.google.com/maps/search/' + encodeURIComponent(plain(b.q) || n) + "/@" + b.ll[0] + "," + b.ll[1] + ',17z" target="_blank" rel="noopener noreferrer" aria-label="' + attr(V.tripMap.replace("{n}", n)) + '">🗺</a></span>';
+          '<span class="sp-tripb"><a class="sp-tmap" href="#itinerary" data-jump="v2-day-' + date.replace("/", "-") + '" aria-label="' + attr(date + " " + V.tripGo) + '">' + V.tripGo + "</a>" +
+          '<a class="sp-tmap" href="#map" data-mapgo="' + attr(n) + '" aria-label="' + attr(V.tripMap + "：" + n) + '">' + V.tripMap + "</a></span></span>";
       }
       return '<span class="sp-shop-t sp-trip">' + each(t.days, function (d) {
         return line(d.b, d.date, d.on ? "📅 " + d.date + " " + V.tripOn : "🚶 " + d.date + " " + (d.m < 50 ? V.tripIn : V.tripNear).replace("{n}", d.n).replace("{d}", farTxt(d.m)));
@@ -4073,7 +4091,7 @@
             var n = d.boxes.filter(function (b) { return b.f === x.f; }).length;
             return '<button type="button" class="fp-tab" data-plan="' + attr(x.f) + '" aria-label="' + attr(x.f) + '" aria-pressed="' + (x === f) + '">' + floorOf(x.f).f + (n ? "<small>" + V.planN.replace("{n}", n) + "</small>" : "") + "</button>";
           }) + "</div>";
-        }) : "") + planFig(f, bs);
+        }) : "") + planFig(f, bs) + (d.one && d.mall ? '<button type="button" class="sp-map fp-open fp-all">' + V.planAll.replace("{m}", d.mall) + "</button>" : "");
     }
     /* 照設定的範圍裁：寬度、位置都用百分比，轉向或換螢幕不用重算 */
     function planFit(fp) {
@@ -4118,6 +4136,7 @@
         planDlg.addEventListener("click", function (e) {
           var b, t = e.target;
           if (t === planDlg || t.closest(".fp-x")) { planDlg.close(); return; }
+          if (t.closest(".fp-all")) { openAll(planData[planDlg.k].mall); return; }
           if ((b = t.closest("[data-plan]"))) { var d = planData[planDlg.k]; d.f = d.pick = b.getAttribute("data-plan"); planDraw(); return; }
           if ((b = t.closest("[data-stop]"))) { planDlg.close(); planDlg.go(b.getAttribute("data-stop")); return; }
           if ((b = t.closest(".fp"))) planZoom(b, e);
@@ -4129,7 +4148,14 @@
       planDlg.k = k;
       planDlg.go = go || openStop;
       planDraw();
-      planDlg.showModal();
+      if (!planDlg.open) planDlg.showModal();
+    }
+    /* 從一家店的平面圖換成整個商場的（停在同一層） */
+    function openAll(m) {
+      var k = planDlg.k, f = planData[k].f;
+      if (k === "@home") planData[k] = homePlan(m); else k = m;
+      planData[k].f = f;
+      openPlan(k, planDlg.go);
     }
     /* 換樓層時每排按鈕停在原本滑到的地方 */
     function planDraw() {
@@ -4137,27 +4163,35 @@
       planDlg.innerHTML = '<div class="fp-dlg-in">' + planHtml(planDlg.k) + "</div>";
       [].forEach.call(planDlg.querySelectorAll(".fp-tabs"), function (x, i) { x.scrollLeft = at[i] || 0; });
     }
+    /* 商場卡的子頁：逛街路線圖、店家、退稅。選了哪個記在 mallTab，重畫時不會跳回去 */
+    function setTab(el, v) {
+      mallTab[el.getAttribute("data-mall")] = v;
+      [].forEach.call(el.querySelectorAll("[data-mtab]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mtab") === v); });
+      [].forEach.call(el.querySelectorAll("[data-mpane]"), function (p) { p.hidden = p.getAttribute("data-mpane") !== v; });
+    }
     /* 打開商場裡某家店的卡，捲過去 */
     function openStop(k) {
       var sc = [].filter.call(box.querySelectorAll("details[data-shopd]"), function (d) { return d.getAttribute("data-shopd") === k; })[0];
       if (!sc) return;
-      sc.open = true;
-      if (sc.parentNode.parentNode.classList.contains("sp-rest")) sc.parentNode.parentNode.open = true;
+      /* 外層的商場卡、「其他 n 家」可能收著，一起打開才捲得過去 */
+      for (var d = sc; d; d = d.parentNode.closest("details")) d.open = true;
+      var pane = sc.closest("[data-mpane]");
+      if (pane) setTab(pane.parentNode, "shop");
       sc.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     /* 逛街頁店家：一家一張卡，收起來就看得到介紹、要買幾樣、退稅；點開是完整退稅和這家的商品（商品卡跟待購清單一樣）。
        Notion「店家」表的每一家都列（還沒有要買的也列，排在後面），再加上待購清單裡出現、但店家表沒有的。
        店家空白和填「待確認」的商品合成一張「待確認」，固定放最後，不算進店家數。
-       分兩區：商場・商圈（點開是樓層圖和裡面的店，店再點開是商品）、不在商場裡的店。一家店開在好幾個商場，每個商場都列。
+       分兩區：商場・商圈（點開分三個子頁：逛街路線圖、店家、退稅；店再點開是商品）、不在商場裡的店。一家店開在好幾個商場，每個商場都列。
        卡片裡列這家的全部商品；一樣東西填了兩家店，兩家都會列。退稅資料在 Notion「店家」表 */
     function shopCards() {
       var X = S.near.tax, V = S.byShop;
       function at(s) { return itemsAt(items, s); }
       function left(its) { return its.filter(function (x) { return !isBought(x); }); }
-      /* 地圖：算過距離、最近的是地點表的分店就開那家；不然用日文店名搜尋，Google 地圖會列出你附近的分店 */
-      function mapOf(s, st) {
-        var pl = distBr[s] && places().filter(function (p) { return p.shop === s && p.name.replace(/<[^>]+>/g, "") === distBr[s]; })[0];
-        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pl ? pl.q || distBr[s] : st.ja || S.near.q[s] || s);
+      /* Google 地圖：商場裡的店就開那一間（at）；算過距離、最近的是地點表的分店就開那家；不然用日文店名搜尋，Google 地圖會列出你附近的分店 */
+      function mapOf(s, st, at) {
+        var pl = at || distBr[s] && places().filter(function (p) { return p.shop === s && p.name.replace(/<[^>]+>/g, "") === distBr[s]; })[0];
+        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pl ? pl.q || plain(pl.name) : st.ja || S.near.q[s] || s);
       }
       function store(s) { return (T.stores || []).filter(function (o) { return o.name === s; })[0] || {}; }
       function mine(its) { return me ? its.filter(function (x) { return x.want.indexOf(me) >= 0; }).length : 0; }
@@ -4192,7 +4226,7 @@
           });
           if (b.fl) b.rows.reverse();
         });
-        return '<div class="sp-floors"><p class="sp-floors-h">' + V.floorT + '</p><p class="fine">' + (!no ? V.plainTip : blds.every(function (b) { return b.fl; }) ? V.floorTip : V.areaTip) + "</p>" + each(blds, function (b) {
+        return '<div class="sp-floors"><p class="fine">' + (!no ? V.plainTip : blds.every(function (b) { return b.fl; }) ? V.floorTip : V.areaTip) + "</p>" + each(blds, function (b) {
           return '<div class="sp-bld' + (b.fl ? " is-bld" : "") + '">' + (b.b ? '<p class="sp-bld-n">' + b.b + "</p>" : "") + each(b.rows, function (r) {
             return '<div class="sp-fl"><b>' + r.f + "</b><span>" + each(r.ps, function (p) {
               var k = keyOf(g, p), n = left(at(p.shop)).length;
@@ -4207,31 +4241,38 @@
         var boxes = g.br.filter(function (p) { return p.spot; }).map(function (p) { var k = keyOf(g, p); return { f: p.spot.f, r: p.spot.r, name: plain(p.shop), key: k, no: g.nos[k] || "", hot: !!hot(p.shop) }; });
         function has(h) { return plans.filter(function (f) { return boxes.some(function (b) { return b.f === f.f && (!h || b.hot); }); })[0]; }
         planData[g.m] = { plans: plans, boxes: boxes, f: (planData[g.m] || {}).pick || (has(true) || has() || plans[0]).f, pick: (planData[g.m] || {}).pick };
-        return planBtn(g.m, plans.length > 1 ? V.planBtnN.replace("{n}", plans.length) : V.planT);
+        return planBtn(g.m, plans.length > 1 ? V.planBtnN : V.planT);
       }
       /* 商場裡一家店的平面圖：只框這一家 */
       function planBtn(k, txt) { return '<button type="button" class="sp-map fp-open" data-plans="' + attr(k) + '">' + txt + "</button>"; }
       function shopPlan(g, p) {
         var f = p.spot && (store(g.m).plans || []).filter(function (x) { return x.f === p.spot.f; })[0];
         if (!f) return "";
-        planData[keyOf(g, p)] = { plans: [f], f: f.f, boxes: [{ f: f.f, r: p.spot.r, name: plain(p.shop), hot: true }], one: p.shop };
+        planData[keyOf(g, p)] = { plans: [f], f: f.f, boxes: [{ f: f.f, r: p.spot.r, name: plain(p.shop), hot: true }], one: p.shop, mall: g.m };
         return planBtn(keyOf(g, p), V.planT);
       }
-      function mallIn(g) {
+      function mallIn(g, tax) {
         var st = store(g.m), own = at(g.m), br = g.br.slice().sort(function (a, b) { return left(at(b.shop)).length - left(at(a.shop)).length; });
         var on = br.filter(function (p) { return hot(p.shop); }), off = br.filter(function (p) { return !hot(p.shop); }), rk = g.m + "|@rest";
-        function cards(ps) { return '<div class="sp-byshop">' + each(ps, function (p) { return box1(p.shop, at(p.shop), store(p.shop), { key: keyOf(g, p), floor: p.floor, plan: shopPlan(g, p) }); }) + "</div>"; }
-        return floorFig(g) + ((st.plans || []).length || st.fmap ? '<p class="sp-fmap">' + ((st.plans || []).length ? mallPlan(g, st.plans) : "") +
-            (st.fmap ? '<a class="sp-map" href="' + attr(st.fmap) + '" target="_blank" rel="noopener noreferrer">' + V.floorLink + "</a>" : "") + "</p>" : "") +
-          (on.length ? cards(on) : "") +
+        function cards(ps) { return '<div class="sp-byshop">' + each(ps, function (p) { return box1(p.shop, at(p.shop), store(p.shop), { key: keyOf(g, p), floor: p.floor, plan: shopPlan(g, p), at: p }); }) + "</div>"; }
+        /* 沒有路線圖（只有一家店、樓層沒填）就沒有那個子頁，官方樓層圖的連結放到店家這頁 */
+        var fmap = (st.fmap ? '<p class="sp-fmap"><a class="sp-map" href="' + attr(st.fmap) + '" target="_blank" rel="noopener noreferrer">' + V.floorLink + "</a></p>" : "");
+        var map = g.fig && g.fig + fmap;
+        var shop = (map ? "" : fmap) + (br.length || own.length ? "" : '<p class="fine">' + X.noItems + "</p>") + (on.length ? cards(on) : "") +
           (off.length ? (on.length ? '<details class="sp-rest" data-shopd="' + attr(rk) + '"' + (openShops[rk] ? " open" : "") + "><summary>" + V.rest.replace("{n}", off.length) + "</summary>" + cards(off) + "</details>" : cards(off)) : "") +
           (own.length ? '<p class="sp-sec">' + V.mallDirect + '</p><div class="sp-list">' + each(own, card) + "</div>" : "");
+        var tabs = [["map", V.floorT, map], ["shop", br.length ? V.tabShop.replace("{n}", br.length) : V.tabItem, shop], ["tax", X.title, tax]].filter(function (t) { return t[2]; });
+        var has = tabs.map(function (t) { return t[0]; }), cur = [mallTab[g.m], "shop"].concat(has).filter(function (k) { return has.indexOf(k) >= 0; })[0];
+        return (tabs.length > 1 ? '<div class="pl-city sp-mtabs">' + each(tabs, function (t) { return '<button type="button" data-mtab="' + t[0] + '" aria-pressed="' + (t[0] === cur) + '">' + t[1] + "</button>"; }) + "</div>" : "") +
+          each(tabs, function (t) { return '<div class="sp-mpane" data-mpane="' + t[0] + '"' + (t[0] === cur ? "" : " hidden") + ">" + t[2] + "</div>"; });
       }
       var none = area || day || home || kind || goOnly || hideNoGo ? [] : items.filter(function (x) { return !(x.shop || []).some(function (s) { return S.near.skip.indexOf(s) < 0; }); });
       if (buyOnly && !none.some(mineLeft)) none = [];
       /* o：商場裡的店是 { key, floor }（卡片收起來只留樓層、樣數、想逛），商場是 { g }，路邊的店不用給 */
       function box1(s, its, st, o) {
         o = o || {};
+        /* 先畫樓層圖：平面圖上的數字要用它排的順序 */
+        if (o.g) o.g.fig = floorFig(o.g);
         var n = left(its), my = mine(n), skip = s === V.noShop, key = o.key || s;
         var tax = [], rows = [];
         /* 想逛的家庭：跟商品的「我要買」一樣，一家一票，存在 Notion「店家」表。沒選家庭、沒後端就只顯示不給按 */
@@ -4248,20 +4289,24 @@
           if (st.taxTip) rows.push([X.tip, st.taxTip]);
           rows.push([X.gate, X.gateText]);
         }
-        var taxBox = rows.length ? taxFold(st, X, rows, '<a href="#coupon" data-jump="tax-sec">' + X.more + "</a>") : "";
+        var taxMore = '<a href="#coupon" data-jump="tax-sec">' + X.more + "</a>";
+        var taxBox = !rows.length ? "" : o.g ? '<div class="sn-tax">' + taxRows(rows) + taxMore + "</div>" : taxFold(st, X, rows, taxMore);
         var intro = st.intro ? '<span class="sp-shop-i">' + st.intro + "</span>" : "";
+        /* 這家店能做的事全部排在卡片最下面一排 */
+        var acts = goBtn + (o.g && (st.plans || []).length ? mallPlan(o.g, st.plans) : o.plan || "") +
+          (skip ? "" : '<a class="sp-map" href="' + mapOf(s, st, o.at) + '" target="_blank" rel="noopener noreferrer">' + V.map + "</a>");
         var also = o.key || o.g || skip ? [] : malls.filter(function (g) { return g.br.some(function (p) { return p.shop === s; }); });
         return '<details class="sp-shop' + (o.g ? " sp-mall" : o.key ? " sp-inner" : "") + '" data-shopd="' + attr(key) + '"' + (openShops[key] ? " open" : "") + "><summary>" +
-          (skip ? "" : '<span class="sp-logo" data-k="' + (V.kindIcon[kindsOf(s)[0]] || "🛍") + '">' + (st.logo ? '<img src="' + attr(st.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span>") +
-          '<b class="sp-shop-n">' + s + "</b>" + (o.floor ? '<span class="sp-flr">📍 ' + o.floor + (o.plan || "") + "</span>" : "") + (!o.key && kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (o.key ? "" : intro) +
+          (skip ? "" : logoBox(st, kindsOf(s))) +
+          '<b class="sp-shop-n">' + s + "</b>" + (o.floor ? '<span class="sp-flr">📍 ' + o.floor + "</span>" : "") + (!o.key && kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (o.key ? "" : intro) +
           '<span class="sp-shop-c">' + (o.g ? (o.g.br.length ? V.mallIn.replace("{n}", o.g.br.length) + "・" : "") + (n.length ? V.mallBuy.replace("{n}", n.length) : V.mallNone) : n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
-          goLine + goBtn + (o.key ? "" :
+          goLine + (o.key ? "" :
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
           (skip ? "" : tripLine(s)) +
           (also.length ? '<span class="sp-shop-t">' + V.mallAlso + " " + also.map(function (g) { return g.m; }).join("、") + "</span>" : "") +
-          (skip ? "" : '<span class="sp-shop-d">' + (s in dist ? "📍 " + V.far.replace("{d}", farTxt(dist[s])) + (distBr[s] ? "（" + distBr[s] + "）" : "") : distMiss[s] ? "📍 " + V.missed : "") +
-            '<a class="sp-map" href="' + mapOf(s, st) + '" target="_blank" rel="noopener noreferrer">' + (!o.g && (tripOf(s).days.length || tripOf(s).home.length) ? V.mapMore : V.map) + "</a></span>")) + "</summary>" +
-          '<div class="sp-shop-in">' + (o.g ? mallIn(o.g) + taxBox : (o.key ? intro : "") + taxBox +
+          (s in dist ? '<span class="sp-shop-t">📍 ' + V.far.replace("{d}", farTxt(dist[s])) + (distBr[s] ? "（" + distBr[s] + "）" : "") + "</span>" : distMiss[s] ? '<span class="sp-shop-t">📍 ' + V.missed + "</span>" : "")) +
+          (acts ? '<span class="sp-acts">' + acts + "</span>" : "") + "</summary>" +
+          '<div class="sp-shop-in"' + (o.g ? ' data-mall="' + attr(s) + '"' : "") + ">" + (o.g ? mallIn(o.g, taxBox) : (o.key ? intro : "") + taxBox +
           (its.length ? '<div class="sp-list">' + each(its, card) + "</div>" : '<p class="fine">' + X.noItems + "</p>")) + "</div></details>";
       }
       return '<button type="button" class="tp-all sp-dist">' + V.dist + "</button>" + (distMsg ? '<p class="fine sp-dist-msg">' + distMsg + "</p>" : "") +
@@ -4307,6 +4352,10 @@
       pics.hidden = !list.length;
       pics.innerHTML = '<b class="qb-pics-h">' + (me ? Q.shopPics : Q.shopPicsAll) + "</b>" + each(list, function (x) { return '<span href="#shop" data-jump="sp-i-' + attr(x.id) + '"><img src="' + attr(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><small>' + x.name + "</small></span>"; });
     }
+    /* 店家的 logo 小牌子；沒有圖、圖載不到就放類型的圖示 */
+    function logoBox(st, kinds) {
+      return '<span class="sp-logo" data-k="' + (S.byShop.kindIcon[(kinds || [])[0]] || "🛍") + '">' + (st.logo ? '<img src="' + attr(st.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span>";
+    }
     /* 首頁（行前）「想去哪幾家店」：從我們家還沒勾的店隨機挑 8 家，先一種類型一家；這次打開裡固定同一批，勾了就在原地變 ✓，跟逛街頁店家卡的「想逛」是同一票 */
     var storePick = null;
     function homeStores() {
@@ -4325,7 +4374,7 @@
       el.innerHTML = '<span class="qi">🏬</span><span class="qt">' + Q.goAsk + '</span><span class="qn">' + Q.goOf.replace("{n}", all.filter(function (o) { return (o.want || []).length; }).length) + (me ? Q.goMine.replace("{n}", all.filter(go).length) : "") + "</span>" +
         '<span class="qb-chips">' + each(all.filter(function (o) { return storePick.indexOf(o.id) >= 0; }), function (o) {
           var w = (o.want || []).length;
-          return '<button type="button" class="sp-go" data-homego="' + attr(o.id) + '" aria-pressed="' + go(o) + '">' + (go(o) ? "✓ " : "＋ ") + plain(o.name) + (w ? "<small>" + Q.goN.replace("{n}", w) + "</small>" : "") + "</button>";
+          return '<button type="button" class="sp-go" data-homego="' + attr(o.id) + '" aria-pressed="' + go(o) + '">' + logoBox(o, o.kinds) + "<i>" + (go(o) ? "✓" : "＋") + "</i><b>" + plain(o.name) + "</b>" + (w ? "<small>" + Q.goN.replace("{n}", w) + "</small>" : "") + "</button>";
         }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#shop">' + Q.goAll.replace("{n}", all.length) + "</a>";
     }
     document.addEventListener("click", function (e) {
@@ -4383,6 +4432,7 @@
       if ((b = t.closest("[data-v]"))) { show(b.getAttribute("data-v") === "shop"); return; }
       if (t.closest(".sp-dist")) { measure(); return; }
       /* 樓層圖點店名：打開那家店的卡，捲過去 */
+      if ((b = t.closest("[data-mtab]"))) { setTab(b.closest("[data-mall]"), b.getAttribute("data-mtab")); return; }
       if ((b = t.closest("[data-stop]"))) { openStop(b.getAttribute("data-stop")); return; }
       if ((b = t.closest("[data-plans]"))) { e.preventDefault(); openPlan(b.getAttribute("data-plans")); return; }
       if ((b = t.closest("[data-area]"))) { area = b.getAttribute("data-area"); day = home = ""; draw(); return; }
@@ -4507,9 +4557,9 @@
     T.mallOf = mallOf; T.mallOnly = mallOnly;
     T.mallPlans = function (m, shop) { return homePlan(m, shop).plans.length; };
     T.mallPlan = function (m, shop, go) { planData["@home"] = homePlan(m, shop); openPlan("@home", go); };
-    /* 打開逛街頁那個商場的卡片 */
+    /* 打開逛街頁那個商場的卡片，停在逛街路線圖 */
     T.shopMall = function (m) {
-      area = day = home = kind = ""; goOnly = buyOnly = hideNoGo = false; openShops[m] = true; show(true);
+      area = day = home = kind = ""; goOnly = buyOnly = hideNoGo = false; openShops[m] = true; mallTab[m] = "map"; show(true);
       setTimeout(function () { openStop(m); }, 350);
     };
     T.shopPick = function (shop, onlyMine) {
