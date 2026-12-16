@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.99",
+  ver: "v3.100",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -149,7 +149,8 @@ window.TRIP = {
     prepQuick: { todo: "出發前確認", todoLeft: "還有 {n} 項沒確認", todoDone: "都確認了", todoNone: "清單還是空的", pack: "行李", packOf: "已打包 {n} / {t}",
       open: "還沒定的", openOf: "交通、門票、訂位、住宿 {n} 項", openNone: "都定了",
       shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopPics: "家人推薦的，我們家還沒選：", shopPicsAll: "家人推薦的：", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣",
-      goAsk: "想逛・你想去哪幾家店？", goOf: "有人想逛的 {n} 家", goMine: "・我們家勾了 {n} 家", goN: "{n} 家想逛", goAll: "看全部 {n} 家店 →" },
+      goAsk: "想逛・你想去哪幾家店？", goOf: "有人想逛的 {n} 家", goMine: "・我們家勾了 {n} 家", goN: "{n} 家想逛", goAll: "看全部 {n} 家店 →",
+      eatAsk: "想吃・你想吃哪幾家？", eatOf: "有人想吃的 {n} 家", eatMine: "・我們家選了 {n} 家", eatN: "{n} 家想吃", eatAll: "看全部 {n} 家餐廳 →" },
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */
@@ -172,7 +173,7 @@ window.TRIP = {
     buy: "要買 {n} 樣", all: "共 {n} 樣", close: "關閉", me: "◎ 回到我",
     nav: "🗺 走路導航（Google 地圖）", list: "🛍 看這家店的購物清單", noList: "待購清單裡沒有這家店要買的。", cancel: "取消", finding: "正在找附近的分店…（{i}/{n}）" },
   /* 示意地圖上的「我在哪」 */
-  mapMe: { btn: "📍 我在哪", here: "你在這", busy: "找位置中…", out: "你不在這張圖的範圍，離圖的中心大約 {d}", noLoc: "抓不到位置，打開手機定位再試一次" },
+  mapMe: { btn: "📍 我在哪", here: "你在這", busy: "找位置中…", out: "你不在這張圖的範圍，離圖的中心大約 {d}", noLoc: "抓不到位置，打開手機定位再試一次", found: "找到了，看圖上的紅點「你在這」", denied: "手機沒讓這個網站用定位。到手機設定打開瀏覽器的定位，再按一次" },
   /* 右下角浮動按鈕 */
   jump: { label: "這頁有哪些段落", house: "房子" },
   fab: { label: "快捷：逛街地圖、我在這家店、附近有什麼、附近的店、掃描、計算機、日文", calc: "計算機", say: "日文", scanTitle: "掃描收據或退稅單", camera: "📷 拍照", album: "🖼 從相簿選", cancel: "取消", desc: { near: "自己挑是哪一家", calc: "換台幣、退稅", say: "念出來、給店員看" } },
@@ -222,7 +223,8 @@ window.TRIP = {
     /* 旅途中首頁最上面的「今天」卡 */
     todayCard: { today: "今天", tomorrow: "明天", yesterday: "昨天", back: "回今天", now: "現在", next: "下一個",
                  night: "今晚住", nightOf: "當晚住", map: "今天的地圖", mapOf: "這天的地圖", full: "看今天完整行程", fullOf: "看這天完整行程", route: "地點地圖", sos: "緊急電話",
-                 off: "今天不在你們這組的行程裡", taxi: "給司機看的地址" },
+                 off: "今天不在你們這組的行程裡", taxi: "給司機看的地址",
+                 open: "展開行程", openAll: "展開全部", close: "收起", levels: ["精簡", "重點", "全部"], past: "已過 {n} 站" },
     planNote: "時間軸只列已經確定的時間；沒寫時間的還沒定。",
     /* 當天路線地圖：時間軸「地點」欄有連到兩個以上的點才出現。{n} 換成數字 */
     /* 匯出 PDF 行程表（行程頁最上面的按鈕） */
@@ -345,7 +347,9 @@ window.TRIP = {
     ],
     marks: [["🚼", 264, 130], ["🚻", 648, 318], ["🚻", 330, 366], ["🚼", 336, 764], ["🧸", 214, 660]],
     note: "2026 年 12 月查的，公休和時間出發前再確認。",
-    officialT: "官方地圖", official: [["日文版", "https://ohmicho-ichiba.com/guidemap/"], ["英文版", "https://ohmicho-ichiba.com/foreignmap/"]]
+    tabs: ["簡化版", "官方地圖"],
+    /* 官方地圖的圖檔（2026 年 8 月版）；換新版時換圖、改 src 說明 */
+    official: { img: "assets/food/ohmicho-map.jpg", tip: "每一家店都有。點圖放大那一塊，可以拖著看，再點一下縮回。", src: "圖：近江町市場商店街振興組合，2026 年 8 月版", links: [["官網看最新版", "https://ohmicho-ichiba.com/guidemap/"], ["英文版", "https://ohmicho-ichiba.com/foreignmap/"]] }
   },
 
   /* ---------- 緊急 ----------

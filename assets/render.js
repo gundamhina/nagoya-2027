@@ -155,7 +155,9 @@
       /* 待購：大格，放商品照片吸引大家點進去選（照片和數字由待購清單的 homeCell 填） */
       '<a class="qb qb-shop" href="#shop" data-spv="item" data-prog="shop">' + cell("🛍", Q.shopAsk, "") + '<span class="qb-pics" hidden></span><span class="qb-go">' + Q.shopGo + "</span></a>" +
       /* 想逛的店：直接在這裡勾（內容由 homeStores 填，連得到後端才出現） */
-      '<div class="qb qb-stores" hidden></div></div>';
+      '<div class="qb qb-stores" hidden></div>' +
+      /* 想吃的餐廳：直接在這裡勾（內容由美食頁的 homeEats 填） */
+      '<div class="qb qb-eats" hidden></div></div>';
   }
   /* 還沒定的：地面交通、門票、要訂位的餐裡標了「待確認」的列，加上「住宿未定」的晚數。全團一起算，不分組 */
   function openCount() {
@@ -783,6 +785,7 @@
 
   /* 某一天的行程清單（今天卡、逛街地圖共用）。today 為真（真的今天）才照日本現在的時間標「現在」「下一個」，過去的變淡
      （模擬時用網址的 now，沒帶就當作中午）。選了家庭時只列自己這組的項目，一項都沒有就回空字串 */
+  var planHint = null;   /* 剛畫的那天「現在」或「下一個」是哪一項，今天卡收起來時寫成一行 */
   function dayPlan(d, today) {
     var c = T.itinerary.todayCard, it = T.itinerary;
     /* 日本現在幾分（從 0 點算）；不是今天就不標 */
@@ -809,10 +812,21 @@
       if (r[0] <= mins && mins <= r[1]) now = k;
       if (next < 0 && r[0] > mins) next = k;
     });
-    return items.length ? routeHtml(d, items, function (p, k) {
+    function st(p, k) {
       var r = span(p);
       return k === now ? "now" : k === next ? "next" : mins >= 0 && r && r[1] < mins ? "done" : "";
-    }) : "";
+    }
+    planHint = now >= 0 ? ["now", items[now]] : next >= 0 ? ["next", items[next]] : null;
+    /* 今天卡看「重點」時：from 之前是已經過了的（藏起來），from 到 to 是現在和下一個（連同去下一個的那段路，說明全留），後面的只留時間和地點。
+       不是今天就整天都只留時間和地點 */
+    var from = 0, to = -1;
+    if (mins >= 0 && items.some(function (p) { return span(p); })) {
+      from = now >= 0 ? now : next >= 0 ? next : items.length - 1;
+      while (from && items[from - 1].way && !st(items[from - 1], from - 1)) from--;
+      to = next >= 0 ? next : items.length - 1;
+      if (items[to].way && to < items.length - 1) to++;
+    }
+    return items.length ? routeHtml(d, items, st, function (k) { return k < from ? " rt-past" : k > to ? " rt-brief" : ""; }) : "";
   }
   /* 一天的行程：地點是卡片，移動夾在兩張卡片中間（交通標籤、做什麼、公里與時間或班機）。分方案的前面加一行「方案 A」。
      每天細項和今天卡共用；今天卡多傳 stOf(p, k)，回傳 now／next／done 標出現在、下一個、已經過了 */
@@ -833,10 +847,10 @@
     return at && T.transport.places.list.some(function (x) { return x.name === at.n && x.type === "住宿"; }) ? '<span class="rt-park rt-home"><a class="rt-nav" href="' + attr(navUrl(next, p)) + '" target="_blank" rel="noopener noreferrer">🏠 ' + at.n + " ↗</a>" + (a ? taxiBtn(a, "rt-nav") : "") + "</span>" : "";
   }
   function taxiBtn(a, cls) { return '<button type="button" class="' + cls + '"' + big(a.ja, T.emergency.taxi.pre, a.name, a.ja) + ">" + T.itinerary.todayCard.taxi + " ⤢</button>"; }
-  function routeHtml(d, rows, stOf) {
+  function routeHtml(d, rows, stOf, foldOf) {
     var it = T.itinerary, c = it.todayCard, alt = null;
     return '<ol class="route">' + each(rows, function (p, k) {
-      var st = stOf ? stOf(p, k) : "", head = "", cls = (mineItem(p, d) ? "" : " is-off") + (st ? " is-" + st : ""), tm = '<span class="tm">' + (p.t || "") + "</span>";
+      var st = stOf ? stOf(p, k) : "", head = "", cls = (mineItem(p, d) ? "" : " is-off") + (st ? " is-" + st : "") + (foldOf ? foldOf(k) : ""), tm = '<span class="tm">' + (p.t || "") + "</span>";
       var mark = st === "now" || st === "next" ? '<span class="st">' + c[st] + "</span>" : "", info = legInfo(p, d);
       var who = p.who && !d.crew.every(function (g) { return p.who.indexOf(g) >= 0; }) ? '<span class="crew">' + each(p.who, function (g) { return '<span class="g-' + g + '">' + group(g).tag + "</span>"; }) + "</span>" : "";
       var note = p.note ? '<span class="nt">' + p.note + "</span>" : "";
@@ -879,12 +893,27 @@
     e.preventDefault();
     var M = T.market, dlg = document.createElement("dialog");
     dlg.className = "teampick fp-dlg";
-    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><p class="mk-of"><b>' + M.officialT + "</b>" + each(M.official, function (o) { return '<a class="rt-nav" href="' + attr(o[1]) + '" target="_blank" rel="noopener noreferrer">' + o[0] + " ↗</a>"; }) + '</p><p class="fine">' + M.tip + "</p>" + marketSvg() +
+    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><div class="fp-tabs">' + each(M.tabs, function (t, i) { return '<button type="button" class="fp-tab" data-mkt="' + i + '" aria-pressed="' + !i + '">' + t + "</button>"; }) + "</div>" +
+      '<div data-mkp="1" hidden><p class="fine">' + M.official.tip + '</p><div class="mk-zoom"><img class="mk-img" src="' + attr(M.official.img) + '" alt="' + attr(M.tabs[1]) + '" width="1819" height="2560" loading="lazy"></div><p class="fine">' + M.official.src + '</p><p class="mk-of">' +
+      each(M.official.links, function (o) { return '<a class="rt-nav" href="' + attr(o[1]) + '" target="_blank" rel="noopener noreferrer">' + o[0] + " ↗</a>"; }) + "</p></div>" +
+      '<div data-mkp="0"><p class="fine">' + M.tip + "</p>" + marketSvg() +
       '<p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) + '</p><p class="sp-floors-h">' + M.shopsT + '</p><ol class="mk-l">' +
       each(M.shops, function (o) {
         return '<li><a href="' + attr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(M.place + " " + o.n)) + '" target="_blank" rel="noopener noreferrer">' + o.n + " ↗</a>" + (o.best ? "<b>" + o.best + "</b>" : "") + "<span>" + o.text + "</span></li>";
-      }) + '</ol><p class="fine">' + M.note + "</p></div>";
-    dlg.addEventListener("click", function (ev) { if (ev.target === dlg || ev.target.closest(".fp-x")) dlg.close(); });
+      }) + '</ol><p class="fine">' + M.note + "</p></div></div>";
+    dlg.addEventListener("click", function (ev) {
+      var t = ev.target.closest("[data-mkt]"), im = ev.target.closest(".mk-img");
+      /* 官方地圖：點哪裡就放大哪裡（框裡可以拖），再點一下縮回 */
+      if (im) {
+        var r = im.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height, z = im.parentNode;
+        if (z.classList.toggle("is-big")) { z.scrollLeft = fx * im.offsetWidth - z.clientWidth / 2; z.scrollTop = fy * im.offsetHeight - z.clientHeight / 2; }
+        return;
+      }
+      if (t) {
+        [].forEach.call(dlg.querySelectorAll("[data-mkt]"), function (b) { b.setAttribute("aria-pressed", b === t); });
+        [].forEach.call(dlg.querySelectorAll("[data-mkp]"), function (p) { p.hidden = p.getAttribute("data-mkp") !== t.getAttribute("data-mkt"); });
+      } else if (ev.target === dlg || ev.target.closest(".fp-x")) dlg.close();
+    });
     dlg.addEventListener("close", function () { dlg.remove(); });
     document.body.appendChild(dlg);
     dlg.showModal();
@@ -904,6 +933,8 @@
 
   /* 今天卡的內容：第 i 天。旅途中放在首頁最上面，打開網站一個畫面看完當天要的東西；左右箭頭、日期選單可以切到明天或任何一天。
      行程清單見 dayPlan。那天不在自己這組行程裡就只留一行說明。 */
+  /* 今天卡看多少：0 收起（日期、標題、現在或下一個一行）、1 重點、2 全部；換日期時維持 */
+  var tcLevel = 0, TC_CLS = ["is-min", "is-fold", "is-full"];
   function todayCard(i) {
     var c = T.itinerary.todayCard, it = T.itinerary, d = it.days[i], ti = it.days.map(function (x) { return x.date; }).indexOf(T.today.date), rel = i - ti;
     var n = dayNo(i), id = "v2-day-" + d.date.replace("/", "-");
@@ -912,10 +943,16 @@
       '<select class="tc-pick" aria-label="選日期">' + each(it.days, function (x, k) { return '<option value="' + k + '"' + (k === i ? " selected" : "") + ">" + x.date + "（" + x.wd + "）</option>"; }) + "</select>" +
       '<button type="button" class="tc-nav" data-tc="' + (i + 1) + '"' + (i < it.days.length - 1 ? "" : " disabled") + ' aria-label="後一天">›</button>' +
       '<span class="k' + (rel ? " is-other" : "") + '">' + label + (n ? " · " + n + "日目" : "") + "</span>" +
-      (rel ? '<button type="button" class="tc-back" data-tc="' + ti + '">' + c.back + "</button>" : "") + "</div>" +
-      '<a class="tc-t" href="#itinerary" data-jump="' + id + '">' + d.title + (d.choice ? " " + d.choice : "") + "</a>";
+      (rel ? '<button type="button" class="tc-back" data-tc="' + ti + '">' + c.back + "</button>" : "") + '<button type="button" class="tc-up" data-lv="next">' + each(c.levels, function (t, k) { return '<span class="s' + k + '">' + t + '<i class="cv' + (k === 2 ? " is-up" : "") + '"></i></span>'; }) + "</button></div>" +
+      /* 標題不做成連結：整塊都能點，太容易誤觸跳走；完整行程用下面的按鈕 */
+      '<p class="tc-t">' + d.title + (d.choice ? " " + d.choice : "") + "</p>";
     if (ME && !n) return '<div class="tc-in is-off">' + head + '<p class="tc-off">' + c.off + "</p></div>";
-    var list = dayPlan(d, !rel);
+    var list = dayPlan(d, !rel), past = (list.match(/class="rt-stop[^"]* rt-past/g) || []).length;
+    list = (planHint ? '<p class="tc-hint"><span class="st">' + c[planHint[0]] + "</span>" + (planHint[1].t ? "<b>" + planHint[1].t + "</b>" : "") + "<span>" + planHint[1].text + "</span></p>" : "") +
+      (past ? '<button type="button" class="tc-past" data-lv="2"><i class="cv"></i>' + c.past.replace("{n}", past) + "</button>" : "") + list;
+    /* 卡片底邊的收折列：收起時「展開行程」，重點時「收起」「展開全部」，全部時「收起」（哪幾顆出現由 CSS 看 TC_CLS） */
+    var bar = '<div class="tc-bar"><button type="button" class="b0" data-lv="0"><i class="cv is-up"></i>' + c.close + '</button><button type="button" class="b1" data-lv="1"><i class="cv"></i>' + c.open + "</button>" +
+      (/ rt-past| rt-brief/.test(list) ? '<button type="button" class="b2" data-lv="2"><i class="cv"></i>' + c.openAll + "</button>" : "") + "</div>";
     /* 當晚住哪：對到住宿的地址，有完整地址就給「給司機看的地址」；那天有開車回住處就放在那一段（homeHtml），這裡不重複 */
     var stayKey = stayOf(d.night), a = stayKey && taxi(stayKey);
     var night = d.night ? '<div class="tc-night"><span class="k">' + (rel ? c.nightOf : c.night) + '</span><span class="v">' + d.night + "</span>" +
@@ -932,7 +969,7 @@
       '<a class="tc-btn" href="#itinerary" data-jump="' + id + '">' + (rel ? c.fullOf : c.full) + '</a><a class="tc-btn" href="#map">' + c.route + '</a><a class="tc-btn tc-sos" href="#emergency">' + c.sos + "</a></div>";
     /* 這一組的最後一天 */
     var tax = mineDay(i) && !mineDay(i + 1) ? '<div class="tc-tax"><a class="k" href="#coupon">' + T.coupons.tax.checkTitle + " →</a>" + taxCheck() + "</div>" : "";
-    return '<div class="tc-in' + (rel ? " is-other" : "") + '">' + head + list + tax + night + links + "</div>";
+    return '<div class="tc-in' + (rel ? " is-other" : "") + " " + TC_CLS[tcLevel] + '">' + head + list + tax + night + links + bar + "</div>";
   }
 
   var views = {
@@ -2456,7 +2493,20 @@
     var box = document.getElementById("tcard");
     if (!box) return;
     function show(i) { if (i >= 0 && i < T.itinerary.days.length) box.innerHTML = todayCard(i); }
-    box.addEventListener("click", function (e) { var b = e.target.closest("[data-tc]"); if (b && !b.disabled) show(+b.getAttribute("data-tc")); });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tc]"), f = e.target.closest("[data-lv]");
+      if (b && !b.disabled) show(+b.getAttribute("data-tc"));
+      else if (f) {
+        /* 右上角那顆寫著現在是哪一段，按了換下一段（全部之後回到精簡） */
+        var lv = f.getAttribute("data-lv");
+        tcLevel = lv === "next" ? (tcLevel + 1) % 3 : +lv;
+        TC_CLS.forEach(function (c, k) { box.firstChild.classList.toggle(c, k === tcLevel); });
+        /* 從底下收起來：卡片一下變短，捲回卡片開頭，不然會停在別的內容上 */
+        if (!tcLevel && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "instant" });
+      }
+      /* 收起來的一列：點了只展開那一列 */
+      else if (!e.target.closest("a, button")) { var li = e.target.closest(".rt-brief"); if (li) li.classList.toggle("is-open"); }
+    });
     box.addEventListener("change", function (e) { if (e.target.classList.contains("tc-pick")) show(+e.target.value); });
   })();
 
@@ -2878,7 +2928,7 @@
 
   /* ---------- 示意地圖上的「我在哪」 ----------
      按地圖下面的「📍 我在哪」：問一次手機位置，換算成圖上的點，畫一個會閃的紅點寫「你在這」；
-     不在這張圖的範圍就寫離圖中心大約多遠。手機之前已經允許過定位的，地圖捲進畫面時自動標（一分鐘最多一次）。
+     不在這張圖的範圍就寫離圖中心大約多遠。手機之前已經允許過定位的，地圖捲進畫面時自動標（一分鐘最多一次；不在範圍就不寫字，按了才寫）。
      位置只在這支手機上算，不會送出去。測試可以用網址 at=緯度,經度 */
   (function () {
     var M = T.mapMe, testAt = (new URLSearchParams(location.search).get("at") || "").match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
@@ -2910,7 +2960,19 @@
     function locate(fig) {
       var st = fig.querySelector(".cm-me-st");
       st.hidden = false; st.textContent = M.busy;
-      where(function (lat, lon) { fig._at = Date.now(); mark(fig, lat, lon); }, function () { st.textContent = M.noLoc; });
+      /* 「找位置中」至少留 0.6 秒：手機有現成的位置時一下就好，結果又跟上次一樣，看起來會像沒反應 */
+      var t0 = Date.now();
+      function then(fn) { setTimeout(fn, Math.max(0, 600 - (Date.now() - t0))); }
+      where(function (lat, lon) {
+        fig._at = Date.now();
+        then(function () {
+          mark(fig, lat, lon);
+          var me = fig.querySelector(".cm-me"), r = me && me.getBoundingClientRect();
+          if (!me) return;
+          st.hidden = false; st.textContent = M.found;
+          if (r.top < 160 || r.bottom > innerHeight - 20) me.scrollIntoView({ block: "center", behavior: "smooth" });
+        });
+      }, function (x) { then(function () { st.textContent = x && x.code === 1 ? M.denied : M.noLoc; }); });
     }
     document.addEventListener("click", function (e) {
       var b = e.target.closest(".cm-locate");
@@ -2920,7 +2982,7 @@
     function auto() {
       if (!("IntersectionObserver" in window)) return;
       var io = new IntersectionObserver(function (es) {
-        es.forEach(function (en) { var f = en.target; if (en.isIntersecting && !(Date.now() - (f._at || 0) < 60000)) { f._at = Date.now(); where(function (lat, lon) { mark(f, lat, lon); }, function () {}); } });
+        es.forEach(function (en) { var f = en.target; if (en.isIntersecting && !(Date.now() - (f._at || 0) < 60000)) { f._at = Date.now(); where(function (lat, lon) { mark(f, lat, lon); if (!f.querySelector(".cm-me")) f.querySelector(".cm-me-st").hidden = true; }, function () {}); } });
       }, { threshold: 0.3 });
       [].forEach.call(document.querySelectorAll(".citymap[data-bb]"), function (f) { io.observe(f); });
     }
@@ -4037,7 +4099,37 @@
         (es.length ? row(F.eatLabel, "eattype", eat, es.map(function (k) { return [k, icon(k)]; })) : "") +
         (ks.length ? row(F.kindLabel, "eatkind", kind, ks.map(function (k) { return [k, icon(k)]; })) : "") +
         (shown.length ? '<div class="fd-list">' + each(shown, function (o) { return card(o.p, way[o.p.food.id]); }) + "</div>" : '<p class="fine">' + (mine ? F.noneMine : F.none) + "</p>");
+      homeEats();
     }
+    /* 首頁（行前）「想吃哪幾家」：從我們家還沒勾的餐廳隨機挑 8 家，先一種類型一家；這次打開裡固定同一批，跟美食頁的「想吃」是同一票 */
+    var eatPick = null;
+    function homeEats() {
+      var Q = T.overview.prepQuick, el = document.querySelector(".qb-eats"), list = all();
+      if (!el) return;
+      el.hidden = !list.length;
+      if (el.hidden) return;
+      if (!eatPick) {
+        var one = [], more = [], seen = {};
+        list.filter(function (p) { return !wants(p); }).map(function (p) { return { p: p, r: Math.random() }; }).sort(function (a, b) { return a.r - b.r; })
+          .forEach(function (x) { var k = (x.p.food.kinds || [])[0] || ""; (seen[k] ? more : one).push(x.p.food.id); seen[k] = 1; });
+        eatPick = one.concat(more).slice(0, 8);
+      }
+      el.innerHTML = '<span class="qi">🍽</span><span class="qt">' + Q.eatAsk + '</span><span class="qn">' + Q.eatOf.replace("{n}", list.filter(function (p) { return p.food.want.length; }).length) + (me ? Q.eatMine.replace("{n}", list.filter(wants).length) : "") + "</span>" +
+        '<span class="qb-chips">' + each(list.filter(function (p) { return eatPick.indexOf(p.food.id) >= 0; }), function (p) {
+          var f = p.food, w = f.want.length, on = wants(p);
+          return '<button type="button" class="sp-go" data-homeeat="' + attr(f.id) + '" aria-pressed="' + on + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><i>" + (on ? "✓" : "＋") + "</i><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></button>";
+        }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#food" data-jump="fd-list">' + Q.eatAll.replace("{n}", list.length) + "</a>";
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-homeeat]"), pw = "";
+      if (!b) return;
+      try { pw = localStorage.getItem(PK) || ""; } catch (x) {}
+      /* 還沒選家庭、沒有密碼：到美食頁，那裡會請他選或輸入 */
+      if (!me || !pw) location.hash = "#food";
+      if (!me) return;
+      b.disabled = true;
+      send(b.getAttribute("data-homeeat"), b.getAttribute("aria-pressed") !== "true");
+    });
     function send(id, on) {
       var pass = "";
       try { pass = localStorage.getItem(PK) || ""; } catch (e) {}
@@ -4050,7 +4142,7 @@
           all().forEach(function (p) { if (p.food.id === id) p.food.want = r.j.item.food.want; });
           msg = ""; draw();
         })
-        .catch(function (e) { console.error("eat_send_failed", e.message); msg = F.fail; draw(); box.querySelector(".sp-msg").scrollIntoView({ block: "center" }); });
+        .catch(function (e) { console.error("eat_send_failed", e.message); msg = F.fail; draw(); if (box.offsetParent && location.hash === "#food") box.querySelector(".sp-msg").scrollIntoView({ block: "center" }); });
     }
     box.addEventListener("click", function (e) {
       var b;

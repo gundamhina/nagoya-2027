@@ -1264,7 +1264,34 @@ button.wx-now{font-family:inherit;cursor:pointer;}   /* 點了打開未來一週
 .tc-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
 .tc-h .k{font-size:13px;letter-spacing:.06em;padding:2px 11px;border:2px solid var(--edge);border-radius:99px;background:var(--mustard);color:var(--pastel-ink);}
 .tc-h .dt{font-size:13.5px;color:var(--body);}
-.tc-t{font-size:clamp(21px,2.6vw,26px);line-height:1.4;letter-spacing:.04em;}
+.tc-t{margin:0;font-size:clamp(21px,2.6vw,26px);line-height:1.4;letter-spacing:.04em;}
+/* 今天卡的收折：右上角寫著現在哪一段的切換鈕、底邊一整條。is-min 收起（只剩日期、標題、現在或下一個那一行）、is-fold 重點、is-full 全部 */
+.tcard{scroll-margin-top:calc(var(--bar-h,110px) + 10px);}
+.tc-h{position:relative;padding-right:84px;}
+/* 收折的箭頭（字型裡的 ▾ 太小，用邊框畫） */
+.cv{display:inline-block;width:8px;height:8px;margin:0 9px 3px 2px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);}
+.cv.is-up{margin-bottom:-2px;transform:rotate(225deg);}
+.tc-up{position:absolute;top:0;right:0;height:30px;padding:0 10px 0 12px;font:inherit;font-size:13.5px;line-height:1;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;cursor:pointer;}
+.tc-up .cv{width:7px;height:7px;margin:0 0 3px 8px;} .tc-up .cv.is-up{margin-bottom:-2px;}
+.tc-in:not(.is-min) .s0,.tc-in:not(.is-fold) .s1,.tc-in:not(.is-full) .s2{display:none;}
+.is-off .tc-up{display:none;}
+.tc-bar{display:flex;margin:4px -14px -12px;border-top:2px dashed var(--rule);}
+.tc-bar button{flex:1;min-height:44px;font:inherit;font-size:14px;color:var(--body);background:none;border:0;cursor:pointer;}
+.tc-bar button+button{border-left:2px dashed var(--rule);}
+.tc-bar button:active,.tc-up:active{background:var(--mustard-2);}
+.is-min .b0,.is-min .b2,.is-fold .b1,.is-full .b1,.is-full .b2{display:none;}
+.tc-bar button.b1{border-left:0;}
+.tc-in.is-min>:not(.tc-h,.tc-t,.tc-hint,.tc-bar){display:none;}
+.tc-in:not(.is-min) .tc-hint,.tc-in:not(.is-fold) .tc-past{display:none;}
+.tc-hint{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;font-size:15px;color:var(--ink);}
+.tc-hint .st{font-size:11.5px;line-height:1.5;padding:0 8px;border:2px solid var(--edge);border-radius:99px;}
+.tc-past{align-self:flex-start;font:inherit;font-size:13.5px;color:var(--body);background:none;border:0;padding:6px 0;cursor:pointer;}
+/* 重點：過了的藏起來，後面的只留時間和地點（回住處的導航留著）；有東西可以展開的那一列右邊有 ▾ */
+.is-fold .rt-past{display:none;}
+.is-fold .rt-brief:not(.is-open) :is(.nt,.rt-park:not(.rt-home)){display:none;}
+.is-fold .rt-brief:has(.nt,.rt-park:not(.rt-home)){cursor:pointer;}
+.is-fold .rt-brief:not(.is-open):has(.nt,.rt-park:not(.rt-home)) :is(.card,.tx)::after{content:"";width:7px;height:7px;margin:-4px 4px 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);}
+.is-fold .rt-brief .tx .rt-home{order:1;}
 .tc-off{margin:0;font-size:13.5px;color:var(--body);}
 .tc-in{display:flex;flex-direction:column;gap:12px;}
 .tc-in.is-off .tc-t,.tc-in.is-off .tc-off{opacity:.7;}
@@ -1895,6 +1922,11 @@ body.has-fab{padding-bottom:84px;}
 /* 想逛的店：一顆一家，點了就勾 */
 .qb.qb-stores{cursor:default;}
 .qb-stores[hidden]{display:none;}
+.qb.qb-eats{cursor:default;}
+.qb-eats[hidden]{display:none;}
+.qb-ph{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:4/3;overflow:hidden;border:2px solid var(--edge);border-radius:10px;background:var(--paper);box-sizing:border-box;}
+.qb-ph::before{content:attr(data-k);font-size:24px;}
+.qb-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .qb-chips{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;margin-top:14px;}
 .qb-chips .sp-go{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;align-self:stretch;margin:0;padding:7px 5px;border-radius:14px;font-size:12.5px;line-height:1.35;text-align:center;}
 .qb-chips .sp-go i{position:absolute;top:-9px;right:-7px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;box-sizing:border-box;font-style:normal;font-size:12px;line-height:1;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);}
@@ -2474,6 +2506,10 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 /* 近江町市場小地圖（跳窗） */
 .mk-go{font-family:inherit;cursor:pointer;}
 .rt-nav + .mk-go{margin-left:0;}
+.mk-zoom{margin:8px 0;overflow:auto;border:var(--line);border-radius:var(--r);overscroll-behavior:contain;}
+.mk-img{display:block;width:100%;height:auto;cursor:zoom-in;}
+.mk-zoom.is-big{height:60vh;} .mk-zoom.is-big .mk-img{width:1300px;max-width:none;cursor:zoom-out;}
+.fp-dlg-in>.sp-floors-h+.fp-tabs{margin-top:10px;}
 .mk-of{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0;font-size:14px;color:var(--ink);} .mk-of .rt-nav{margin-left:0;font-size:13px;padding:5px 12px;}
 .mk-svg{display:block;width:100%;max-width:620px;margin:0 auto;background:var(--map-land);border:var(--line);border-radius:var(--r);}
 .mk-svg path{fill:none;stroke-linejoin:round;stroke-linecap:round;}
