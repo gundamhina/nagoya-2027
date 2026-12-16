@@ -87,9 +87,17 @@
       return a;
     }, { km: 0, min: 0, n: 0 });
   }
-  /* 行程總表那一串「地點 → 移動 → 地點」，當天開車超過一段才在最後補當天合計：只放主線，分組自己的（組別沒涵蓋當天全部人）和順遊不放；分方案的一個方案一行。PDF 用純文字版 */
+  /* 行程總表那一串「地點 → 移動 → 地點」，當天開車超過一段才在最後補當天合計：只放主線，分組自己的和順遊不放；同一天有一組自己去別的地方時（有寫組別的列分成不同組），人多的那邊算主線；分方案的一個方案一行。PDF 用純文字版 */
   function mainRows(d) {
-    return (d.plan || []).filter(function (p) { return !p.sub && (!p.who || d.crew.every(function (c) { return p.who.indexOf(c) >= 0; })); });
+    return (d.plan || []).filter(function (p) { return !p.sub && (!p.who || isMain(p, d)); });
+  }
+  /* 這一列是不是主線：當天的人都去，或是沒去的那幾組當天有自己的地點、而且人數比較少 */
+  function isMain(p, d) {
+    var out = d.crew.filter(function (c) { return p.who.indexOf(c) < 0; });
+    function n(ids) { return (T.people.families || []).reduce(function (a, f) { return a + (ids.indexOf(f.group) >= 0 ? f.na + f.nk : 0); }, 0); }
+    return !out.length || (n(p.who) > n(out) && out.every(function (c) {
+      return d.plan.some(function (x) { return !x.way && x.at && x.who && x.who.indexOf(c) >= 0 && !x.who.some(function (w) { return p.who.indexOf(w) >= 0; }); });
+    }));
   }
   function lines(d) {
     var rows = mainRows(d), a = alts(rows);
@@ -245,7 +253,8 @@
   /* 站與站之間用直線距離估：1.5 公里內當作走路（繞路算 1.3 倍、每分鐘 80 公尺），再遠只寫公里數。
      地圖本身等那一天出現在畫面上才畫（下面「當天路線地圖」） */
   function droute(d) {
-    var s = dstops(d), R = T.itinerary.route, walk = true;
+    /* 有一組自己去別的地方的那天：選了家庭就畫自己那組的，沒選就畫主線 */
+    var s = dstops({ plan: (d.plan || []).filter(function (p) { return !p.who || (T.team ? p.who.indexOf(T.team) >= 0 : isMain(p, d)); }) }), R = T.itinerary.route, walk = true;
     if (s.length < 2) return "";
     var rows = each(s, function (x, i) {
       var leg = "";
@@ -871,7 +880,13 @@
   function marketBtn(at) {
     return (at || []).some(function (p) { return p.n === T.market.place; }) ? '<button type="button" class="rt-nav mk-go">🗺 ' + T.market.btn + "</button>" : "";
   }
-  function marketSvg() {
+  /* 圖上的店：Notion「地點」表的美食，「平面圖位置」寫了這個市場的那些；正餐排前面 */
+  function marketShops() {
+    function meal(p) { return p.food.eat.indexOf("正餐") >= 0 ? 0 : 1; }
+    return T.transport.places.list.filter(function (p) { return p.food && p.spot && p.spot.f === T.market.place; })
+      .sort(function (a, b) { return meal(a) - meal(b); });
+  }
+  function marketSvg(shops) {
     var M = T.market;
     function road(d) { return '<path class="mk-e" d="' + d + '"/>'; }
     function road2(d) { return '<path class="mk-r" d="' + d + '"/>'; }
@@ -886,21 +901,25 @@
       tx("mk-in", 441, 24, "鮮魚通り口") + tx("mk-in", -40, 672, "むさし口", "start") + tx("mk-in", 456, 850, "エムザ口", "start") + tx("mk-in", 746, 498, "パーキング口", "end") + tx("mk-in", 746, 590, "十間町口", "end") + tx("mk-in", 746, 208, "買物通り口", "end") +
       tx("mk-d", -44, -18, "↑ 東茶屋街", "start") + tx("mk-d", 786, -18, "兼六園 →", "end") + tx("mk-d", -44, 850, "↙ 金澤站", "start") + tx("mk-d", -44, 330, "← 北", "start") +
       each(M.marks, function (m) { return '<text class="mk-ic" x="' + m[1] + '" y="' + m[2] + '" text-anchor="middle">' + m[0] + "</text>"; }) +
-      each(M.shops, function (o, i) { return '<circle class="mk-p' + (o.best ? " is-best" : "") + '" cx="' + o.x + '" cy="' + o.y + '" r="22"/>' + tx("mk-n", o.x, o.y + 10, i + 1); }) + "</svg>";
+      each(shops, function (p, i) {
+        var x = -60 + p.spot.r[0] * 8.6, y = -50 + p.spot.r[1] * 9.5;
+        return '<circle class="mk-p' + (p.food.eat.indexOf("正餐") >= 0 ? " is-best" : "") + '" cx="' + x + '" cy="' + y + '" r="22"/>' + tx("mk-n", x, y + 10, i + 1);
+      }) + "</svg>";
   }
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".mk-go")) return;
     e.preventDefault();
-    var M = T.market, dlg = document.createElement("dialog");
+    var M = T.market, shops = marketShops(), dlg = document.createElement("dialog");
     dlg.className = "teampick fp-dlg";
     dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><div class="fp-tabs">' + each(M.tabs, function (t, i) { return '<button type="button" class="fp-tab" data-mkt="' + i + '" aria-pressed="' + !i + '">' + t + "</button>"; }) + "</div>" +
       '<div data-mkp="1" hidden><p class="fine">' + M.official.tip + '</p><div class="mk-zoom"><img class="mk-img" src="' + attr(M.official.img) + '" alt="' + attr(M.tabs[1]) + '" width="1819" height="2560" loading="lazy"></div><p class="fine">' + M.official.src + '</p><p class="mk-of">' +
       each(M.official.links, function (o) { return '<a class="rt-nav" href="' + attr(o[1]) + '" target="_blank" rel="noopener noreferrer">' + o[0] + " ↗</a>"; }) + "</p></div>" +
-      '<div data-mkp="0"><p class="fine">' + M.tip + "</p>" + marketSvg() +
-      '<p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) + '</p><p class="sp-floors-h">' + M.shopsT + '</p><ol class="mk-l">' +
-      each(M.shops, function (o) {
-        return '<li><a href="' + attr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(M.place + " " + o.n)) + '" target="_blank" rel="noopener noreferrer">' + o.n + " ↗</a>" + (o.best ? "<b>" + o.best + "</b>" : "") + "<span>" + o.text + "</span></li>";
-      }) + '</ol><p class="fine">' + M.note + "</p></div></div>";
+      '<div data-mkp="0"><p class="fine">' + M.tip + "</p>" + marketSvg(shops) +
+      '<p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) + '</p>' + (shops.length ? '<p class="sp-floors-h">' + M.shopsT + '</p><ol class="mk-l">' +
+      each(shops, function (p) {
+        return '<li><a href="' + attr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.q)) + '" target="_blank" rel="noopener noreferrer">' + p.name + " ↗</a>" + each(p.food.eat, function (t) { return "<b>" + t + "</b>"; }) +
+          each(T.food.rows, function (r) { return p.food[r[0]] ? "<span><strong>" + r[1] + "</strong>　" + p.food[r[0]] + "</span>" : ""; }) + "</li>";
+      }) + '</ol><p class="fine">' + M.note + "</p>" : "") + "</div></div>";
     dlg.addEventListener("click", function (ev) {
       var t = ev.target.closest("[data-mkt]"), im = ev.target.closest(".mk-img");
       /* 官方地圖：點哪裡就放大哪裡（框裡可以拖），再點一下縮回 */
