@@ -5165,7 +5165,7 @@
           (goInMine ? "<b>" + V.mallGoMine.replace("{n}", goInMine) + "</b>" : "") + (goIn > goInMine ? V.mallGo.replace("{n}", goIn - goInMine) : "") + "</span>";
         /* 評分、價位、大概多少：Notion 沒填就整行不出現 */
         var facts = [];
-        if (st.rate) facts.push(V.rateT.replace("{n}", st.rate));
+        if (V.rateT[st.rate]) facts.push(V.rateT[st.rate]);
         if (V.priceT[st.price]) facts.push(V.priceT[st.price]);
         if (st.spend) facts.push(st.spend);
         var factLine = facts.length ? '<span class="sp-shop-f">' + facts.join("・") + "</span>" : "";
