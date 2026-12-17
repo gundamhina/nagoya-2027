@@ -2439,6 +2439,7 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .pk-r{flex:1 1 220px;min-width:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;line-height:1.5;padding:6px 0;border-top:1px dashed var(--rule);color:var(--ink);} .pk-r button{flex-basis:100%;font:inherit;font-size:14.5px;font-weight:700;text-align:left;padding:0;border:0;background:none;color:inherit;cursor:pointer;}
 /* 園區小地圖：圖在中間，選到的設施資料固定在彈窗最下面 */
 .pk-mapgo{font:inherit;font-size:15px;font-weight:700;margin:14px 0 0;padding:8px 20px;border:var(--line);border-radius:99px;background:var(--mustard);color:var(--pastel-ink);cursor:pointer;}
+.pk-maps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;} .pk-maps .pk-mapgo{margin:0;} .pk-mapgo.is-alt{background:var(--card);color:var(--ink);text-decoration:none;}
 .pm-dlg .pl-city{margin:8px 0 10px;}
 .pm-svg{display:block;width:100%;max-width:460px;margin:0 auto;background:var(--map-land);border:var(--line);border-radius:var(--r);}
 .pm-svg text{font-family:var(--round);text-anchor:middle;fill:var(--ink);}
@@ -2504,8 +2505,8 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
   #pbook .pb-qr figcaption{font-size:7.5pt;color:#555;line-height:1.4;margin-top:1mm;}
 }
 /* 近江町市場小地圖（跳窗） */
-.mk-go{font-family:inherit;cursor:pointer;}
-.rt-nav + .mk-go{margin-left:0;}
+.mk-go,.pk-go{font-family:inherit;cursor:pointer;}
+.rt-nav + .mk-go,.rt-nav + .pk-go{margin-left:0;}
 .mk-zoom{margin:8px 0;overflow:auto;border:var(--line);border-radius:var(--r);overscroll-behavior:contain;}
 .mk-img{display:block;width:100%;height:auto;cursor:zoom-in;}
 .mk-zoom.is-big{height:60vh;} .mk-zoom.is-big .mk-img{width:1300px;max-width:none;cursor:zoom-out;}

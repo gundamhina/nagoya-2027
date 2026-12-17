@@ -873,8 +873,12 @@
         info + who + note + homeHtml(p, rows[k + 1], d) + parkHtml(p) + "</span></li>";
       return head + '<li class="rt-stop' + (p.sub ? " is-sub" : "") + cls + '">' + tm + '<div class="card">' + mark + '<b class="nm">' + p.text + plink(p) + "</b>" +
         (p.must ? '<span class="ptag must">' + it.mustLabel + "</span>" : "") + who +
-        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + note + parkHtml(p) + "</div></li>";
+        (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + parkMapBtn(p) + note + parkHtml(p) + "</div></li>";
     }) + "</ol>" + mealLine(d);
+  }
+  /* 樂園小地圖：行程（今天卡也是）裡去樂高的那張卡片旁邊放按鈕，按了跳窗（openMap，在樂園頁那段） */
+  function parkMapBtn(p) {
+    return p.text.indexOf(T.park.match) >= 0 ? '<button type="button" class="rt-nav pk-go" data-pkm="">🗺 ' + T.park.route.map.btn + "</button>" : "";
   }
   /* 近江町市場小地圖：行程和每一餐裡有排市場，就在旁邊放按鈕，按了跳窗（圖在 T.market） */
   function marketBtn(at) {
@@ -1446,7 +1450,7 @@
       var route = sec(P.route.title, "", "", "park-route") + links(P.route.now) + '<button type="button" class="pk-mapgo" data-pkm="">🗺 ' + P.route.map.btn + '</button><div id="pk-route"></div>' +
         '<div class="pk-card pk-bring"><h3>' + P.route.bringT + "</h3><ul>" + each(P.route.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(P.route.links) + "</div>";
       return '<div class="pk-tabs" role="group" aria-label="' + P.tabPick + '">' + tab("lego", P.tab, days, P.tabShort) + tab("duo", P.duo.tab, parkDays(P.duo.venues[0].match), P.duo.tabShort) + tab("suzuka", P.suzuka.tab, parkDays(P.suzuka.venues[0].match), P.suzuka.tabShort) + "</div>" +
-        place("duo") + place("suzuka") + '<div data-pkp="lego">' + (isToday(days) ? route + kid + before : before + kid + route) +
+        place("duo") + place("suzuka") + '<div data-pkp="lego"><p class="pk-maps"><button type="button" class="pk-mapgo" data-pkm="">🗺 ' + P.route.map.btn + '</button><a class="pk-mapgo is-alt" href="' + attr(P.route.map.href) + '" target="_blank" rel="noopener noreferrer">' + P.route.map.official + " ↗</a></p>" + (isToday(days) ? route + kid + before : before + kid + route) +
         '<p class="fine">' + P.source.replace("{d}", P.checked) + "</p></div>";
     },
 
@@ -2814,7 +2818,7 @@
       dlg.showModal();
       if (id) pick(id);
     }
-    page.addEventListener("click", function (e) {
+    document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-pkm]");
       if (b) openMap(b.getAttribute("data-pkm"));
     });
