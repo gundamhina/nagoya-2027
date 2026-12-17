@@ -1899,6 +1899,7 @@ body.has-fab{padding-bottom:84px;}
 .qrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 clamp(14px,2vw,22px);}
 .qb{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;padding:10px 12px;font:inherit;text-align:left;color:var(--ink);text-decoration:none;background:var(--card);border:var(--line);border-radius:16px;cursor:pointer;}
 .qb .qi{grid-row:1 / span 2;font-size:24px;line-height:1;}
+.ic-d{width:1.3em;height:1.3em;margin:-.2em 0;vertical-align:-.36em;fill:none;stroke:#3b3835;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;} .ic-d .w{stroke:#7fb0d8;stroke-width:2;} .ic-d text{font:700 11px var(--round);fill:#3b3835;stroke:none;} .fab-i .ic-d{align-self:center;} .qb .ic-d{display:block;margin:0;width:26px;height:26px;}
 .qb .qt{font-size:15px;letter-spacing:.02em;}
 .qb .qn{font-size:12px;line-height:1.4;color:var(--muted);}
 /* 進度條：首頁行前快捷格、清單標題旁共用（寬度由 render.js 的 setProg 設） */
@@ -2469,6 +2470,18 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .citymap .pm-p.is-on .cm-dot,.citymap .pm-p:focus-visible .cm-dot{fill:var(--mustard);stroke-width:4.5;}
 .pm-svg .cm-route{stroke-linejoin:round;stroke-linecap:round;opacity:.55;} .pm-svg .cm-route.is-next{stroke-width:8;stroke-dasharray:none;opacity:1;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pm-g-green,:root:not([data-theme="light"]) .pm-g-lawn{fill:#3f5236;} :root:not([data-theme="light"]) .pm-g-build{fill:#4a4339;stroke:#6b6152;} :root:not([data-theme="light"]) .pm-g-track{stroke:#6d665c;}}
+/* 水族館、磁浮鐵道館、鈴鹿的手繪地圖（openVenue） */
+.pm-g-floor{fill:var(--card);stroke:var(--edge);stroke-width:4;} .pm-g-out{fill:#cfe6b8;stroke:#a9cf95;stroke-width:3;} .pm-g-lot{fill:var(--rule);}
+.pm-g-room{fill:#fbe3cf;stroke:#e3bd9c;stroke-width:2;} .pm-g-hall{fill:#e6e0f0;stroke:#c8bedb;stroke-width:2;} .pm-g-deck{fill:#eadcc2;stroke:#cdb993;stroke-width:2;} .pm-g-seat{fill:#f7dd9a;stroke:#d9b45a;stroke-width:2;}
+.pm-g-ice{fill:#eef6fb;stroke:var(--water);stroke-width:2.5;} .pm-g-deep{fill:#5f6f96;stroke:#48567a;stroke-width:2;} .pm-g-glass{fill:none;stroke:#4d8fc4;stroke-width:7;}
+.vm-svg .pm-g-floor ~ .pm-g-path{stroke:#f3e2b4;stroke-width:18;} .vm-svg .pm-g-lot ~ .pm-g-path{stroke-width:9;}
+.pm-g-tie{fill:none;stroke:var(--rule);stroke-width:26;stroke-dasharray:3 5;stroke-linecap:butt !important;}
+.pm-g-car{fill:none;stroke:#8d8797;stroke-width:16;} .pm-g-car.is-line{stroke:var(--edge);stroke-width:21;} .pm-g-car.is-navy{stroke:#5b78b5;} .pm-g-car.is-yel{stroke:#f2c95f;} .pm-g-car.is-white{stroke:#fffefb;} .pm-g-car.is-blue{stroke:#7cc0e6;} .pm-g-car.is-ghost{stroke:#b9b2c8;opacity:.55;}
+.vm-svg .vm-fl{text-anchor:start;font-size:26px;font-weight:700;fill:var(--ink);} .pm-wc.is-lift rect{fill:var(--mustard);}
+.citymap .cm-f-dark{fill:#4b4a55;} .citymap .cm-f-white{fill:#fffefb;} .citymap .cm-f-lilac{fill:#d6c3ea;} .citymap .cm-f-navy{fill:#5b78b5;}
+:root[data-theme="dark"] .citymap .cm-f-white{fill:#77736c;} :root[data-theme="dark"] .pm-g-car.is-white{stroke:#a5a097;} :root[data-theme="dark"] .pm-g-out{fill:#3f5236;stroke:#5d7650;} :root[data-theme="dark"] .pm-g-room{fill:#57463a;stroke:#7a6350;} :root[data-theme="dark"] .pm-g-hall{fill:#45405a;stroke:#625b7c;} :root[data-theme="dark"] .pm-g-deck{fill:#4a4339;stroke:#6b6152;} :root[data-theme="dark"] .pm-g-seat{fill:#6b5a2c;stroke:#8d783f;} :root[data-theme="dark"] .vm-svg .pm-g-floor ~ .pm-g-path{stroke:#5c5136;} :root[data-theme="dark"] .pm-g-ice{fill:#50626e;} :root[data-theme="dark"] .pm-g-deep{fill:#2f3956;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .citymap .cm-f-white{fill:#77736c;} :root:not([data-theme="light"]) .pm-g-car.is-white{stroke:#a5a097;} :root:not([data-theme="light"]) .pm-g-out{fill:#3f5236;stroke:#5d7650;} :root:not([data-theme="light"]) .pm-g-room{fill:#57463a;stroke:#7a6350;} :root:not([data-theme="light"]) .pm-g-hall{fill:#45405a;stroke:#625b7c;} :root:not([data-theme="light"]) .pm-g-deck{fill:#4a4339;stroke:#6b6152;} :root:not([data-theme="light"]) .pm-g-seat{fill:#6b5a2c;stroke:#8d783f;} :root:not([data-theme="light"]) .vm-svg .pm-g-floor ~ .pm-g-path{stroke:#5c5136;} :root:not([data-theme="light"]) .pm-g-ice{fill:#50626e;} :root:not([data-theme="light"]) .pm-g-deep{fill:#2f3956;}}
+/* 手繪地圖 openVenue 結束 */
 /* 地圖切換列（逛街地圖、市場、樂園三個跳窗共用）：一排，左右滑 */
 .mt-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;} .mt-row::-webkit-scrollbar{display:none;}
 .mt-row button,.mt-row a{flex:none;font:inherit;font-size:14px;font-weight:700;padding:5px 14px;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer;}
