@@ -5160,7 +5160,9 @@
         function wantOf(p) { return store(p.shop).want || []; }
         var goIn = o.g ? o.g.br.filter(function (p) { return wantOf(p).length; }).length : 0;
         var goInMine = o.g && me ? o.g.br.filter(function (p) { return wantOf(p).indexOf(me) >= 0; }).length : 0;
-        var goInLine = !goIn ? "" : '<span class="sp-shop-g">' + V.mallGo.replace("{n}", goIn) + (goInMine ? V.mallGoMine.replace("{n}", goInMine) : "") + "</span>";
+        /* 商場分兩行：店一行（幾家店・我們家想逛幾家・別家另外想逛幾家），商品一行（可以買幾樣・我們家選了幾樣），家和樣不混在一起 */
+        var storeLine = !o.g || !o.g.br.length ? "" : '<span class="sp-shop-c">' + V.mallIn.replace("{n}", o.g.br.length) +
+          (goInMine ? "<b>" + V.mallGoMine.replace("{n}", goInMine) + "</b>" : "") + (goIn > goInMine ? V.mallGo.replace("{n}", goIn - goInMine) : "") + "</span>";
         /* 評分、價位、大概多少：Notion 沒填就整行不出現 */
         var facts = [];
         if (st.rate) facts.push(V.rateT.replace("{n}", st.rate));
@@ -5186,8 +5188,8 @@
         return '<details class="sp-shop' + (o.g ? " sp-mall" : o.key ? " sp-inner" : "") + '" data-shopd="' + attr(key) + '"' + (openShops[key] ? " open" : "") + "><summary>" +
           (skip ? "" : logoBox(st, kindsOf(s))) +
           '<b class="sp-shop-n">' + s + "</b>" + (o.floor ? '<span class="sp-flr">📍 ' + o.floor + "</span>" : "") + (!o.key && kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (o.key ? "" : intro) +
-          '<span class="sp-shop-c">' + (o.g ? (o.g.br.length ? V.mallIn.replace("{n}", o.g.br.length) + "・" : "") + (n.length ? V.mallBuy.replace("{n}", n.length) : V.mallNone) : n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? "<b>" + V.mine.replace("{n}", my) + "</b>" : "") + "</span>" +
-          factLine + goLine + goInLine + (o.key ? "" :
+          storeLine + '<span class="sp-shop-c">' + (o.g ? (n.length ? V.mallBuy.replace("{n}", n.length) : V.mallNone) : n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? "<b>" + V.mine.replace("{n}", my) + "</b>" : "") + "</span>" +
+          factLine + goLine + (o.key ? "" :
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
           ((o.where || []).length ? mallLine(o.where) : "") +
           (skip || (o.where || []).length && !tripOf(s).br.length ? "" : tripLine(s)) +
