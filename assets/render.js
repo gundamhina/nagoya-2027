@@ -4,9 +4,13 @@
  */
 (function (T) {
   function attr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
-  /* 自己畫的圖示：地圖、購物袋、對話框。不用 🗺 🛍 🗣 這三個字，有些裝置會畫成一塊白色；放不進 SVG 的地方（圖上的字）用加了 U+FE0F 的 🛍️ */
+  /* 自己畫的圖示：地圖、購物袋、對話框、餐盤、床、印表機、照片。不用 🗺 🛍 🗣 🍽 🛏 🖨 🖼 這幾個字，有些裝置會畫成一塊白色；放不進 SVG 的地方（圖上的字、data-k 這種屬性，塞進去引號會把標籤切斷）用加了 U+FE0F 的 🛍️ */
   var MAPIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path fill="#cfe6b8" d="M2 8.5 8.5 6v13.5L2 22Z"/><path fill="#fffdf7" d="M8.5 6 15 8.5V22L8.5 19.5Z"/><path fill="#f6dc94" d="M15 8.5 22 6v13.5L15 22Z"/><path class="w" d="M3.3 16.5c2.5-2.5 4 .8 6.200-.6s2.400-1 4.300.6"/><path fill="#ea7f6c" d="M15.5 14.5C12.200 10.800 11 9 11 6.600a4.5 4.5 0 0 1 9 0c0 2.400-1.200 4.200-4.5 7.900Z"/><circle cx="15.5" cy="6.5" r="1.5" fill="#fffdf7" stroke="none"/></svg>';
   var BAGIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2c95f" d="M13 11.5h7.500l1.200 10H12Z"/><path d="M15.300 13.300v-2.500a2 2 0 0 1 4 0v2.500"/><path fill="#ea9a88" d="M3.200 7.500h10.600L15.200 21.500H1.800Z"/><path d="M5.700 10.500V6a2.800 2.800 0 0 1 5.600 0v4.500"/></svg>';
+  var EATIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.500" r="6.500" fill="#fffdf7"/><circle cx="12" cy="12.500" r="3.300" fill="#f6dc94"/><path d="M1.700 3v4a1.600 1.600 0 0 0 3.200 0V3M3.300 3v18.500"/><path fill="#cfe6b8" d="M20.700 21.500V3c1.300 1 1.900 3.600 1.900 6.500s-.6 4-1.900 4"/></svg>';
+  var BEDIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path fill="#b9d8ee" d="M2 13.500h20v5H2Z"/><path fill="#fffdf7" d="M4.500 13.500V11A1.800 1.800 0 0 1 6.300 9.200h3A1.800 1.800 0 0 1 11.100 11v2.500Z"/><path fill="#ea9a88" d="M11.100 13.500V11.800a2 2 0 0 1 2-2H19a3 3 0 0 1 3 3v.7Z"/><path d="M2 5v16.500M22 18.500v3"/></svg>';
+  var PRTIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fffdf7" d="M6.500 2.500h11V9h-11Z"/><path fill="#b9d8ee" d="M4 8.500h16a2 2 0 0 1 2 2V17H2v-6.500a2 2 0 0 1 2-2Z"/><path fill="#fffdf7" d="M6 14h12v7.500H6Z"/><path d="M9 17h6M9 19.300h4"/><circle cx="18.800" cy="11.300" r="1" fill="#ea7f6c" stroke="none"/></svg>';
+  var PICIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3.500" width="20" height="17" rx="2.500" fill="#cfe5f3"/><circle cx="8" cy="8.700" r="2" fill="#f2c95f"/><path fill="#a9cf8e" d="M2.500 18 8.500 12.500l4 3.800 3.500-3.500 5.500 5v.5a2 2 0 0 1-2 2.200h-15a2 2 0 0 1-2-2.500Z"/></svg>';
   var SAYIC = '<svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path fill="#b9d8ee" d="M4.200 2.500h15.600A2.200 2.200 0 0 1 22 4.700v10.100a2.200 2.200 0 0 1-2.200 2.200H11l-5 4.700V17H4.200A2.200 2.200 0 0 1 2 14.800V4.700A2.200 2.200 0 0 1 4.200 2.500Z"/><text x="12" y="14" text-anchor="middle">あ</text></svg>';
   function each(list, fn) { return list.map(fn).join(""); }
   function group(id) { return T.groups.filter(function (g) { return g.id === id; })[0]; }
@@ -1124,7 +1128,7 @@
   /* 行程下面一行：這天的午餐、晚餐定了沒、吃哪家，點了到美食頁那一天 */
   function mealLine(d) {
     var ms = (T.meals || []).filter(function (m) { return m.date === d.date; });
-    return ms.length ? '<a class="rt-meals" href="#food" data-jump="meal-' + d.date.replace("/", "-") + '">🍽 ' + each(ms, function (m) {
+    return ms.length ? '<a class="rt-meals" href="#food" data-jump="meal-' + d.date.replace("/", "-") + '">' + EATIC + ' ' + each(ms, function (m) {
       return "<span><b>" + m.meal + "</b>" + (m.at.length ? m.at.map(function (p) { return p.n; }).join("、") : m.note || T.food.open) + "</span>";
     }) + "</a>" : "";
   }
@@ -1325,8 +1329,7 @@
         '<div class="tl-legend">' + each(rg, function (g) { return '<span><i class="tl-' + g.id + '"></i>' + g.label + "</span>"; }) +
         '<span><i class="tl-multi"></i>幾組同行</span>' +
         '<span><i class="tl-pending"></i>' + t.pendingLegend + "</span></div>" +
-        '<div class="tl-scroll" tabindex="0" role="region" aria-label="三組旅伴的日期、交通與旅行地點"><table class="tl"><caption>' + t.timelineCaption +
-        '</caption><thead><tr><th scope="col">旅伴</th>' + each(days, function (d) { return '<th scope="col">' + d.date + "（" + d.wd + "）</th>"; }) +
+        '<div class="tl-scroll" tabindex="0" role="region" aria-label="三組旅伴的日期、交通與旅行地點"><table class="tl"><thead><tr><th scope="col">旅伴</th>' + each(days, function (d) { return '<th scope="col">' + d.date + "（" + d.wd + "）</th>"; }) +
         "</tr></thead><tbody>" + rows + '</tbody></table></div><p class="fine">' + t.airportNote + ' <a class="inline-link" href="#journey" data-jump="v2-cars">查看租車分組</a></p>';
     },
 
@@ -1492,9 +1495,9 @@
             (d.map ? '<a class="mapchip" href="#itinerary" data-jump="v2-map-' + d.map + '">地圖 ↓</a>' : "") + "</div>" + chain(d) +
             (d.note ? '<span class="cell-s warnc">' + d.note + "</span>" : "") + "</div>" +
             '<div class="sum-s">' + (d.stay ? '<span class="cell">' + d.stay + "</span>" + crew(d.crew) +
-              (d.pending ? '<span class="cell-s warnc">' + group(d.pending).tag + " 住宿未定</span>" : "") : '<span class="cell-s">—</span>') + "</div></div>";
+              (d.pending ? '<span class="cell-s warnc">' + group(d.pending).tag + " 住宿未定</span>" : "") : "") + "</div></div>";
         }) + "</div>";
-      return '<div class="pdf-row"><button type="button" class="pdf-open">' + it.pdf.btn + "</button></div>" + periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
+      return '<div class="pdf-row"><button type="button" class="pdf-open">' + it.pdf.btn.replace("🖨", PRTIC) + "</button></div>" + periods + summary + sec("每天細項") + picker + '<div class="ledger days" id="days">' + days + '</div><p class="fine" style="margin-top:12px">' + it.planNote + "</p>" +
         '<div class="prose plain" style="margin-top:clamp(30px,3.6vw,44px);gap:12px"><p style="margin:0;font-size:13px;line-height:2.05;color:var(--body)">' + T.people.carsSummary +
         '</p><a href="#journey" data-jump="v2-cars" style="font-size:12.5px;letter-spacing:.1em;color:var(--mark);border-bottom:1px solid var(--mark);padding-bottom:2px;width:max-content">查看車輛分組</a></div>' +
         sec(it.ticketsTitle) + fold(it.tickets, function (t) { return myWho(t.who); }, todoRow, '<div class="ledger">', "</div>") +
@@ -1634,8 +1637,10 @@
       var e = T.emergency;
       /* 電話的標題做成 tel: 連結，手機點一下就撥 */
       var calls = each(e.calls, function (c) {
-        return todoRow({ kind: c.kind, when: c.when, text: c.text,
-          title: '<a href="tel:' + attr(c.tel.replace(/[^0-9+#]/g, "").replace("#", "%23")) + '">' + c.title + "</a>" });
+        /* 號碼不從中間斷行 */
+        function keep(s) { return s.replace(/[+0-9][0-9-]{8,}/g, '<span class="tel-n">$&</span>'); }
+        return todoRow({ kind: c.kind, when: c.when, text: keep(c.text),
+          title: '<a href="tel:' + attr(c.tel.replace(/[^0-9+#]/g, "").replace("#", "%23")) + '">' + keep(c.title) + "</a>" });
       });
       return sec(e.callsTitle, "", "margin-top:0") + '<div class="ledger">' + calls + "</div>" +
         sec(e.addressTitle) + fold(e.addresses, function (a) { return myPlace(a.place.split(" · ")[0]); }, function (a) {
@@ -2020,6 +2025,9 @@
     days = diff > -tripLen ? 1 - diff : 0;
     u.textContent = diff > -tripLen ? "旅程第幾天" : "旅程已結束";
     cd.classList.add("is-trip");
+    /* 頁首壓縮列也改成「第 N 天」 */
+    document.querySelector(".meta-mini .k").textContent = diff > -tripLen ? "第" : "旅程已結束";
+    if (diff <= -tripLen) Array.prototype.forEach.call(document.querySelectorAll(".meta-mini .n, .meta-mini .u"), function (e) { e.hidden = true; });
   }
   /* 最終值另外記在 data-final：頁首壓縮列的倒數在 Alpine 初始化時讀一次，不能讀到跑動中的數字 */
   n.dataset.final = days ? String(days) : before ? "0" : "—";
@@ -2324,7 +2332,7 @@
 
     /* 地圖上的點與泡泡 */
     /* 點的樣子：照類型上色、放小圖示；同牌子有好幾家的分店畫成小灰點；排進路線的換成編號 */
-    var TY = { "景點": ["sight", "🏯"], "購物": ["shop", "🛍️"], "美食": ["food", "🍜"], "住宿": ["stay", "🛏"], "車站": ["st", "🚉"], "停車": ["park", "🅿"] };
+    var TY = { "景點": ["sight", "🏯"], "購物": ["shop", "🛍️"], "美食": ["food", "🍜"], "住宿": ["stay", BEDIC], "車站": ["st", "🚉"], "停車": ["park", "🅿️"] };
     function ty(t) { return TY[t] || ["etc", "📍"]; }
     function isBranch(i, n) { var k = brandKey(P.list[i]); return !!k && (n || brandCount(P.list))[k] > 1; }
     function icon(i, n) {
@@ -3675,7 +3683,7 @@
         pick.className = "teampick";
         pick.innerHTML = '<div class="tp-in"><div class="tp-list"><h2>' + Fb.scanTitle + '</h2><div class="sn-list tp-list">' +
           '<label class="tp-b sn-b"><span class="nm">' + Fb.camera + '</span><input type="file" name="scanpick" accept="image/*" capture="environment" hidden></label>' +
-          '<label class="tp-b sn-b"><span class="nm">' + Fb.album + '</span><input type="file" name="scanpick" accept="image/*" hidden></label></div>' +
+          '<label class="tp-b sn-b"><span class="nm">' + Fb.album.replace("🖼", PICIC) + '</span><input type="file" name="scanpick" accept="image/*" hidden></label></div>' +
           '<button type="button" class="tp-all sn-x">' + Fb.cancel + "</button></div></div>";
         document.body.appendChild(pick);
         pick.addEventListener("click", function (ev) { if (ev.target.closest(".sn-x") || ev.target === pick) pick.close(); });
@@ -4530,10 +4538,10 @@
           .forEach(function (x) { var k = (x.p.food.kinds || [])[0] || ""; (seen[k] ? more : one).push(x.p.food.id); seen[k] = 1; });
         eatPick = one.concat(more).slice(0, 8);
       }
-      el.innerHTML = '<span class="qi">🍽</span><span class="qt">' + Q.eatAsk + '</span><span class="qn">' + Q.eatOf.replace("{n}", list.filter(function (p) { return p.food.want.length; }).length) + (me ? Q.eatMine.replace("{n}", list.filter(wants).length) : "") + "</span>" +
+      el.innerHTML = '<span class="qi">' + EATIC + '</span><span class="qt">' + Q.eatAsk + '</span><span class="qn">' + Q.eatOf.replace("{n}", list.filter(function (p) { return p.food.want.length; }).length) + (me ? Q.eatMine.replace("{n}", list.filter(wants).length) : "") + "</span>" +
         '<span class="qb-chips">' + each(list.filter(function (p) { return eatPick.indexOf(p.food.id) >= 0; }), function (p) {
           var f = p.food, w = f.want.length, on = wants(p);
-          return '<button type="button" class="sp-go" data-homeeat="' + attr(f.id) + '" aria-pressed="' + on + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><i>" + (on ? "✓" : "＋") + "</i><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></button>";
+          return '<button type="button" class="sp-go" data-homeeat="' + attr(f.id) + '" aria-pressed="' + on + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽️") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><i>" + (on ? "✓" : "＋") + "</i><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></button>";
         }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#food" data-jump="fd-list">' + Q.eatAll.replace("{n}", list.length) + "</a>";
     }
     document.addEventListener("click", function (e) {
@@ -5223,7 +5231,7 @@
     }
     /* 店家的 logo 小牌子；沒有圖、圖載不到就放類型的圖示 */
     function logoBox(st, kinds) {
-      return '<span class="sp-logo" data-k="' + (S.byShop.kindIcon[(kinds || [])[0]] || BAGIC) + '">' + (st.logo ? '<img src="' + attr(st.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span>";
+      return '<span class="sp-logo" data-k="' + (S.byShop.kindIcon[(kinds || [])[0]] || "🛍️") + '">' + (st.logo ? '<img src="' + attr(st.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span>";
     }
     /* 首頁（行前）「想去哪幾家店」：從我們家還沒勾的店隨機挑 8 家，先一種類型一家；這次打開裡固定同一批，勾了就在原地變 ✓，跟逛街頁店家卡的「想逛」是同一票 */
     var storePick = null;
