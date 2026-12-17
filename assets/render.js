@@ -876,9 +876,14 @@
         (p.at && p.at.length ? '<a class="rt-nav" href="' + attr(navUrl(p, rows[k - 1])) + '" target="_blank" rel="noopener noreferrer" aria-label="' + attr(it.navLabel + " " + p.at[0].n) + '">' + it.navLabel + "</a>" : "") + marketBtn(p.at) + parkMapBtn(p) + note + parkHtml(p) + "</div></li>";
     }) + "</ol>" + mealLine(d);
   }
-  /* 樂園小地圖：行程（今天卡也是）裡去樂高的那張卡片旁邊放按鈕，按了跳窗（openMap，在樂園頁那段） */
+  /* 樂園地圖、攻略：行程（今天卡也是）裡去樂園的那張卡片旁邊放按鈕。樂高的地圖按了跳窗（openMap，在樂園頁那段），水族館、磁浮鐵道館、鈴鹿連到官方地圖；
+     「攻略」跳到樂園頁那一邊的「當天怎麼走」 */
   function parkMapBtn(p) {
-    return p.text.indexOf(T.park.match) >= 0 ? '<button type="button" class="rt-nav pk-go" data-pkm="">🗺 ' + T.park.route.map.btn + "</button>" : "";
+    function hit(x) { return p.text.indexOf(x.match) >= 0; }
+    var v = T.park.duo.venues.concat(T.park.suzuka.venues).filter(hit)[0], k = v ? (T.park.duo.venues.some(hit) ? "duo" : "suzuka") : "park";
+    var guide = '<a class="rt-nav pk-go" href="#park" data-jump="' + k + '-route">📖 ' + T.park.guide + "</a>";
+    if (v) return guide + '<a class="rt-nav pk-go" href="' + attr(v.maps[0].href) + '" target="_blank" rel="noopener noreferrer">🗺 ' + v.maps[0].t + " ↗</a>";
+    return hit(T.park) ? guide + '<button type="button" class="rt-nav pk-go" data-pkm="">🗺 ' + T.park.route.map.btn + "</button>" : "";
   }
   /* 近江町市場小地圖：行程和每一餐裡有排市場，就在旁邊放按鈕，按了跳窗（圖在 T.market） */
   function marketBtn(at) {
@@ -910,15 +915,38 @@
         return '<circle class="mk-p' + (p.food.eat.indexOf("正餐") >= 0 ? " is-best" : "") + '" cx="' + x + '" cy="' + y + '" r="22"/>' + tx("mk-n", x, y + 10, i + 1);
       }) + "</svg>";
   }
+  /* 所有地圖共用的切換列：街上的示意地圖、市場、樂園，後面是水族館、磁浮鐵道館、鈴鹿的官方地圖。on 是現在這張。
+     T.openMap 的代號：@market、@lego 各自開跳窗，其他在逛街地圖裡換圖 */
+  /* 用 id 找我們畫的示意地圖：行程每天的、交通頁的城市圖、住處附近的 */
+  function drawn(id) {
+    return (T.itinerary.walkMaps || []).concat(T.transport.cityMaps || [], Object.keys(T.stay).map(function (k) { return T.stay[k] && T.stay[k].map; })).filter(function (m) { return m && m.bbox && m.id === id; })[0];
+  }
+  function mapTabs(on) {
+    return '<div class="mt-row" role="group" aria-label="' + attr(T.shopMap.btn) + '">' + each(T.shopMap.tabs.filter(function (t) { return t[0][0] === "@" || drawn(t[0]); }), function (t) { return '<button type="button" data-mt="' + t[0] + '" aria-pressed="' + (t[0] === on) + '">' + t[1] + "</button>"; }) +
+      each(T.park.duo.venues.concat(T.park.suzuka.venues), function (v) { return '<a href="' + attr(v.maps[0].href) + '" target="_blank" rel="noopener noreferrer">' + v.match + " ↗</a>"; }) + "</div>";
+  }
+  T.openMap = {};
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mt]");
+    if (!b || b.getAttribute("aria-pressed") === "true") return;
+    var id = b.getAttribute("data-mt"), d = b.closest("dialog");
+    if (id[0] === "@" || !d.classList.contains("shopmap")) d.close();
+    (T.openMap[id] || T.openMap.walk)(id);
+  });
+  /* 切換列捲到現在這張 */
+  function tabsIn(dlg) { var b = dlg.querySelector('.mt-row [aria-pressed="true"]'); if (b) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - 60; }
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".mk-go")) return;
     e.preventDefault();
+    T.openMap["@market"]();
+  });
+  T.openMap["@market"] = function () {
     var M = T.market, shops = marketShops(), dlg = document.createElement("dialog");
     dlg.className = "teampick fp-dlg";
-    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><div class="fp-tabs">' + each(M.tabs, function (t, i) { return '<button type="button" class="fp-tab" data-mkt="' + i + '" aria-pressed="' + !i + '">' + t + "</button>"; }) + "</div>" +
+    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button>' + mapTabs("@market") + '<p class="sp-floors-h">' + M.title + '</p><div class="fp-tabs">' + each(M.tabs, function (t, i) { return '<button type="button" class="fp-tab" data-mkt="' + i + '" aria-pressed="' + !i + '">' + t + "</button>"; }) + "</div>" +
       '<div data-mkp="1" hidden><p class="fine">' + M.official.tip + '</p><div class="mk-zoom"><img class="mk-img" src="' + attr(M.official.img) + '" alt="' + attr(M.tabs[1]) + '" width="1819" height="2560" loading="lazy"></div><p class="fine">' + M.official.src + '</p><p class="mk-of">' +
       each(M.official.links, function (o) { return '<a class="rt-nav" href="' + attr(o[1]) + '" target="_blank" rel="noopener noreferrer">' + o[0] + " ↗</a>"; }) + "</p></div>" +
-      '<div data-mkp="0"><p class="fine">' + M.tip + "</p>" + marketSvg(shops) +
+      '<div data-mkp="0"><p class="fine">' + M.tip + '</p><figure class="mk-fig" data-bb="' + M.bb.join(",") + '" data-aff="' + M.aff.join(",") + '">' + marketSvg(shops) + '<figcaption><button type="button" class="cm-locate">' + T.mapMe.btn + '</button><span class="fine cm-me-st" hidden></span></figcaption></figure>' +
       '<p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) + '</p>' + (shops.length ? '<p class="sp-floors-h">' + M.shopsT + '</p><ol class="mk-l">' +
       each(shops, function (p) {
         return '<li><a href="' + attr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.q)) + '" target="_blank" rel="noopener noreferrer">' + p.name + " ↗</a>" + each(p.food.eat, function (t) { return "<b>" + t + "</b>"; }) +
@@ -940,7 +968,9 @@
     dlg.addEventListener("close", function () { dlg.remove(); });
     document.body.appendChild(dlg);
     dlg.showModal();
-  });
+    tabsIn(dlg);
+    T.mapFollow(dlg, dlg.querySelector(".mk-fig"));
+  };
   /* 店家小卡：超商的多一個連結，跳到美食頁那一家的招牌 */
   function comboLink(st, cls) {
     var i = T.food.combos.map(function (c) { return c.store; }).indexOf((st || {}).name);
@@ -1440,7 +1470,7 @@
             return '<li class="rt-stop"><span class="tm">' + s.t + '</span><div class="card"><b class="nm">' + s.n + "</b>" + (s.d ? '<span class="nt">' + s.d + "</span>" : "") + "</div></li>";
           }) + "</ol>" +
           (U.bring ? '<div class="pk-card pk-bring"><h3>' + U.bringT + "</h3><ul>" + each(U.bring, function (x) { return "<li>" + x + "</li>"; }) + "</ul>" + links(U.bringLinks) + "</div>" : "");
-        return '<div data-pkp="' + k + '" hidden>' + (isToday(parkDays(U.venues[0].match)) ? route + before : before + route) +
+        return '<div data-pkp="' + k + '" hidden><p class="pk-maps">' + each(U.venues, function (v) { return each(v.maps, function (m) { return '<a class="pk-mapgo" href="' + attr(m.href) + '" target="_blank" rel="noopener noreferrer">🗺 ' + m.t + " ↗</a>"; }); }) + "</p>" + (isToday(parkDays(U.venues[0].match)) ? route + before : before + route) +
           '<p class="fine">' + U.source.replace("{d}", U.checked) + "</p></div>";
       }
       function tab(k, t, l, s) { return '<button type="button" data-pk="' + k + '" data-short="' + attr(s) + '" aria-pressed="' + (k === "lego") + '">' + t + "<small>" + (dayTxt(l) || P.tabNone) + "</small></button>"; }
@@ -2691,6 +2721,11 @@
       [].forEach.call(page.querySelectorAll("[data-pk]"), function (x) { x.setAttribute("aria-pressed", x === b); });
       [].forEach.call(page.querySelectorAll("[data-pkp]"), function (x) { x.hidden = x.getAttribute("data-pkp") !== b.getAttribute("data-pk"); });
     });
+    /* 從行程的「攻略」跳過來：先切到那一邊，捲過去由 app.js 的 data-jump 做 */
+    document.addEventListener("click", function (e) {
+      var j = e.target.closest('a[href="#park"][data-jump]'), t = j && document.getElementById(j.getAttribute("data-jump"));
+      if (t) page.querySelector('[data-pk="' + t.closest("[data-pkp]").getAttribute("data-pkp") + '"]').click();
+    });
     var P = T.park, K = P.kid, R = P.route, KEY = "nagoya2027.park", days = parkDays(), all = T.people.families.filter(function (f) { return f.kids; }),
       kids = all.filter(function (f) { return f.cm; }), none = all.filter(function (f) { return !f.cm; }), cm = 0, age = 0, at = 0;
     try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { cm = s.cm || 0; age = s.age || 0; } } catch (e) {}
@@ -2751,7 +2786,42 @@
           }) + "</span>" : "") + "</div></li>";
       }) + '</ol><p class="fine">' + R.note + "</p>";
     }
-    /* 園區小地圖：點設施看中文名、誰能坐；選走法就照順序連起來，可以一站一站看。id 是打開時先選哪個設施 */
+    /* 園區小地圖的圖示：畫法跟 ICON 一樣，以 (0,0) 為中心、約 32px 大；沒列的用 ICON 裡的 */
+    var PM_IC = {
+      gate: '<path class="ic cm-f-mark" d="M-15 12V-9H-7V12Z"/><path class="ic cm-f-water" d="M7 12V-9H15V12Z"/><path class="ic cm-f-gold" d="M-7 -6H7V1Q0 -4 -7 1Z"/><path class="ic" d="M-11 -9V-15L-5 -13L-11 -11M11 -9V-15L17 -13L11 -11"/>',
+      info: '<circle class="ic cm-f-water" r="12"/><path class="ic" d="M0 -1V6M0 -6V-5.5"/>',
+      mini: '<path class="ic cm-f-mark" d="M-15 -9Q0 -5 15 -9L13 -4H-13Z"/><path class="ic" d="M-9 -4V13M9 -4V13M-11 2H11"/>',
+      burger: '<path class="ic cm-f-lan" d="M-13 -3Q-12 -13 0 -13Q12 -13 13 -3Z"/><path class="ic cm-f-green" d="M-14 0Q-10 4 -7 0T0 0T7 0T14 0"/><path class="ic cm-f-thatch" d="M-12 4H12V7H-12Z"/><path class="ic cm-f-lan" d="M-12 7H12Q12 12 7 12H-7Q-12 12 -12 7Z"/>',
+      curry: '<path class="ic cm-f-paper" d="M-15 0H15Q12 12 4 12H-4Q-12 12 -15 0Z"/><path class="ic cm-f-gold" d="M-13 0Q-10 -8 0 -8T13 0Z"/><path class="ic" d="M-5 -12q-2 -2 0 -4M3 -12q-2 -2 0 -4"/>',
+      nurse: '<path class="ic cm-f-paper" d="M-7 -5H7V10Q7 14 3 14H-3Q-7 14 -7 10Z"/><path class="ic cm-f-gold" d="M-8 -9H8V-5H-8Z"/><path class="ic cm-f-lan" d="M-4 -9Q-3 -13 -1 -15H1Q3 -13 4 -9Z"/><path class="ic" d="M-7 2H-2M-7 7H-2"/>',
+      story: '<path class="ic cm-f-paper" d="M-15 -6H15V6H4L0 1L-4 6H-15Z"/><path class="ic cm-f-mark" d="M-12 -3H-4V3H-12Z"/><path class="ic cm-f-water" d="M4 -3H12V3H4Z"/>',
+      star: '<path class="ic" d="M-15 12Q-9 -16 -2 -8T8 0T15 -10M-11 12V-2M-3 12V-8M6 12V0M14 12V-8"/><path class="ic cm-f-mark" d="M-9 -13L-2 -15L0 -9L-7 -7Z"/>',
+      lloyd: '<circle class="ic cm-f-green" r="13"/><path class="ic" d="M0 0Q5 -4 2 -8T-8 -4T-4 8T9 4"/>',
+      kai: '<path class="ic cm-f-mark" d="M-14 -3Q-13 -15 0 -15T14 -3Q10 -6 7 -3Q3 -6 0 -3Q-3 -6 -7 -3Q-10 -6 -14 -3Z"/><path class="ic" d="M-13 -3L-3 8M13 -3L3 8M0 -3V6"/><path class="ic cm-f-gold" d="M-4 7H4V13H-4Z"/>',
+      fly: '<circle class="cm-ink" r="13"/><path class="ic cm-f-lan" d="M-11 -4H11V3Q0 6 -11 3Z"/><circle class="cm-ink" cx="-4" cy="0" r="1.6"/><circle class="cm-ink" cx="4" cy="0" r="1.6"/><path class="ic" d="M11 -8L17 -12M11 -7L17 -5"/>',
+      jr: '<path class="ic cm-f-mark" d="M-15 6V0L-9 -2L-5 -9H6L10 -2L15 0V6Z"/><path class="ic cm-f-paper" d="M-5 -2L-3 -6H0V-2ZM3 -2V-6H5L7 -2Z"/><circle class="ic cm-f-paper" cx="-8" cy="7" r="3.5"/><circle class="ic cm-f-paper" cx="8" cy="7" r="3.5"/>',
+      drive: '<path class="ic cm-f-water" d="M-15 7V-2H-11V-10H7L11 -2H15V7Z"/><path class="ic cm-f-paper" d="M-8 -2V-7H-3V-2ZM1 -2V-7H5L7 -2Z"/><circle class="ic cm-f-paper" cx="-8" cy="8" r="4"/><circle class="ic cm-f-paper" cx="8" cy="8" r="4"/>',
+      coast: '<path class="ic cm-f-mark" d="M-15 1H15L10 9H-10Z"/><path class="ic cm-f-paper" d="M-6 1V-6H5L8 1Z"/><path class="ic" d="M-2 -6V-13L5 -10L-2 -8"/><path class="ic cm-w" d="M-16 13q4 -3 8 0t8 0t8 0t8 0"/>',
+      rescue: '<path class="ic cm-f-mark" d="M-16 7V-4H4V-9H11L15 -2V7Z"/><path class="ic cm-f-paper" d="M7 -2V-6H10L12 -2Z"/><path class="ic" d="M-15 -8H1M-15 -11H1M-11 -11V-8M-6 -11V-8M-1 -11V-8"/><circle class="ic cm-f-paper" cx="-9" cy="8" r="3.5"/><circle class="ic cm-f-paper" cx="8" cy="8" r="3.5"/>',
+      cinema: '<path class="ic cm-f-paper" d="M-13 -4H13V12H-13Z"/><path class="ic cm-f-gold" d="M-13 -4L-14 -9L12 -14L13 -9Z"/><path class="ic" d="M-7 -5L-4 -11M0 -6L3 -12M7 -7L9 -13M-2 1L5 4L-2 8Z"/>',
+      sub: '<ellipse class="ic cm-f-gold" cx="-1" cy="3" rx="13" ry="8"/><path class="ic cm-f-gold" d="M-4 -5V-10H4V-5"/><path class="ic" d="M0 -10V-14H5M12 3L17 -2V8Z"/><circle class="ic cm-f-water" cx="-6" cy="3" r="2.6"/><circle class="ic cm-f-water" cx="2" cy="3" r="2.6"/>',
+      lost: '<circle class="ic cm-f-paper" r="13"/><circle class="ic cm-f-mark" r="8"/><circle class="ic cm-f-paper" r="3.4"/><path class="ic" d="M0 0L13 -13M10 -14V-10H14"/>',
+      cargo: '<path class="ic cm-f-gold" d="M-15 0Q-14 -5 -6 -5H6Q12 -5 14 0Q12 5 6 5H-9Z"/><path class="ic cm-f-mark" d="M-4 -9H8V-5H-4ZM-4 5H8V9H-4Z"/><path class="ic" d="M-15 0L-18 -6M16 -7V7"/>',
+      beetle: '<ellipse class="ic cm-f-green" cy="3" rx="10" ry="11"/><path class="ic" d="M0 -5V14M-10 1L-15 -2M10 1L15 -2M-10 7L-15 10M10 7L15 10M-3 -12L-6 -16M3 -12L6 -16"/><circle class="cm-ink" cy="-9" r="4.5"/>',
+      squid: '<path class="ic cm-f-mark" d="M-10 3Q-12 -14 0 -14T10 3Z"/><path class="ic" d="M-9 3Q-13 8 -9 12M-3 3Q-5 9 -2 13M3 3Q5 9 2 13M9 3Q13 8 9 12"/><circle class="cm-ink" cx="-4" cy="-4" r="1.7"/><circle class="cm-ink" cx="4" cy="-4" r="1.7"/>',
+      party: '<path class="ic cm-f-mark" d="M0 -15L15 -5H-15Z"/><path class="ic cm-f-gold" d="M-13 10H13V14H-13Z"/><path class="ic" d="M-10 -5V10M10 -5V10M0 -5V10"/><path class="ic cm-f-paper" d="M-7 5Q-7 0 -2 1L2 -2L6 0L4 3L5 6H-6Z"/>',
+      train: '<path class="ic cm-f-mark" d="M-13 6V-11H-3V-3H12V6Z"/><path class="ic cm-f-paper" d="M-10 -8H-6V-3H-10Z"/><path class="ic cm-f-gold" d="M5 -3V-10H10V-3"/><circle class="ic cm-f-water" cx="-8" cy="8" r="4"/><circle class="ic cm-f-water" cx="1" cy="9" r="3"/><circle class="ic cm-f-water" cx="9" cy="9" r="3"/>',
+      live: '<path class="ic cm-f-gold" d="M-14 -11Q-7 -8 2 -11V0Q0 9 -6 10Q-13 8 -14 0Z"/><path class="ic cm-f-water" d="M2 -5Q8 -3 14 -6V4Q12 12 6 13Q1 12 -1 8"/><path class="ic" d="M-10 -4H-8M-4 -4H-2M-10 2Q-6 6 -2 2"/>',
+      imagi: '<path class="ic cm-f-lan" d="M-12 -6H8V3Q8 11 1 11H-5Q-12 11 -12 3Z"/><path class="ic" d="M8 -3Q15 -4 14 1T8 5M-15 14H11M-5 -10q-2 -2 0 -5M1 -10q-2 -2 0 -5"/>',
+      cat: '<path class="ic cm-f-gold" d="M-12 -3L-11 -14L-5 -9H5L11 -14L12 -3Q12 10 0 10T-12 -3Z"/><circle class="cm-ink" cx="-5" cy="-1" r="1.7"/><circle class="cm-ink" cx="5" cy="-1" r="1.7"/><path class="ic" d="M-3 4Q-1.500 6 0 4Q1.500 6 3 4M-16 2H-12M12 2H16"/>',
+      appr: '<path class="ic cm-f-green" d="M-11 11Q-15 -2 -4 -5L-3 -12L3 -8Q13 -8 14 0Q10 3 3 2Q2 8 6 11Z"/><circle class="cm-ink" cx="4" cy="-4" r="1.6"/><path class="ic" d="M-6 11V6"/>',
+      dragon: '<path class="ic cm-f-mark" d="M-4 2L-16 -11Q-6 -13 1 -4Z"/><path class="ic cm-f-green" d="M-15 11Q-8 12 -5 4Q-2 -3 5 -4L4 -12L9 -8Q16 -7 16 0L8 2Q7 12 -4 13Q-10 14 -15 11Z"/><circle class="cm-ink" cx="9" cy="-4" r="1.6"/>',
+      flyer: '<path class="ic cm-f-mark" d="M0 -15Q11 -15 11 -5Q10 2 4 5H-4Q-10 2 -11 -5Q-11 -15 0 -15Z"/><path class="ic cm-f-gold" d="M-3 -15Q-6 -5 -2 5H2Q6 -5 3 -15"/><path class="ic cm-f-thatch" d="M-4 9H4V14H-4Z"/><path class="ic" d="M-4 5V9M4 5V9"/>',
+      merlin: '<path class="ic cm-f-water" d="M-9 8L2 -16L9 8Z"/><path class="ic cm-f-water" d="M-15 8Q0 2 15 8Q0 15 -15 8Z"/><path class="cm-f-gold" d="M1 -6l1.500 3l3 .4l-2.300 2.200l.6 3.200l-2.800 -1.600l-2.800 1.600l.6 -3.200l-2.300 -2.200l3 -.4Z"/>',
+      splash: '<path class="ic cm-f-water" d="M-5 -13Q4 -2 4 4A9 9 0 0 1 -14 4Q-14 -2 -5 -13Z"/><path class="ic cm-f-water" d="M9 -12Q14 -6 14 -3A5 5 0 0 1 4 -3Q4 -6 9 -12Z"/>',
+      anchor: '<circle class="ic" cy="-11" r="3.500"/><path class="ic" d="M0 -7V13M-7 -3H7M-13 3Q-12 13 0 13T13 3M-16 6L-13 2L-9 6M9 6L13 2L16 6"/>'
+    }, PM_AS = { tower: "tower", factory: "lego", airport: "plane", shop: "shop", aid: "pharmacy", nurse2: "nurse" };
+    /* 園區小地圖：照散步地圖的畫法（.citymap）；點設施看中文名、誰能坐；選走法就沿著路照順序連起來，可以一站一站看。id 是打開時先選哪個設施 */
     function openMap(id) {
       var M = R.map, v = at, cur = id, dlg = document.createElement("dialog");
       function pin(k) { return M.pins[k] || M.places[k].pin; }
@@ -2768,19 +2838,48 @@
         return [r.min ? K.minAge.replace("{n}", r.min) : "", low ? M.can.replace("{n}", low) : M.free, r.a ? (r.a > low ? M.solo.replace("{n}", r.a) : "") : K.tba].filter(Boolean).join("，");
       }
       function tx(c, x, y, t) { return '<text class="' + c + '" x="' + x + '" y="' + y + '">' + t + "</text>"; }
-      function line(c, l) { return l.length < 2 ? "" : '<path class="' + c + '" d="M' + l.map(function (s) { var q = pin(s.id); return q[0] + " " + (q[1] - 5); }).join("L") + '"/>'; }
+      var roads = M.paths.split(" ").map(function (e) { return e.split("-"); });
+      function spot(k) { var q = M.nodes[k] || pin(k); return [q[0], q[1]]; }
+      /* 兩站之間沿著園區的路走，回傳經過的點 */
+      function walk(a, b) {
+        var far = {}, via = {}, left = [a];
+        far[a] = 0;
+        while (left.length) {
+          var k = left.shift();
+          roads.forEach(function (e) {
+            var o = e[0] === k ? e[1] : e[1] === k ? e[0] : "";
+            if (!o) return;
+            /* 路過別的設施算遠一點，走大路優先 */
+            var x = spot(k), y = spot(o), d = far[k] + Math.hypot(x[0] - y[0], x[1] - y[1]) + (M.nodes[o] || o === b ? 0 : 40);
+            if (!(o in far) || d < far[o]) { far[o] = d; via[o] = k; left.push(o); }
+          });
+        }
+        for (var out = [b]; via[b] && b !== a; b = via[b]) out.unshift(via[b]);
+        return out;
+      }
+      function line(c, l) {
+        return '<path class="' + c + '" d="' + each(l.slice(1), function (s, i) { return "M" + walk(l[i].id, s.id).map(function (k) { return spot(k).join(" "); }).join("L"); }) + '"/>';
+      }
+      function ground() {
+        var B = M.base;
+        return each(["road", "plaza", "path", "green", "lawn", "build", "water"], function (k) { return '<path class="pm-g-' + k + '" d="' + B[k] + '"/>'; }) +
+          '<path class="pm-g-track" d="' + B.track + '"/><path class="pm-g-lane" d="' + B.track + '"/><path class="pm-g-rail" d="' + B.rail + '"/><path class="pm-g-rail is-in" d="' + B.rail + '"/>' +
+          each(B.trees, function (t) { return '<g transform="translate(' + t[0] + " " + t[1] + ')"><path class="ic cm-f-tree" d="M0 -13c6 0 8 8 1 11c-9 1 -10 -8 -1 -11Z"/><path class="ic" d="M0 -2v5"/></g>'; });
+      }
       function svg(l) {
         function dot(k) {
-          var q = pin(k), i = l.map(function (s) { return s.id; }).indexOf(k), r = P.rides[k];
+          var q = pin(k), i = l.map(function (s) { return s.id; }).indexOf(k), r = P.rides[k], x = q[0], y = q[1];
           return '<g class="pm-p' + (r ? "" : " is-place") + (M.dash.indexOf(k) >= 0 ? " is-dash" : "") + (k === cur ? " is-on" : "") + (l.length && i < 0 ? " is-off" : "") + '" data-pm="' + k + '" role="button" tabindex="0" aria-label="' + attr((r || M.places[k]).n) + '">' +
-            '<rect x="' + (q[0] - 23) + '" y="' + (q[1] - 20) + '" width="46" height="43"/><circle cx="' + q[0] + '" cy="' + (q[1] - 5) + '" r="13.5"/>' + tx("pm-i", q[0], q[1], q[3]) + tx("pm-t", q[0], q[1] + 20, q[2]) +
-            (i < 0 ? "" : '<circle class="pm-b" cx="' + (q[0] + 13) + '" cy="' + (q[1] - 14) + '" r="7.5"/>' + tx("pm-n", q[0] + 13, q[1] - 10.5, i || M.start)) + "</g>";
+            '<rect x="' + (x - 34) + '" y="' + (y - 28) + '" width="68" height="74"/><circle class="cm-dot' + (r ? "" : " cm-blob-green") + '" cx="' + x + '" cy="' + y + '" r="24"/><g transform="translate(' + x + " " + y + ') scale(1.05)">' + (PM_IC[k] || PM_IC[PM_AS[k]] || ICON[PM_AS[k]]) + "</g>" +
+            tx("cm-n", x, y + 42, q[2]) + (i < 0 ? "" : '<circle class="cm-no" cx="' + (x + 20) + '" cy="' + (y - 20) + '" r="13"/>' + tx("cm-no-t", x + 20, y - 14.5, i || M.start)) + "</g>";
         }
-        return '<svg class="pm-svg" viewBox="0 0 360 560" role="group" aria-label="' + attr(M.title) + '">' +
-          each(M.zones, function (z) { return '<path class="pm-z is-' + z[0] + '" d="' + z[4] + '"/>'; }) + each(M.zones, function (z) { return tx("pm-zn", z[2], z[3], z[1]); }) +
-          each(M.wc, function (w) { return tx("pm-wc", w[0], w[1] + 5, "🚻") + (w[2] ? tx("pm-k", w[0], w[1] + 14, M.keys[1][0]) : ""); }) +
-          line("pm-l", l) + (idx(l) < 0 ? "" : line("pm-l is-next", l.slice(idx(l), idx(l) + 2))) +
-          each(Object.keys(M.places).concat(Object.keys(M.pins)), dot) + "</svg>";
+        return '<svg class="pm-svg" viewBox="0 0 600 1010" role="group" aria-label="' + attr(M.title) + '">' + ground() +
+          each(M.zones, function (z) { return tx("pm-zn is-" + z[0], z[2], z[3], z[1]); }) +
+          each(M.wc, function (w) { return '<g class="pm-wc" transform="translate(' + w[0] + " " + w[1] + ')"><rect x="-14" y="-11" width="28" height="22" rx="6"/>' + tx("", 0, 5.5, "WC") + (w[2] ? tx("pm-k", 0, 26, M.keys[1][0]) : "") + "</g>"; }) +
+          line("cm-route", l) + (idx(l) < 0 ? "" : line("cm-route is-next", l.slice(idx(l), idx(l) + 2))) +
+          each(Object.keys(M.places).concat(Object.keys(M.pins)), dot) +
+          '<g class="cm-north" transform="translate(40 60) rotate(90)"><path class="cm-ink" d="M0 -20L6 4L0 0L-6 4Z"/><path class="ic" d="M0 0L6 4L0 22L-6 4"/></g>' + tx("cm-s", 76, 65, "N") +
+          '<path class="cm-bar" d="M24 984v7h114v-7"/>' + tx("cm-s", 81, 978, "50 m") + "</svg>";
       }
       function info(l) {
         var r = P.rides[cur], o = r || M.places[cur], i = idx(l), no = r && M.pins[cur][4];
@@ -2792,12 +2891,14 @@
       function draw() {
         var l = stops();
         dlg.querySelector(".pl-city").innerHTML = each([{ t: M.all }].concat(R.routes), function (x, i) { return '<button type="button" data-pmv="' + (i - 1) + '" aria-pressed="' + (i - 1 === v) + '">' + x.t + "</button>"; });
-        dlg.querySelector(".pm-map").innerHTML = svg(l);
+        var box = dlg.querySelector(".pm-map"), me = box.querySelector(".cm-me");
+        box.innerHTML = svg(l);
+        if (me) box.firstChild.appendChild(me);
         dlg.querySelector(".pm-info").innerHTML = info(l);
       }
       dlg.className = "teampick fp-dlg pm-dlg";
-      dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button><p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip +
-        '</p><div class="pl-city" role="group" aria-label="' + R.pick + '"></div><div class="pm-map"></div><p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) +
+      dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button>' + mapTabs("@lego") + '<p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip +
+        '</p><div class="pl-city" role="group" aria-label="' + R.pick + '"></div><figure class="citymap pm-fig" data-bb="' + M.bb.join(",") + '" data-aff="' + M.aff.join(",") + '"><div class="pm-map"></div><figcaption><button type="button" class="cm-locate">' + T.mapMe.btn + '</button><span class="fine cm-me-st" hidden></span></figcaption></figure><p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) +
         '</p><p class="fine">' + M.note + ' <a class="inline-link" href="' + attr(M.href) + '" target="_blank" rel="noopener noreferrer">' + M.official + ' ↗</a></p></div><div class="pm-info" aria-live="polite"></div>';
       function pick(k) { cur = k; draw(); var g = dlg.querySelector('[data-pm="' + k + '"]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: "center", behavior: "smooth" }); }
       dlg.addEventListener("click", function (e) {
@@ -2817,7 +2918,10 @@
       draw();
       dlg.showModal();
       if (id) pick(id);
+      tabsIn(dlg);
+      T.mapFollow(dlg, dlg.querySelector(".pm-fig"));
     }
+    T.openMap["@lego"] = function () { openMap(""); };
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-pkm]");
       if (b) openMap(b.getAttribute("data-pkm"));
@@ -2962,12 +3066,21 @@
     }
     function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " 公里"; }
     function mark(fig, lat, lon) {
-      var b = fig.getAttribute("data-bb").split(",").map(Number), wh = fig.getAttribute("data-wh").split(",").map(Number);
-      var s = b[0], w = b[1], n = b[2], e = b[3], cos = Math.cos((s + n) / 2 * Math.PI / 180), K = wh[0] / ((e - w) * cos);
-      var x = (lon - w) * cos * K, y = (n - lat) * K, svg = fig.querySelector("svg"), st = fig.querySelector(".cm-me-st"), old = svg.querySelector(".cm-me");
+      var b = fig.getAttribute("data-bb").split(",").map(Number), svg = fig.querySelector("svg"), st = fig.querySelector(".cm-me-st"), old = svg.querySelector(".cm-me");
+      var s = b[0], w = b[1], n = b[2], e = b[3], cos = Math.cos((s + n) / 2 * Math.PI / 180), af = fig.getAttribute("data-aff"), wh, x, y, x0 = 0, y0 = 0;
+      if (af) {
+        /* 不是正北朝上的圖（市場、樂園）：x = (緯度差)×a2 + (經度差)×a3 + a4，y 同理用 a5–a7 */
+        var a = af.split(",").map(Number), v = svg.viewBox.baseVal;
+        x = (lat - a[0]) * a[2] + (lon - a[1]) * a[3] + a[4]; y = (lat - a[0]) * a[5] + (lon - a[1]) * a[6] + a[7];
+        wh = [v.width, v.height]; x0 = v.x; y0 = v.y;
+      } else {
+        wh = fig.getAttribute("data-wh").split(",").map(Number);
+        var K = wh[0] / ((e - w) * cos);
+        x = (lon - w) * cos * K; y = (n - lat) * K;
+      }
       if (old) old.remove();
       st.hidden = false;
-      if (x < 0 || x > wh[0] || y < 0 || y > wh[1]) {
+      if (x < x0 || x > x0 + wh[0] || y < y0 || y > y0 + wh[1]) {
         var cl = (s + n) / 2, co = (w + e) / 2, dx = (lon - co) * 111320 * cos, dy = (lat - cl) * 111320;
         st.textContent = M.out.replace("{d}", far(Math.sqrt(dx * dx + dy * dy)));
         return;
@@ -2976,7 +3089,7 @@
       st.hidden = true;
       var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("class", "cm-me");
-      g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
+      g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")" + (af ? " scale(" + (wh[0] / 600).toFixed(2) + ")" : ""));
       g.innerHTML = '<circle class="cm-me-pulse" r="16"/><circle class="cm-me-dot" r="11"/><text class="cm-me-t" y="-22" text-anchor="middle">' + M.here + "</text>";
       svg.appendChild(g);
     }
@@ -2988,6 +3101,7 @@
       function then(fn) { setTimeout(fn, Math.max(0, 600 - (Date.now() - t0))); }
       where(function (lat, lon) {
         fig._at = Date.now();
+        if (fig._follow) fig._follow();
         then(function () {
           mark(fig, lat, lon);
           var me = fig.querySelector(".cm-me"), r = me && me.getBoundingClientRect();
@@ -2999,7 +3113,7 @@
     }
     document.addEventListener("click", function (e) {
       var b = e.target.closest(".cm-locate");
-      if (b) { e.preventDefault(); locate(b.closest(".citymap")); }
+      if (b) { e.preventDefault(); locate(b.closest("[data-bb]")); }
     });
     /* 已經允許過定位：地圖捲進畫面就自動標 */
     function auto() {
@@ -3011,7 +3125,18 @@
     }
     if (testAt) auto();
     else if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "geolocation" }).then(function (r) { if (r.state === "granted") auto(); }, function () {});
-    T.mapMark = mark; T.mapWhere = where; T.mapTestAt = testAt;
+    /* 市場、樂園的跳窗：手機允許過定位（或按過「我在哪」）就讓紅點跟著走，關掉就停；不在範圍不寫字 */
+    function followIn(dlg, fig) {
+      var id = null;
+      function at(lat, lon) { mark(fig, lat, lon); if (!fig.querySelector(".cm-me")) fig.querySelector(".cm-me-st").hidden = true; }
+      fig._follow = function () {
+        if (id === null && dlg.open && !testAt && navigator.geolocation) id = navigator.geolocation.watchPosition(function (p) { at(p.coords.latitude, p.coords.longitude); }, function () {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+      };
+      dlg.addEventListener("close", function () { if (id !== null) navigator.geolocation.clearWatch(id); });
+      if (testAt) at(+testAt[1], +testAt[2]);
+      else if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "geolocation" }).then(function (r) { if (r.state === "granted") fig._follow(); }, function () {});
+    }
+    T.mapMark = mark; T.mapWhere = where; T.mapTestAt = testAt; T.mapFollow = followIn;
   })();
 
   /* ---------- 逛街地圖 ----------
@@ -3022,9 +3147,11 @@
   (function () {
     var S = T.shopMap, dlg = null, watch = null, cur = null;
     function maps() { return (T.itinerary.walkMaps || []).concat(T.transport.cityMaps || []).filter(function (m) { return m && m.bbox; }); }
+    /* 市場、樂園有自己的跳窗，人在裡面就改開那張 */
+    var ROOMS = [{ id: "@market", bbox: T.market.bb }, { id: "@lego", bbox: T.park.route.map.bb }];
     function inside(m, lat, lon) { return lat >= m.bbox[0] && lat <= m.bbox[2] && lon >= m.bbox[1] && lon <= m.bbox[3]; }
     function pick(lat, lon) {
-      return maps().filter(function (m) { return inside(m, lat, lon); })
+      return maps().concat(ROOMS).filter(function (m) { return inside(m, lat, lon); })
         .sort(function (a, b) { return (a.bbox[2] - a.bbox[0]) * (a.bbox[3] - a.bbox[1]) - (b.bbox[2] - b.bbox[0]) * (b.bbox[3] - b.bbox[1]); })[0] || null;
     }
     /* 店家標籤：店家總表勾了「逛街地圖」的店都標（沒有總表時退回待購清單裡有東西的店）。
@@ -3145,9 +3272,11 @@
       box.querySelector("summary").textContent = S.plan + "・" + (d === today ? T.itinerary.todayCard.today + " " : "") + d.date + "（" + d.wd + "）" + d.title;
       box.querySelector(".sm-pl").innerHTML = html;
     }
+    function tabs(id) { dlg.querySelector(".sm-tabs").innerHTML = mapTabs(id); tabsIn(dlg); }
     function show(m) {
       cur = m;
       plan(m);
+      tabs(m.id);
       /* 分類按鈕換個 name，免得跟頁面上同一張圖的按鈕變成同一組 */
       dlg.querySelector(".sm-map").innerHTML = cityMap(m).replace(/name="cmf-/g, 'name="smf-');
       var fig = dlg.querySelector(".citymap"), wh = fig.getAttribute("data-wh").split(",").map(Number);
@@ -3159,6 +3288,7 @@
     var pinned = false;   /* 從今天卡打開時固定在那天的圖，不跟著位置換圖 */
     function update(lat, lon) {
       var st = dlg.querySelector(".sm-st");
+      if (!dlg.open) return;
       if (pinned && cur) {
         var fig = dlg.querySelector(".citymap");
         T.mapMark(fig, lat, lon);
@@ -3170,6 +3300,7 @@
       if (!cur || !inside(cur, lat, lon)) {
         var m = pick(lat, lon);
         if (!m && !cur) { st.textContent = S.none; dlg.querySelector(".sm-map").innerHTML = ""; return; }
+        if (m && m.id[0] === "@") { dlg.close(); T.openMap[m.id](); return; }
         if (m) show(m);
       }
       st.textContent = "";
@@ -3219,7 +3350,7 @@
       if (!dlg) {
         dlg = document.createElement("dialog");
         dlg.className = "teampick shopmap";
-        dlg.innerHTML = '<div class="tp-in"><h2>' + S.btn + '</h2><div class="sm-map"></div><p class="fine sm-st"></p>' +
+        dlg.innerHTML = '<div class="tp-in"><h2>' + S.btn + '</h2><div class="sm-tabs"></div><div class="sm-map"></div><p class="fine sm-st"></p>' +
           '<details class="sm-plan" open hidden><summary></summary><div class="sm-pl"></div></details>' +
           '<div class="lg-b"><button type="button" class="sm-me">' + S.me + '</button><button type="button" class="sm-around">📍 ' + T.transport.places.around.btn + '</button><button type="button" class="sm-x">' + S.close + "</button></div></div>";
         document.body.appendChild(dlg);
@@ -3232,12 +3363,14 @@
           if (e.target.closest(".sm-x") || e.target === dlg) dlg.close();
         });
       }
+      stop();
       cur = null;
+      tabs("");
       dlg.querySelector(".sm-map").innerHTML = "";
       dlg.querySelector(".sm-plan").hidden = true;
       dlg.querySelector(".sm-st").textContent = S.locating;
-      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
-      var fixed = mapId ? maps().filter(function (m) { return m.id === mapId; })[0] : null;
+      if (!dlg.open) dlg.showModal();
+      var fixed = mapId ? drawn(mapId) : null;
       pinned = !!fixed;
       if (fixed) show(fixed);
       var bad = function () { dlg.querySelector(".sm-st").textContent = T.mapMe.noLoc; };
@@ -3245,6 +3378,7 @@
       watch = navigator.geolocation.watchPosition(function (p) { update(p.coords.latitude, p.coords.longitude); }, bad, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
     }
     document.addEventListener("click", function (e) { var b = e.target.closest(".shopmap-go"); if (b) open(b.getAttribute("data-map")); });
+    T.openMap.walk = open;
   })();
 
   /* ---------- 右下角的浮動按鈕（登入的家人才有，每一頁都看得到） ----------

@@ -2439,23 +2439,39 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 .pk-r{flex:1 1 220px;min-width:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;line-height:1.5;padding:6px 0;border-top:1px dashed var(--rule);color:var(--ink);} .pk-r button{flex-basis:100%;font:inherit;font-size:14.5px;font-weight:700;text-align:left;padding:0;border:0;background:none;color:inherit;cursor:pointer;}
 /* 園區小地圖：圖在中間，選到的設施資料固定在彈窗最下面 */
 .pk-mapgo{font:inherit;font-size:15px;font-weight:700;margin:14px 0 0;padding:8px 20px;border:var(--line);border-radius:99px;background:var(--mustard);color:var(--pastel-ink);cursor:pointer;}
-.pk-maps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;} .pk-maps .pk-mapgo{margin:0;} .pk-mapgo.is-alt{background:var(--card);color:var(--ink);text-decoration:none;}
+.pk-maps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;} .pk-maps .pk-mapgo{margin:0;text-decoration:none;} .pk-mapgo.is-alt{background:var(--card);color:var(--ink);}
 .pm-dlg .pl-city{margin:8px 0 10px;}
-.pm-svg{display:block;width:100%;max-width:460px;margin:0 auto;background:var(--map-land);border:var(--line);border-radius:var(--r);}
-.pm-svg text{font-family:var(--round);text-anchor:middle;fill:var(--ink);}
-.pm-z{stroke-width:46;stroke-linejoin:round;stroke-linecap:round;opacity:.5;}
-.pm-z.is-ninja{fill:var(--salmon);stroke:var(--salmon);} .pm-z.is-knight{fill:#c3b3e0;stroke:#c3b3e0;} .pm-z.is-city,.pm-z.is-pirate{fill:var(--sky);stroke:var(--sky);}
-.pm-z.is-adv{fill:var(--mustard);stroke:var(--mustard);} .pm-z.is-brick{fill:#f3bd8b;stroke:#f3bd8b;} .pm-z.is-factory{fill:var(--green);stroke:var(--green);}
-:root[data-theme="dark"] .pm-z{opacity:.3;}
-.pm-svg .pm-zn{font-size:12px;font-weight:700;fill:var(--salmon-ink);paint-order:stroke;stroke:var(--map-land);stroke-width:3px;}
-.pm-svg .pm-wc{font-size:13px;} .pm-svg .pm-k{font-size:8px;}
-.pm-l{fill:none;stroke:var(--salmon-ink);stroke-width:2.5;stroke-dasharray:5 4;stroke-linejoin:round;opacity:.3;} .pm-l.is-next{stroke-width:4;stroke-dasharray:none;opacity:1;}
+/* 樂園小地圖：圖示、字、路線沿用散步地圖的 .citymap，這裡只放園區才有的地形 */
+.pm-fig{margin:0 auto;max-width:560px;}
+.pm-fig figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;}
+.pm-svg{display:block;width:100%;}
+.pm-svg text{text-anchor:middle;}
+.pm-svg [class^="pm-g-"]{stroke-linejoin:round;stroke-linecap:round;}
+.pm-g-road{fill:none;stroke:var(--map-road);stroke-width:16;}
+.pm-g-plaza{fill:var(--map-road);stroke:var(--map-road);stroke-width:5;} .pm-g-path{fill:none;stroke:var(--map-road);stroke-width:10;}
+.pm-g-green,.pm-g-lawn{fill:#cfe6b8;} .pm-g-lawn{fill:#dcebc6;}
+.pm-g-build{fill:#eadcc2;stroke:#cdb993;stroke-width:1.5;}
+.pm-g-water{fill:var(--wash);stroke:var(--water);stroke-width:2.5;}
+.pm-g-track{fill:none;stroke:#b5aea3;stroke-width:9;} .pm-g-lane{fill:none;stroke:#fffdf7;stroke-width:1.2;stroke-dasharray:5 5;}
+.pm-g-rail{fill:none;stroke:var(--ink);stroke-width:6;} .pm-g-rail.is-in{stroke:#8cc46c;stroke-width:2.8;}
+:root[data-theme="dark"] .pm-g-green,:root[data-theme="dark"] .pm-g-lawn{fill:#3f5236;} :root[data-theme="dark"] .pm-g-build{fill:#4a4339;stroke:#6b6152;} :root[data-theme="dark"] .pm-g-track{stroke:#6d665c;}
+.pm-svg .cm-n{font-size:18px;}
+.pm-svg .pm-zn{font-size:20px;font-weight:700;letter-spacing:.1em;fill:var(--salmon-ink);}
+.pm-wc rect{fill:var(--sky);stroke:var(--edge);stroke-width:2;} .pm-svg .pm-wc text{font-size:14px;font-weight:700;fill:var(--pastel-ink);stroke:none;}
+.pm-svg .pm-wc .pm-k{font-size:14px;fill:var(--ink);stroke:var(--map-land);}
 .pm-p{cursor:pointer;outline:none;} .pm-p rect{fill:transparent;}
-.pm-p circle{fill:#fffdf7;stroke:var(--edge);stroke-width:2;} .pm-p.is-place circle{fill:#dcecd0;} .pm-p.is-dash circle{stroke-dasharray:4 3;}
-.pm-svg .pm-i{font-size:15px;} .pm-svg .pm-t{font-size:10.5px;font-weight:700;paint-order:stroke;stroke:var(--map-land);stroke-width:2.5px;stroke-linejoin:round;}
-.pm-p.is-off{opacity:.38;}
-.pm-p.is-on{opacity:1;} .pm-p.is-on circle:not(.pm-b),.pm-p:focus-visible circle:not(.pm-b){fill:var(--mustard);stroke-width:3.5;}
-.pm-p circle.pm-b{fill:var(--salmon-ink);stroke:var(--card);stroke-width:1.5;stroke-dasharray:none;} .pm-svg .pm-n{font-size:9.5px;font-weight:700;fill:var(--card);}
+.pm-p.is-dash .cm-dot{stroke-dasharray:6 5;}
+.pm-p.is-off{opacity:.35;} .pm-p.is-on{opacity:1;}
+.citymap .pm-p.is-on .cm-dot,.citymap .pm-p:focus-visible .cm-dot{fill:var(--mustard);stroke-width:4.5;}
+.pm-svg .cm-route{stroke-linejoin:round;stroke-linecap:round;opacity:.55;} .pm-svg .cm-route.is-next{stroke-width:8;stroke-dasharray:none;opacity:1;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pm-g-green,:root:not([data-theme="light"]) .pm-g-lawn{fill:#3f5236;} :root:not([data-theme="light"]) .pm-g-build{fill:#4a4339;stroke:#6b6152;} :root:not([data-theme="light"]) .pm-g-track{stroke:#6d665c;}}
+/* 地圖切換列（逛街地圖、市場、樂園三個跳窗共用）：一排，左右滑 */
+.mt-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;} .mt-row::-webkit-scrollbar{display:none;}
+.mt-row button,.mt-row a{flex:none;font:inherit;font-size:14px;font-weight:700;padding:5px 14px;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer;}
+.mt-row [aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
+.fp-dlg .mt-row{margin-right:52px;}
+.mk-fig{margin:0;} .mk-fig figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;}
+.mk-fig .cm-locate{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:2px 10px;cursor:pointer;}
 .pm-info{position:sticky;bottom:0;padding:10px 16px 12px;border-top:var(--line);background:var(--card);font-size:14px;line-height:1.6;}
 .pm-info p{margin:0;} .pm-info small{font-size:12px;color:var(--muted);} .pm-info .pm-h{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:16px;}
 .pm-info .pm-w{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;}
