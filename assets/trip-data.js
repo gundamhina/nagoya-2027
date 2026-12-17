@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.105",
+  ver: "v3.106",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -169,10 +169,10 @@ window.TRIP = {
   people: { families: [] },
 
   /* 手繪地圖（v3.104 前叫逛街地圖）：自動打開所在的示意地圖、紅點跟著走、標出要買的店 */
-  shopMap: { btn: "手繪地圖", leadPre: "金澤、高山、名古屋、市場、樂高樂園…全部地圖都在這", plan: "當天行程", lead: "街上、市場、樂園都在這。自動打開你在的那張，紅點跟著走", locating: "找位置中…", none: "你不在這些地圖的範圍，點上面選一張看。",
+  shopMap: { btn: "手繪地圖", leadPre: "金澤、高山、名古屋、市場、樂高樂園…全部地圖都在這", plan: "當天行程", spots: "圖上的地方・{n} 個", lead: "街上、市場、樂園都在這。自動打開你在的那張，紅點跟著走", locating: "找位置中…", none: "你不在這些地圖的範圍，點上面選一張看。",
     /* 上面那排（我們畫的圖全部在這）：代號是示意地圖的 id，沒登入、讀不到的那張不列；@market 近江町市場、@lego 樂高樂園各有自己的跳窗。水族館、磁浮鐵道館、鈴鹿接在後面，連官方地圖 */
     tabs: [["kanazawa", "金澤"], ["@market", "近江町市場"], ["takayama", "高山"], ["shirakawa", "合掌村"], ["nagoya", "名古屋"], ["sakae", "榮"], ["@lego", "樂高樂園"], ["kanazawa-arrival", "金澤車站到住處"], ["stay-kz", "金澤住處附近"], ["stay-b", "名古屋住處附近"]],
-    buy: "要買 {n} 樣", all: "共 {n} 樣", back: "返回", zoomIn: "放大", zoomOut: "縮小", me: "◎ 回到我",
+    buy: "要買 {n} 樣", all: "共 {n} 樣", back: "返回", zoomIn: "放大", zoomOut: "縮小", me: "◎ 回到我", grab: "拉開或收起清單",
     nav: "🗺 走路導航（Google 地圖）", list: "🛍 看這家店的購物清單", noList: "待購清單裡沒有這家店要買的。", cancel: "取消", finding: "正在找附近的分店…（{i}/{n}）" },
   /* 示意地圖上的「我在哪」 */
   mapMe: { btn: "📍 我在哪", here: "你在這", busy: "找位置中…", out: "你不在這張圖的範圍，離圖的中心大約 {d}", noLoc: "抓不到位置，打開手機定位再試一次", found: "找到了，看圖上的紅點「你在這」", denied: "手機沒讓這個網站用定位。到手機設定打開瀏覽器的定位，再按一次" },
@@ -345,7 +345,7 @@ window.TRIP = {
     note: "公休和時間出發前再確認。",
     tabs: ["簡化版", "官方地圖"],
     /* 官方地圖的圖檔（2026 年 8 月版）；換新版時換圖、改 src 說明 */
-    official: { img: "assets/food/ohmicho-map.jpg", tip: "每一家店都有。點圖放大那一塊，可以拖著看，再點一下縮回。", src: "圖：近江町市場商店街振興組合，2026 年 8 月版", links: [["官網看最新版", "https://ohmicho-ichiba.com/guidemap/"], ["英文版", "https://ohmicho-ichiba.com/foreignmap/"]] }
+    official: { img: "assets/food/ohmicho-map.jpg", tip: "每一家店都有。", src: "圖：近江町市場商店街振興組合，2026 年 8 月版", links: [["官網看最新版", "https://ohmicho-ichiba.com/guidemap/"], ["英文版", "https://ohmicho-ichiba.com/foreignmap/"]] }
   },
 
   /* ---------- 緊急 ----------
