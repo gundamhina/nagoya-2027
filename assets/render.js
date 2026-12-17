@@ -156,7 +156,8 @@
     var cell = function (ic, t, n, bar, pct) {
       return '<span class="qi">' + ic + '</span><span class="qt">' + t + '</span><span class="qn pt">' + n + "</span>" + (bar ? '<span class="pbar"><i' + (pct ? ' style="width:' + pct + '%"' : "") + "></i></span>" : "");
     };
-    return '<div class="qrow qp">' +
+    /* 逛街地圖行前也放（旅途中那顆在 shopnear）：先看圖熟悉路線 */
+    return '<div class="qrow qm"><button type="button" class="qb qb-wide shopmap-go"><span class="qi">🗺</span><span class="qt">' + T.shopMap.btn + '</span><span class="qn">' + T.shopMap.leadPre + "</span></button></div>" + '<div class="qrow qp">' +
       '<a class="qb" href="#itinerary" data-jump="td-sec" data-prog="todo">' + cell("📝", Q.todo, "", true) + "</a>" +
       '<a class="qb" href="#prep" data-jump="pk-sec" data-prog="pack">' + cell("🧳", Q.pack, "", true) + "</a>" +
       '<a class="qb" href="#journey" data-jump="v2-ground">' + cell("📌", Q.open, o.left ? Q.openOf.replace("{n}", o.left) : Q.openNone, true, o.total ? Math.round((o.total - o.left) / o.total * 100) : 0) + "</a>" +
@@ -3370,6 +3371,8 @@
       dlg.querySelector(".sm-plan").hidden = true;
       dlg.querySelector(".sm-st").textContent = S.locating;
       if (!dlg.open) dlg.showModal();
+      /* 出發前人在台灣，沒有一張對得上，直接開第一張，不要留空白 */
+      if (!mapId && beforeTrip()) mapId = T.shopMap.tabs.map(function (t) { return t[0]; }).filter(drawn)[0];
       var fixed = mapId ? drawn(mapId) : null;
       pinned = !!fixed;
       if (fixed) show(fixed);

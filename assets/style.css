@@ -2327,6 +2327,7 @@ select{font:inherit;color:var(--ink);background-color:var(--card);border:2px sol
 @media (prefers-reduced-motion:reduce){.cm-me .cm-me-pulse{animation:none;}}
 /* 首頁快捷的逛街地圖：橫跨兩欄 */
 .qb.qb-wide{grid-column:1 / -1;background:var(--mustard-2);}
+.qrow.qm{margin-bottom:8px;}
 /* 我在這家店：猜到店之後按鈕變綠，店名放大 */
 .qb.qb-here{background:var(--card);}
 .qb.qb-here.is-found{background:var(--green-2);}

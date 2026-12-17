@@ -2,7 +2,7 @@
  * 離線用的 service worker：用手機打開過一次網站之後，在日本沒網路也能看行程、地圖、緊急電話。
  *
  * 網頁本身（index.html）先上網抓最新的，抓不到才用快取，所以改版後一連上網就是新版。
- * assets 底下的檔案網址都帶版本號（?v2.xx），內容不會變，直接用快取；同一個檔案換新版本號時，舊的那份刪掉。
+ * assets 底下的檔案網址都帶版本號（?v2.xx），直接用快取（js、css 背景再對一次）；同一個檔案換新版本號時，舊的那份刪掉。
  * 安裝時讀 index.html 和 trip-data.js 裡引用到的檔案先存起來；版本號只在 index.html 改，這裡不用跟著改。
  * Google 字型先用快取，背景再更新。
  * assets/notion-data.js、assets/trip-private.js 是 Cloudflare 即時讀 Notion 產生的（家人登入才拿得到），網址沒有版本號，
@@ -100,6 +100,8 @@ self.addEventListener("fetch", function (e) {
   if (url.origin === self.location.origin) {
     e.respondWith(caches.open(CACHE).then(function (c) {
       return c.match(req).then(function (hit) {
+        /* 程式和樣式：先給存的，背景再跟網站對一次（沒變只回 304）。剛上線那幾秒，新網址可能抓到舊內容，這樣重新整理就會換成對的 */
+        if (hit && /\.(js|css)$/.test(url.pathname)) e.waitUntil(fetch(req.url, { cache: "no-cache" }).then(function (r) { if (r.ok) return c.put(req, r); }).catch(function () {}));
         return hit || fetch(req).then(function (r) {
           if (r.ok) { c.put(req, r.clone()); dropOld(c, req.url); }
           return r;
