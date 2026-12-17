@@ -926,6 +926,72 @@
     return '<div class="mt-row" role="group" aria-label="' + attr(T.shopMap.btn) + '">' + each(T.shopMap.tabs.filter(function (t) { return t[0][0] === "@" || drawn(t[0]); }), function (t) { return '<button type="button" data-mt="' + t[0] + '" aria-pressed="' + (t[0] === on) + '">' + t[1] + "</button>"; }) +
       each(T.park.duo.venues.concat(T.park.suzuka.venues), function (v) { return '<a href="' + attr(v.maps[0].href) + '" target="_blank" rel="noopener noreferrer">' + v.match + " ↗</a>"; }) + "</div>";
   }
+  /* 市場、樂園的視窗跟逛街地圖一樣整頁、同一個標題列，切換時不會忽大忽小；往下捲標題列留在上面 */
+  function mapTop() { return '<div class="mt-top"><button type="button" class="fp-x mt-back">‹ ' + T.shopMap.back + "</button><h2>" + T.shopMap.btn + '</h2><button type="button" class="mt-z" data-zm="0.625" aria-label="' + T.shopMap.zoomOut + '">－</button><button type="button" class="mt-z" data-zm="1.6" aria-label="' + T.shopMap.zoomIn + '">＋</button></div>'; }
+  function mapHead(on) { return '<div class="mt-head">' + mapTop() + mapTabs(on) + "</div>"; }
+  /* 市場、樂園的縮放：兩指、標題列的 － ＋（電腦另有 Ctrl＋滾輪、按住拖）。改 SVG 的 viewBox，最多 5 倍；字和圖示跟著縮小，不會互擋。
+     沒放大時一指照常捲頁面；放大後一指移動地圖，移到底了再滑就捲頁面。
+     樂園重畫會換掉整個 svg，畫完要呼叫 fig._zoom() 套回來；_full 是整張圖的範圍、_k 是圖示縮小的比例，給 mark() 用 */
+  function zoomMap(dlg, fig) {
+    var b = fig.querySelector("svg").viewBox.baseVal, F = { x: b.x, y: b.y, w: b.width, h: b.height }, v = { x: F.x, y: F.y, w: F.w }, p = null, gap = 0, mode = 0, moved = false;
+    fig._full = F; fig._k = 1;
+    function h() { return v.w * F.h / F.w; }
+    function set() {
+      var s = fig.querySelector("svg"), me = s.querySelector(".cm-me"), k = fig._k = Math.max(0.42, Math.min(1, 1.3 * v.w / F.w));
+      v.x = Math.max(F.x, Math.min(F.x + F.w - v.w, v.x)); v.y = Math.max(F.y, Math.min(F.y + F.h - h(), v.y));
+      s.setAttribute("viewBox", [v.x, v.y, v.w, h()].map(function (n) { return n.toFixed(1); }).join(" "));
+      [].forEach.call(s.querySelectorAll(".pm-p,.pm-wc,.pm-zn,.mk-ic,.mk-p,.mk-n,.mk-in,.mk-s,.mk-bn"), function (g) {
+        var c = g.querySelector(".cm-dot") || g, x = c.getAttribute("cx") || c.getAttribute("x") || 0, y = c.getAttribute("cy") || c.getAttribute("y") || 0;
+        if (g.classList.contains("mk-n")) y -= 10;   /* 圓圈裡的數字以圓心縮，不是以字的底線 */
+        if (g._t === undefined) g._t = g.getAttribute("transform") || "";
+        g.setAttribute("transform", g._t + " translate(" + x + " " + y + ") scale(" + k.toFixed(3) + ") translate(" + -x + " " + -y + ")");
+      });
+      if (me) me.setAttribute("transform", me.getAttribute("transform").replace(/ scale.*/, "") + " scale(" + (F.w / 600 * k).toFixed(2) + ")");
+    }
+    function at(x, y) { var r = fig.querySelector("svg").getBoundingClientRect(); return [v.x + (x - r.left) / r.width * v.w, v.y + (y - r.top) / r.height * h()]; }
+    function zoom(k, q) { var w = Math.max(F.w / 5, Math.min(F.w, v.w / k)), f = w / v.w; v.x = q[0] - (q[0] - v.x) * f; v.y = q[1] - (q[1] - v.y) * f; v.w = w; set(); }
+    function pan(dx, dy) { var k = v.w / fig.querySelector("svg").getBoundingClientRect().width; v.x -= dx * k; v.y -= dy * k; set(); }
+    function two(t) { return [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)]; }
+    fig._zoom = set;
+    /* 放大時把某一點移到中間（選設施、我在哪） */
+    fig._see = function (x, y) { if (v.w < F.w) { v.x = x - v.w / 2; v.y = y - h() / 2; set(); } };
+    fig.addEventListener("touchstart", function (e) {
+      if (!e.target.closest("svg")) return;
+      var t = e.touches;
+      if (t.length === 2) { e.preventDefault(); p = two(t); gap = p[2]; } else { p = [t[0].clientX, t[0].clientY]; gap = 0; mode = 0; moved = false; }
+    }, { passive: false });
+    fig.addEventListener("touchmove", function (e) {
+      var t = e.touches, q;
+      if (!p) return;
+      if (t.length === 2 && gap) {
+        e.preventDefault(); q = two(t); pan(q[0] - p[0], q[1] - p[1]); zoom(q[2] / gap, at(q[0], q[1])); p = q; gap = q[2]; moved = true;
+      } else if (t.length === 1 && v.w < F.w) {
+        q = [t[0].clientX, t[0].clientY];
+        var dx = q[0] - p[0], dy = q[1] - p[1];
+        if (!mode) mode = Math.abs(dx) > Math.abs(dy) || (dy > 0 ? v.y > F.y + 1 : v.y < F.y + F.h - h() - 1) ? 1 : 2;
+        if (mode === 2) return;
+        e.preventDefault(); pan(dx, dy); p = q; moved = true;
+      }
+    }, { passive: false });
+    fig.addEventListener("touchend", function (e) { var t = e.touches; gap = 0; p = t.length ? [t[0].clientX, t[0].clientY] : null; mode = t.length ? 1 : 0; });
+    var m = null;
+    fig.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.target.closest("svg")) { m = [e.clientX, e.clientY]; moved = false; } });
+    dlg.addEventListener("pointermove", function (e) {
+      if (!m || v.w >= F.w || (!moved && Math.hypot(e.clientX - m[0], e.clientY - m[1]) < 4)) return;
+      pan(e.clientX - m[0], e.clientY - m[1]); m = [e.clientX, e.clientY]; moved = true;
+    });
+    dlg.addEventListener("pointerup", function () { m = null; });
+    fig.addEventListener("wheel", function (e) { if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, at(e.clientX, e.clientY)); } }, { passive: false });
+    /* 拖曳結束那一下不算點設施 */
+    fig.addEventListener("click", function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    dlg.addEventListener("click", function (e) {
+      var z = e.target.closest("[data-zm]"), k = z && +z.getAttribute("data-zm");
+      if (!z) return;
+      /* 市場切到官方地圖時，－ ＋ 是放大、縮回那張圖 */
+      if (!fig.offsetParent) { dlg.querySelector(".mk-zoom").classList.toggle("is-big", k > 1); return; }
+      zoom(k, [v.x + v.w / 2, v.y + h() / 2]);
+    });
+  }
   T.openMap = {};
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-mt]");
@@ -943,8 +1009,8 @@
   });
   T.openMap["@market"] = function () {
     var M = T.market, shops = marketShops(), dlg = document.createElement("dialog");
-    dlg.className = "teampick fp-dlg";
-    dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button>' + mapTabs("@market") + '<p class="sp-floors-h">' + M.title + '</p><div class="fp-tabs">' + each(M.tabs, function (t, i) { return '<button type="button" class="fp-tab" data-mkt="' + i + '" aria-pressed="' + !i + '">' + t + "</button>"; }) + "</div>" +
+    dlg.className = "teampick fp-dlg mapfull";
+    dlg.innerHTML = '<div class="fp-dlg-in">' + mapHead("@market") + '<p class="sp-floors-h">' + M.title + '</p><div class="fp-tabs">' + each(M.tabs, function (t, i) { return '<button type="button" class="fp-tab" data-mkt="' + i + '" aria-pressed="' + !i + '">' + t + "</button>"; }) + "</div>" +
       '<div data-mkp="1" hidden><p class="fine">' + M.official.tip + '</p><div class="mk-zoom"><img class="mk-img" src="' + attr(M.official.img) + '" alt="' + attr(M.tabs[1]) + '" width="1819" height="2560" loading="lazy"></div><p class="fine">' + M.official.src + '</p><p class="mk-of">' +
       each(M.official.links, function (o) { return '<a class="rt-nav" href="' + attr(o[1]) + '" target="_blank" rel="noopener noreferrer">' + o[0] + " ↗</a>"; }) + "</p></div>" +
       '<div data-mkp="0"><p class="fine">' + M.tip + '</p><figure class="mk-fig" data-bb="' + M.bb.join(",") + '" data-aff="' + M.aff.join(",") + '">' + marketSvg(shops) + '<figcaption><button type="button" class="cm-locate">' + T.mapMe.btn + '</button><span class="fine cm-me-st" hidden></span></figcaption></figure>' +
@@ -970,6 +1036,7 @@
     document.body.appendChild(dlg);
     dlg.showModal();
     tabsIn(dlg);
+    zoomMap(dlg, dlg.querySelector(".mk-fig"));
     T.mapFollow(dlg, dlg.querySelector(".mk-fig"));
   };
   /* 店家小卡：超商的多一個連結，跳到美食頁那一家的招牌 */
@@ -2895,13 +2962,14 @@
         var box = dlg.querySelector(".pm-map"), me = box.querySelector(".cm-me");
         box.innerHTML = svg(l);
         if (me) box.firstChild.appendChild(me);
+        if (box.parentNode._zoom) box.parentNode._zoom();
         dlg.querySelector(".pm-info").innerHTML = info(l);
       }
-      dlg.className = "teampick fp-dlg pm-dlg";
-      dlg.innerHTML = '<div class="fp-dlg-in"><button type="button" class="fp-x" aria-label="' + attr(M.close) + '">✕</button>' + mapTabs("@lego") + '<p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip +
+      dlg.className = "teampick fp-dlg mapfull pm-dlg";
+      dlg.innerHTML = '<div class="fp-dlg-in">' + mapHead("@lego") + '<p class="sp-floors-h">' + M.title + '</p><p class="fine">' + M.tip +
         '</p><div class="pl-city" role="group" aria-label="' + R.pick + '"></div><figure class="citymap pm-fig" data-bb="' + M.bb.join(",") + '" data-aff="' + M.aff.join(",") + '"><div class="pm-map"></div><figcaption><button type="button" class="cm-locate">' + T.mapMe.btn + '</button><span class="fine cm-me-st" hidden></span></figcaption></figure><p class="mk-k">' + each(M.keys, function (k) { return "<span>" + k[0] + " " + k[1] + "</span>"; }) +
         '</p><p class="fine">' + M.note + ' <a class="inline-link" href="' + attr(M.href) + '" target="_blank" rel="noopener noreferrer">' + M.official + ' ↗</a></p></div><div class="pm-info" aria-live="polite"></div>';
-      function pick(k) { cur = k; draw(); var g = dlg.querySelector('[data-pm="' + k + '"]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      function pick(k) { cur = k; draw(); var f = dlg.querySelector(".pm-fig"); if (f._see) f._see(pin(k)[0], pin(k)[1]); var g = dlg.querySelector('[data-pm="' + k + '"]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: "center", behavior: "smooth" }); }
       dlg.addEventListener("click", function (e) {
         var g = e.target.closest("[data-pm]"), w = e.target.closest("[data-pmv]"), s = e.target.closest("[data-pms]");
         if (e.target === dlg || e.target.closest(".fp-x")) dlg.close();
@@ -2920,6 +2988,7 @@
       dlg.showModal();
       if (id) pick(id);
       tabsIn(dlg);
+      zoomMap(dlg, dlg.querySelector(".pm-fig"));
       T.mapFollow(dlg, dlg.querySelector(".pm-fig"));
     }
     T.openMap["@lego"] = function () { openMap(""); };
@@ -3073,6 +3142,7 @@
         /* 不是正北朝上的圖（市場、樂園）：x = (緯度差)×a2 + (經度差)×a3 + a4，y 同理用 a5–a7 */
         var a = af.split(",").map(Number), v = svg.viewBox.baseVal;
         x = (lat - a[0]) * a[2] + (lon - a[1]) * a[3] + a[4]; y = (lat - a[0]) * a[5] + (lon - a[1]) * a[6] + a[7];
+        if (fig._full) v = { x: fig._full.x, y: fig._full.y, width: fig._full.w, height: fig._full.h };
         wh = [v.width, v.height]; x0 = v.x; y0 = v.y;
       } else {
         wh = fig.getAttribute("data-wh").split(",").map(Number);
@@ -3090,7 +3160,7 @@
       st.hidden = true;
       var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("class", "cm-me");
-      g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")" + (af ? " scale(" + (wh[0] / 600).toFixed(2) + ")" : ""));
+      g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")" + (af ? " scale(" + (wh[0] / 600 * (fig._k || 1)).toFixed(2) + ")" : ""));
       g.innerHTML = '<circle class="cm-me-pulse" r="16"/><circle class="cm-me-dot" r="11"/><text class="cm-me-t" y="-22" text-anchor="middle">' + M.here + "</text>";
       svg.appendChild(g);
     }
@@ -3105,8 +3175,10 @@
         if (fig._follow) fig._follow();
         then(function () {
           mark(fig, lat, lon);
-          var me = fig.querySelector(".cm-me"), r = me && me.getBoundingClientRect();
+          var me = fig.querySelector(".cm-me"), c = me && fig._see && /translate\(([-\d.]+) ([-\d.]+)\)/.exec(me.getAttribute("transform"));
           if (!me) return;
+          if (c) fig._see(+c[1], +c[2]);
+          var r = me.getBoundingClientRect();
           st.hidden = false; st.textContent = M.found;
           if (r.top < 160 || r.bottom > innerHeight - 20) me.scrollIntoView({ block: "center", behavior: "smooth" });
         });
@@ -3351,17 +3423,19 @@
       if (!dlg) {
         dlg = document.createElement("dialog");
         dlg.className = "teampick shopmap";
-        dlg.innerHTML = '<div class="tp-in"><h2>' + S.btn + '</h2><div class="sm-tabs"></div><div class="sm-map"></div><p class="fine sm-st"></p>' +
+        dlg.innerHTML = '<div class="tp-in">' + mapTop() + '<div class="sm-tabs"></div><div class="sm-map"></div><p class="fine sm-st"></p>' +
           '<details class="sm-plan" open hidden><summary></summary><div class="sm-pl"></div></details>' +
-          '<div class="lg-b"><button type="button" class="sm-me">' + S.me + '</button><button type="button" class="sm-around">📍 ' + T.transport.places.around.btn + '</button><button type="button" class="sm-x">' + S.close + "</button></div></div>";
+          '<div class="lg-b"><button type="button" class="sm-me">' + S.me + '</button><button type="button" class="sm-around">📍 ' + T.transport.places.around.btn + "</button></div></div>";
         document.body.appendChild(dlg);
         dlg.addEventListener("close", stop);
         dlg.addEventListener("click", function (e) {
           var sh = e.target.closest(".cm-shop"), pt = !sh && e.target.closest(".cm-marks a[data-n]");
           if (sh || pt) { e.preventDefault(); ask(sh ? sh.getAttribute("data-shop") : pt.getAttribute("data-n"), (sh || pt).getAttribute("data-q"), sh ? sh.getAttribute("data-shop") : null, pt ? pt.getAttribute("data-sub") : "", !!sh || (pt && pt.getAttribute("data-icon") === "shop")); return; }
           if (e.target.closest(".sm-me")) { follow = true; centerMe(2); return; }
+          var z = e.target.closest("[data-zm]");
+          if (z) { if (vb) { follow = false; zoomAt(+z.getAttribute("data-zm"), vb.x + vb.w / 2, vb.y + vb.h / 2); } return; }
           if (e.target.closest(".sm-around")) { dlg.close(); var a = document.getElementById("shoparound"); if (a) a.click(); return; }
-          if (e.target.closest(".sm-x") || e.target === dlg) dlg.close();
+          if (e.target.closest(".mt-back") || e.target === dlg) dlg.close();
         });
       }
       stop();
