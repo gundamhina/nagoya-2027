@@ -5155,7 +5155,18 @@
         var go = (st.want || []), goMine = !!me && go.indexOf(me) >= 0;
         var goBtn = skip || !st.id ? "" : !me || !live ? "" :
           '<button type="button" class="sp-go" data-goid="' + attr(st.id) + '" aria-pressed="' + goMine + '">' + (goMine ? V.goOn : V.go) + "</button>";
-        var goLine = skip || !go.length ? "" : '<span class="sp-shop-g">' + V.goOf + go.join("、") + "</span>";
+        var goLine = skip || !go.length ? "" : '<span class="sp-shop-g">' + V.goOf + go.join("・") + "</span>";
+        /* 商場：上面那排數字只算商品，看不出裡面幾家店有人想逛，所以另外列一行 */
+        function wantOf(p) { return store(p.shop).want || []; }
+        var goIn = o.g ? o.g.br.filter(function (p) { return wantOf(p).length; }).length : 0;
+        var goInMine = o.g && me ? o.g.br.filter(function (p) { return wantOf(p).indexOf(me) >= 0; }).length : 0;
+        var goInLine = !goIn ? "" : '<span class="sp-shop-g">' + V.mallGo.replace("{n}", goIn) + (goInMine ? V.mallGoMine.replace("{n}", goInMine) : "") + "</span>";
+        /* 評分、價位、大概多少：Notion 沒填就整行不出現 */
+        var facts = [];
+        if (st.rate) facts.push(V.rateT.replace("{n}", st.rate));
+        if (V.priceT[st.price]) facts.push(V.priceT[st.price]);
+        if (st.spend) facts.push(st.spend);
+        var factLine = facts.length ? '<span class="sp-shop-f">' + facts.join("・") + "</span>" : "";
         if (!skip) {
           if (taxCo(st)) tax.push(st.co + " " + taxCo(st).app.tag);
           if (st.fee) tax.push(X.fee + " " + st.fee.replace(/（.*?）/g, "")); else if (!taxCo(st)) tax.push(V.noTax);
@@ -5175,8 +5186,8 @@
         return '<details class="sp-shop' + (o.g ? " sp-mall" : o.key ? " sp-inner" : "") + '" data-shopd="' + attr(key) + '"' + (openShops[key] ? " open" : "") + "><summary>" +
           (skip ? "" : logoBox(st, kindsOf(s))) +
           '<b class="sp-shop-n">' + s + "</b>" + (o.floor ? '<span class="sp-flr">📍 ' + o.floor + "</span>" : "") + (!o.key && kindsOf(s).length ? '<span class="sp-kinds">' + each(kindsOf(s), function (k) { return "<i>" + kindTxt(k) + "</i>"; }) + "</span>" : "") + (o.key ? "" : intro) +
-          '<span class="sp-shop-c">' + (o.g ? (o.g.br.length ? V.mallIn.replace("{n}", o.g.br.length) + "・" : "") + (n.length ? V.mallBuy.replace("{n}", n.length) : V.mallNone) : n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? V.mine.replace("{n}", my) : "") + "</span>" +
-          goLine + (o.key ? "" :
+          '<span class="sp-shop-c">' + (o.g ? (o.g.br.length ? V.mallIn.replace("{n}", o.g.br.length) + "・" : "") + (n.length ? V.mallBuy.replace("{n}", n.length) : V.mallNone) : n.length ? V.buy.replace("{n}", n.length) : V.buyNone) + (my ? "<b>" + V.mine.replace("{n}", my) + "</b>" : "") + "</span>" +
+          factLine + goLine + goInLine + (o.key ? "" :
           (tax.length ? '<span class="sp-shop-t">🧾 ' + tax.join("・") + "</span>" : "") +
           ((o.where || []).length ? mallLine(o.where) : "") +
           (skip || (o.where || []).length && !tripOf(s).br.length ? "" : tripLine(s)) +
@@ -5201,9 +5212,11 @@
       homeCell();
       box.innerHTML = (stale && savedAt ? '<p class="sp-msg">' + S.staleAt.replace("{t}", savedTime(savedAt)) + "</p>" : "") + (msg ? '<p class="sp-msg">' + msg + "</p>" : "") +
         (pending ? '<form class="sp-pass"><label>' + S.pass + '<input name="p" type="password" autocomplete="current-password"></label><button type="submit">' + S.passOk + '</button><p class="fine">' + S.passHint + "</p></form>" : "") +
-        (items.length ? '<div class="pl-city sp-view"><button type="button" data-v="shop" aria-pressed="' + byShop + '">' + S.byShop.shop + "<b>" + shopList().n + "</b></button>" +
+        /* 「店家」那顆裡面再放一個「照商場分」的開關：開關是另一個元素，不能包在 button 裡，所以外面那層改成 div，裡面兩個並排 */
+        (items.length ? '<div class="pl-city sp-view"><div class="sp-vtab" aria-pressed="' + byShop + '"><button type="button" data-v="shop">' + S.byShop.shop + "<b>" + shopList().n + "</b></button>" +
+          (byShop ? '<label class="sp-sw"><input type="checkbox" data-t="mall"' + (flat ? "" : " checked") + '><span class="sw"></span>' + (flat ? S.byShop.byFlat : S.byShop.byMall) + "</label>" : "") + "</div>" +
           '<button type="button" data-v="item" aria-pressed="' + !byShop + '">' + S.byShop.item + "<b>" + items.length + "</b></button></div>" +
-          '<div class="sp-toggles">' + (byShop ? tick("mall", !flat, S.byShop.byMall) + (me ? tick("go", goOnly, S.byShop.goOnly) + tick("buy", buyOnly, S.byShop.buyOnly) : "") + tick("nogo", hideNoGo, S.byShop.hideNoGo) :
+          '<div class="sp-toggles">' + (byShop ? (me ? tick("go", goOnly, S.byShop.goOnly) + tick("buy", buyOnly, S.byShop.buyOnly) : "") + tick("nogo", hideNoGo, S.byShop.hideNoGo) :
             (me ? tick("mine", mineOnly, S.mine) + tick("notmine", hideMine, S.hideMine) : "") + tick("bought", hideBought, S.hideBought) + tick("nobody", hideNobody, S.hideNobody)) + "</div>" +
           (byShop ? tripFilters() : '<div class="pl-city sp-filter"><span class="sp-flab">' + S.catLabel + '</span><button type="button" data-f="" aria-pressed="' + !cats.length + '">' + S.all + "</button>" +
           each(have, function (c) { return '<button type="button" data-f="' + attr(c) + '" aria-pressed="' + (cats.indexOf(c) >= 0) + '">' + kindTxt(c) + "</button>"; }) + "</div>" +
@@ -5362,6 +5375,7 @@
       if (e.target.name === "photo") { photoChange(e.target); return; }
       var k = e.target.getAttribute("data-t");
       /* 「我們家要買的」和「隱藏我們家要買的」相反，勾一個就取消另一個 */
+      /* 照商場分：記在這支手機上 */
       if (k === "mall") { flat = !e.target.checked; try { localStorage.setItem(UK, flat ? "1" : "0"); } catch (x) {} }
       else if (k === "mine") { mineOnly = e.target.checked; if (mineOnly) hideMine = false; }
       else if (k === "notmine") { hideMine = e.target.checked; if (hideMine) mineOnly = false; }

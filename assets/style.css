@@ -1672,6 +1672,19 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-view{flex-wrap:nowrap;margin-top:0;}   /* 逛街頁最上面兩顆：店家、待購清單，各佔一半 */
 .sp-view button{flex:1;padding:9px 10px;font-size:16px;font-weight:700;}
 .sp-view b{margin-left:8px;font-size:13px;opacity:.75;}
+/* 「店家」那顆：裡面除了名字、數字，還有「照商場分」的開關（開關不能包在 button 裡，所以外層是 div） */
+.sp-vtab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;padding:7px 10px;border:2px solid var(--edge);border-radius:22px;background:var(--card);color:var(--ink);}
+.sp-vtab[aria-pressed="true"]{background:var(--mustard);color:var(--pastel-ink);}
+.sp-vtab>button{flex:none;border:0;background:none;padding:0;border-radius:0;color:inherit;}
+.sp-view>button{align-self:stretch;border-radius:22px;}
+/* 照商場分：本來是一顆不起眼的核取方塊，混在篩選那排裡 */
+.sp-sw{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 5px;border:2px solid var(--edge);border-radius:99px;background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none;}
+.sp-sw input{position:absolute;width:0;height:0;opacity:0;}
+.sp-sw .sw{flex:none;position:relative;width:32px;height:18px;border-radius:99px;background:var(--muted);transition:background .18s ease;}
+.sp-sw .sw::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .18s ease;}
+.sp-sw input:checked+.sw{background:var(--salmon);}
+.sp-sw input:checked+.sw::after{transform:translateX(14px);}
+.sp-sw input:focus-visible+.sw{outline:2px solid var(--ink);outline-offset:2px;}
 .sp-toggles{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;}
 .sp-hide{display:flex;align-items:center;gap:4px;font-size:13.5px;color:var(--body);}
 .sp-filter{margin-top:8px;}
@@ -1688,13 +1701,18 @@ html:has(#map.is-active){overflow-y:hidden;}
 .sp-logo img{display:block;max-width:100%;max-height:100%;object-fit:contain;}
 .sp-logo:empty::after{content:attr(data-k);font-size:24px;line-height:1;}
 .sp-shop-n{font-size:17px;color:var(--ink);}
-.sp-shop-n::after{content:"▸";margin-left:6px;font-size:13px;color:var(--muted);}
-.sp-shop[open]>summary .sp-shop-n::after{content:"▾";}
+/* 可以點開的提示：本來是一個很小的灰色三角，改成有框的圓圈箭頭，點開後轉過來 */
+.sp-shop-n::after{content:"▾";display:inline-grid;place-items:center;width:21px;height:21px;box-sizing:border-box;margin-left:8px;vertical-align:1px;border:2px solid var(--edge);border-radius:50%;background:var(--card);font-size:11px;line-height:1;color:var(--ink);transition:transform .18s ease;}
+.sp-shop[open]>summary .sp-shop-n::after{transform:rotate(180deg);}
 .sp-kinds{display:flex;flex-wrap:wrap;gap:2px 12px;}
 .sp-kinds i{font-style:normal;font-size:13px;line-height:1.5;color:var(--ink);}
 .sp-shop-i{font-size:13.5px;line-height:1.5;color:var(--body);}
-.sp-shop-c{font-size:14px;font-weight:700;color:var(--ink);}
+/* 幾家店・可以買幾樣・我們家選了幾樣：本來跟介紹文一樣不起眼，改成有底色的膠囊，我們家那段再上色 */
+.sp-shop-c{align-self:flex-start;max-width:100%;box-sizing:border-box;font-size:14.5px;font-weight:700;color:var(--ink);background:var(--mustard-2);border-radius:99px;padding:3px 12px;margin:2px 0;}
+.sp-shop-c b{color:var(--salmon-ink);}
 .sp-shop-t{font-size:13.5px;color:var(--body);}
+/* 評分、價位：Notion「店家」表填了才出現 */
+.sp-shop-f{font-size:13.5px;font-weight:600;color:var(--ink);}
 /* 想逛：一家一票，跟商品的「我要買」同一個樣子 */
 .sp-shop-g{font-size:13px;color:var(--salmon-ink);}
 .sp-go{align-self:flex-start;font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:99px;padding:3px 11px;margin-top:3px;cursor:pointer;}

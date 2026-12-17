@@ -8,7 +8,7 @@
 window.TRIP = {
   start: "2027-03-14",
   /* 載入 Leaflet 時加在網址後面的快取參數，改版號時跟 index.html 一起改 */
-  ver: "v3.108",
+  ver: "v3.109",
   /* 網站自己的確認視窗上的按鈕（刪除、清空前會先問） */
   ask: { del: "刪除", reset: "清空", cancel: "取消", ok: "知道了" },
   /* 手機上的「加到桌面」提示卡（總覽最上面）。已經從桌面圖示打開、或按過「之後別再出現」就不出現 */
@@ -1155,10 +1155,12 @@ window.TRIP = {
       /* 逛街頁店家（render.js 的 shopCards）：店家介紹、退稅讀 Notion「店家」表 */
       byShop: { item: "待購清單", shop: "店家", buy: "大家推薦 {n} 樣", mine: "・我們家選了 {n} 樣", buyNone: "還沒有人推薦",
         /* 想逛：店家卡上一家一票，存在 Notion「店家」表的「想逛的家庭」，做法跟商品的「我要買」一樣 */
-        go: "＋ 想逛", goOn: "✓ 想逛", goOf: "想逛：", byMall: "照商場分", goOnly: "我們家想逛的", buyOnly: "有我們家要買的", hideNoGo: "隱藏沒人想逛的", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "待確認", noStore: "沒有符合篩選的店家。", noStoreGo: "沒有符合的店家。在店家卡按「＋ 想逛」，這裡才會有。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
+        go: "＋ 想逛", goOn: "✓ 想逛", goOf: "想逛：", byMall: "🏬 照商場分", byFlat: "🏪 一家一張", goOnly: "我們家想逛的", buyOnly: "有我們家要買的", hideNoGo: "隱藏沒人想逛的", noTax: "退稅還沒查到，結帳時問店員", cashYes: "中部可領現金", cashNo: "中部領不到現金", noShop: "待確認", noStore: "沒有符合篩選的店家。", noStoreGo: "沒有符合的店家。在店家卡按「＋ 想逛」，這裡才會有。", noStoreDay: "這天白天的行程附近（800 公尺內）沒有清單上的店，住處旁邊的看「🏨 住處附近」。",
         /* 行程有沒有排到（render.js 的 tripOf）：地點表的分店離當天行程的點直線 800 公尺內算順路，離住處 800 公尺內算住處附近 */
         /* 商場・商圈（render.js 的 shopCards）：「店家」表類型有 mallKind 的是商場，裡面的店照地點表的「在哪個商場」放；樓層圖照「樓層」畫 */
-        mallKind: "百貨・商圈", mallT: "🏬 商場・商圈", outT: "🛍️ 不在商場裡的店", mallIn: "{n} 家店", mallBuy: "這裡可以買 {n} 樣", mallNone: "還沒有要買的", mallAlso: "🏬 也開在", mallDirect: "🎁 直接在這裡買",
+        mallKind: "百貨・商圈", mallT: "🏬 商場・商圈", outT: "🛍️ 不在商場裡的店", mallIn: "{n} 家店", mallBuy: "這裡可以買 {n} 樣", mallNone: "還沒有要買的", mallGo: "🛍 裡面 {n} 家有人想逛", mallGoMine: "・我們家想逛 {n} 家",
+        /* 評分、價位：Notion「店家」表的「評分」「價位」「大概多少」三欄，空白就不顯示 */
+        rateT: "⭐ {n}", priceT: { "便宜": "💰 便宜", "中等": "💰💰 中等", "貴": "💰💰💰 偏貴" }, mallAlso: "🏬 也開在", mallDirect: "🎁 直接在這裡買",
         rest: "其他 {n} 家（還沒有人要買或想逛）", floorT: "逛街路線圖", tabShop: "店家 {n}", tabItem: "商品", floorTip: "數字是建議順序，從樓下往上逛。點店名看要買什麼。", areaTip: "數字是建議順序。點店名看要買什麼。", plainTip: "還沒有人要買或想逛。點店名看那家店。", floorNone: "其他", floorLink: "官方樓層圖 →", planT: "📐 平面圖", planBtnN: "📐 各層平面圖", planX: "關閉", planAll: "看 {m} 全部樓層和店家", planTip: "粗框是有人要買或想逛的店，數字跟上面的順序一樣。點框看那家店，點圖放大。", planTip1: "框起來的就是這家。點圖放大。", planTipHome: "粗框是有人要買或想逛的店。點框看那家店，點圖放大。", planNone: "這層沒有清單上的店。點圖放大。", planN: "{n} 家", planMiss: "平面圖載不到，請看官方樓層圖。", items: "{n} 樣",
         areaLabel: "地區", areaNone: "沒登錄", dayLabel: "日期", homeLabel: "🏨 住處附近", homeAny: "不限",
         kindIcon: { "藥妝": "💊", "服飾": "👕", "內衣": "👙", "雜貨": "🧺", "廚房": "🍳", "家電": "🔌", "母嬰": "🍼", "玩具": "🧸", "百貨・商圈": "🏬", "伴手禮": "🎁", "超商": "🏪" },
