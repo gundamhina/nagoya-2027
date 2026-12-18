@@ -149,8 +149,8 @@ window.TRIP = {
     prepQuick: { todo: "出發前確認", todoLeft: "還有 {n} 項沒確認", todoDone: "都確認了", todoNone: "清單還是空的", pack: "行李", packOf: "已打包 {n} / {t}",
       open: "還沒定的", openOf: "交通、門票、訂位、住宿 {n} 項", openNone: "都定了",
       shop: "待購", shopAsk: "待購・你想買什麼？", shopOf: "大家推薦 {n} 樣", shopMine: "・我們家選了 {n} 樣", shopPics: "家人推薦的，我們家還沒選：", shopPicsAll: "家人推薦的：", shopGo: "看看有沒有想要的 →", shopNone: "清單還是空的，來推薦一樣",
-      goAsk: "想逛・你想去哪幾家店？", goOf: "有人想逛的 {n} 家", goMine: "・我們家勾了 {n} 家", goN: "{n} 家想逛", goAll: "看全部 {n} 家店 →",
-      eatAsk: "想吃・你想吃哪幾家？", eatOf: "有人想吃的 {n} 家", eatMine: "・我們家選了 {n} 家", eatN: "{n} 家想吃", eatAll: "看全部 {n} 家餐廳 →" },
+      goAsk: "想逛・你想去哪幾家店？", goOf: "有人想逛的 {n} 家", goMine: "・我們家勾了 {n} 家", goN: "{n} 家想逛", goAdd: "想逛", goAll: "看全部 {n} 家店 →",
+      eatAsk: "想吃・你想吃哪幾家？", eatOf: "有人想吃的 {n} 家", eatMine: "・我們家選了 {n} 家", eatN: "{n} 家想吃", eatAdd: "想吃", eatAll: "看全部 {n} 家餐廳 →" },
     brief: { flights: "航班", route: "動線", people: "旅伴", mine: "你們這組 {v}（{n}）", more: "看詳細 ›", noTeam: "選了家庭就顯示你們這組的航班" },
     /* 封面圖上疊的字。圖本身沒有文字，日期改了改這裡就好 */
     /* 封面卡：標籤（c 是顏色：salmon、green、sky）、標題、日期；倒數算到 countFrom 的時間（第一班飛機） */

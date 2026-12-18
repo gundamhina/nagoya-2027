@@ -4541,7 +4541,9 @@
       el.innerHTML = '<span class="qi">' + EATIC + '</span><span class="qt">' + Q.eatAsk + '</span><span class="qn">' + Q.eatOf.replace("{n}", list.filter(function (p) { return p.food.want.length; }).length) + (me ? Q.eatMine.replace("{n}", list.filter(wants).length) : "") + "</span>" +
         '<span class="qb-chips">' + each(list.filter(function (p) { return eatPick.indexOf(p.food.id) >= 0; }), function (p) {
           var f = p.food, w = f.want.length, on = wants(p);
-          return '<button type="button" class="sp-go" data-homeeat="' + attr(f.id) + '" aria-pressed="' + on + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽️") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><i>" + (on ? "✓" : "＋") + "</i><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></button>";
+          /* 點卡片是到美食頁看那家的介紹；只有右上角的＋才是「想吃」 */
+          return '<span class="qb-chip' + (on ? " is-on" : "") + '"><a class="sp-go" href="#food" data-jump="fd-' + attr(f.id) + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽️") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></a>" +
+            '<button type="button" class="qb-add" data-homeeat="' + attr(f.id) + '" aria-pressed="' + on + '" aria-label="' + Q.eatAdd + '">' + (on ? "✓" : "＋") + "</button></span>";
         }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#food" data-jump="fd-list">' + Q.eatAll.replace("{n}", list.length) + "</a>";
     }
     document.addEventListener("click", function (e) {
@@ -4553,6 +4555,14 @@
       if (!me) return;
       b.disabled = true;
       send(b.getAttribute("data-homeeat"), b.getAttribute("aria-pressed") !== "true");
+    });
+    /* 首頁「想吃」點餐廳：那家被美食頁的篩選擋掉的話先清掉，捲過去由 app.js 的 data-jump 做；到了閃一下 */
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest(".qb-eats a.sp-go"), c;
+      if (!a) return;
+      if (city || date || eat || kind || mine) { city = date = eat = kind = ""; mine = false; draw(); }
+      c = document.getElementById(a.getAttribute("data-jump"));
+      if (c) { c.classList.add("is-new"); setTimeout(function () { c.classList.remove("is-new"); }, 3500); }
     });
     function send(id, on) {
       var pass = "";
@@ -5266,7 +5276,9 @@
       el.innerHTML = '<span class="qi">🏬</span><span class="qt">' + Q.goAsk + '</span><span class="qn">' + Q.goOf.replace("{n}", all.filter(function (o) { return (o.want || []).length; }).length) + (me ? Q.goMine.replace("{n}", all.filter(go).length) : "") + "</span>" +
         '<span class="qb-chips">' + each(all.filter(function (o) { return storePick.indexOf(o.id) >= 0; }), function (o) {
           var w = (o.want || []).length;
-          return '<button type="button" class="sp-go" data-homego="' + attr(o.id) + '" aria-pressed="' + go(o) + '">' + logoBox(o, o.kinds) + "<i>" + (go(o) ? "✓" : "＋") + "</i><b>" + plain(o.name) + "</b>" + (w ? "<small>" + Q.goN.replace("{n}", w) + "</small>" : "") + "</button>";
+          /* 點卡片是到逛街頁打開那家；只有右上角的＋才是「想逛」 */
+          return '<span class="qb-chip' + (go(o) ? " is-on" : "") + '"><a class="sp-go" href="#shop" data-homestore="' + attr(o.id) + '">' + logoBox(o, o.kinds) + "<b>" + plain(o.name) + "</b>" + (w ? "<small>" + Q.goN.replace("{n}", w) + "</small>" : "") + "</a>" +
+            '<button type="button" class="qb-add" data-homego="' + attr(o.id) + '" aria-pressed="' + go(o) + '" aria-label="' + Q.goAdd + '">' + (go(o) ? "✓" : "＋") + "</button></span>";
         }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#shop">' + Q.goAll.replace("{n}", all.length) + "</a>";
     }
     document.addEventListener("click", function (e) {
@@ -5276,6 +5288,23 @@
       if (!me || !pass()) { location.hash = "#shop"; show(true); }
       b.disabled = true;
       send({ action: "shopwant", id: b.getAttribute("data-homego"), on: b.getAttribute("aria-pressed") !== "true" }, putStore);
+    });
+    /* 首頁「想逛」點店名：清掉篩選，打開逛街頁那一家的卡片（開在商場裡就連商場一起打開），閃一下 */
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-homestore]"), o;
+      if (!a) return;
+      o = (T.stores || []).filter(function (x) { return x.id === a.getAttribute("data-homestore"); })[0];
+      if (!o) return;
+      area = day = home = kind = ""; goOnly = buyOnly = hideNoGo = false; show(true);
+      setTimeout(function () {
+        var ds = [].slice.call(box.querySelectorAll("details[data-shopd]")), n = plain(o.name);
+        var d = ds.filter(function (x) { return x.getAttribute("data-shopd") === o.name; })[0] ||
+          ds.filter(function (x) { var b = x.querySelector(":scope > summary > .sp-shop-n"); return b && plain(b.innerHTML) === n; })[0];
+        if (!d) return;
+        openStop(d.getAttribute("data-shopd"));
+        d.classList.add("is-new");
+        setTimeout(function () { d.classList.remove("is-new"); }, 3500);
+      }, 350);
     });
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
     /* 畫面還是手機存的舊資料（最新的還沒抓到、或沒網路）時先不准改，免得蓋掉別人剛改的 */

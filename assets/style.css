@@ -1945,13 +1945,19 @@ body.has-fab{padding-bottom:84px;}
 .qb-ph::before{content:attr(data-k);font-size:24px;}
 .qb-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .qb-chips{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;margin-top:14px;}
-.qb-chips .sp-go{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;align-self:stretch;margin:0;padding:7px 5px;border-radius:14px;font-size:12.5px;line-height:1.35;text-align:center;}
-.qb-chips .sp-go i{position:absolute;top:-9px;right:-7px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;box-sizing:border-box;font-style:normal;font-size:12px;line-height:1;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);}
-.qb-chips .sp-go[aria-pressed="true"] i{background:var(--green-2);}
+.qb-chip{position:relative;display:flex;}
+.qb-chips .sp-go{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;align-self:stretch;width:100%;box-sizing:border-box;margin:0;padding:7px 5px;border-radius:14px;font-size:12.5px;line-height:1.35;text-align:center;text-decoration:none;color:var(--ink);}
+.qb-chip.is-on .sp-go{background:var(--mustard);color:var(--pastel-ink);}
+/* 卡片右上角的＋：只有它會加「想吃／想逛」，按的範圍比看到的圓再大一圈 */
+.qb-add{position:absolute;top:-11px;right:-9px;z-index:1;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;line-height:1;border:2px solid var(--edge);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;}
+.qb-add::before{content:"";position:absolute;inset:-7px;}
+.qb-add[aria-pressed="true"]{background:var(--green-2);}
+.qb-add:disabled{opacity:.5;}
+.sp-shop.is-new>summary,.fd-c.is-new{box-shadow:0 0 0 4px var(--salmon-2,#f6d3c8);transition:box-shadow .4s;}
 .qb-chips .sp-go b{align-self:stretch;margin:0 -4px;font-weight:400;font-size:12px;overflow-wrap:anywhere;}
 .qb-chips .sp-logo{position:static;width:100%;max-width:96px;height:46px;}
 .qb-chips small{font-size:12px;color:var(--salmon-ink);}
-.qb-chips .sp-go[aria-pressed="true"] small{color:inherit;}
+.qb-chip.is-on small{color:inherit;}
 @media (min-width:760px){.qb-chips{grid-template-columns:repeat(8,minmax(0,1fr));}}
 .qb-msg{grid-column:1 / -1;margin-top:8px;font-size:13px;color:var(--salmon-ink);}
 a.qb-go{color:var(--pastel-ink);text-decoration:none;}
