@@ -4416,6 +4416,82 @@
     btn.addEventListener("click", function () { document.body.classList.remove("is-pbook"); open(); });
   })();
 
+  /* ---------- 首頁「想逛／想吃」點卡片跳出的小卡 ----------
+     把美食頁、逛街頁上那家的卡複製一份放進來（手機從下面滑出），內容跟那頁一模一樣，不用另外維護。
+     小卡裡的按鈕（想吃、想逛、我要買、商場子頁）是幫忙按原本那張卡的同一顆；那頁重畫了，小卡跟著換新。
+     find：每次都重新找原本那張卡；root：那頁的外框，看它有沒有重畫；href、jump、after：「到那頁看」怎麼去 */
+  function cardPop(find, root, href, jump, label, after) {
+    var Q = T.overview.prepQuick, dlg = cardPop.dlg, wait = 0;
+    if (!dlg) {
+      dlg = cardPop.dlg = document.createElement("dialog");
+      dlg.className = "teampick qpop";
+      dlg.innerHTML = '<div class="tp-in"><div class="qp-card"></div><div class="qp-acts"><a class="sp-go qp-page"></a><button type="button" class="tp-all qp-x">' + Q.popX + "</button></div></div>";
+      document.body.appendChild(dlg);
+      /* 原本那張卡裡同一個位置的東西 */
+      dlg._orig = function (el) {
+        var path = [], o;
+        for (o = el; o && o !== dlg._copy; o = o.parentNode) path.unshift([].indexOf.call(o.parentNode.children, o));
+        if (!o) return null;
+        o = dlg._src;
+        path.forEach(function (i) { o = o && o.children[i]; });
+        return o;
+      };
+      dlg.addEventListener("click", function (e) {
+        var t = e.target, b, o, pw = "";
+        if (t === dlg || t.closest(".qp-x")) { dlg.close(); return; }
+        if (t.closest(".qp-page")) { dlg.close(); if (dlg._after) setTimeout(dlg._after, 350); return; }
+        /* 頁內連結（我們的地圖、退稅說明）：關掉小卡讓它換頁；開新分頁的照常 */
+        if (t.closest("a[href]")) { if (!t.closest('a[target="_blank"]')) dlg.close(); return; }
+        b = t.closest("button");
+        if (!b || !dlg._copy || !dlg._copy.contains(b)) {
+          /* 小卡本身是收合卡的話，點標題不要收起來 */
+          if ((o = t.closest("summary")) && o.parentNode === dlg._copy) e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        o = dlg._orig(b);
+        if (!o) return;
+        /* 還沒選家庭、沒有密碼：到那頁，那裡會請他選或輸入 */
+        try { pw = localStorage.getItem("nagoya2027.pass") || ""; } catch (x) {}
+        /* 會寫回 Notion 的（想吃、想逛、我要買、買了）才要密碼 */
+        if (b.matches(".sp-go,.sp-bought")) { if (!FAM || !pw) { dlg.close(); location.hash = dlg._href; } else b.disabled = true; }
+        o.click();
+      });
+      /* 小卡裡打開、收起裡面的卡：原本那張也跟著，重畫時不會跳回去 */
+      dlg.addEventListener("toggle", function (e) {
+        var o = e.target !== dlg._copy && dlg._orig(e.target);
+        if (o && o.open !== e.target.open) o.open = e.target.open;
+      }, true);
+      dlg.addEventListener("close", function () { if (dlg._ob) dlg._ob.disconnect(); });
+    }
+    function fill() {
+      var s = find(), k, top = dlg.scrollTop;
+      dlg._src = s;
+      if (!s) { dlg.close(); return; }
+      k = s.cloneNode(true);
+      k.removeAttribute("id");
+      [].forEach.call(k.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
+      k.classList.remove("is-new");
+      if (k.tagName === "DETAILS") k.open = true;
+      dlg.querySelector(".qp-card").innerHTML = "";
+      dlg.querySelector(".qp-card").appendChild(k);
+      dlg._copy = k;
+      dlg.scrollTop = top;
+    }
+    var a = dlg.querySelector(".qp-page");
+    a.setAttribute("href", href);
+    if (jump) a.setAttribute("data-jump", jump); else a.removeAttribute("data-jump");
+    a.textContent = label;
+    dlg._href = href; dlg._after = after;
+    if (dlg._ob) dlg._ob.disconnect();
+    fill();
+    if (!dlg._src) { location.hash = href; return; }
+    dlg._ob = new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(fill, 30); });
+    dlg._ob.observe(root, { childList: true, subtree: true });
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    dlg.scrollTop = 0;
+  }
+
   /* ---------- 美食：每一餐＋候選餐廳 ----------
      餐在 Notion「用餐」表，候選餐廳是「地點」表類型「美食」的那些；「想吃」一家一票，寫回地點表（/api/places 的 eat），密碼跟購物頁同一組。
      附近候選：午餐看當天走的地方（不算住處），晚餐看當天最後待的那個城市（含住處），3 公里內的；有人想吃的在前，再照距離排 */
@@ -4541,8 +4617,8 @@
       el.innerHTML = '<span class="qi">' + EATIC + '</span><span class="qt">' + Q.eatAsk + '</span><span class="qn">' + Q.eatOf.replace("{n}", list.filter(function (p) { return p.food.want.length; }).length) + (me ? Q.eatMine.replace("{n}", list.filter(wants).length) : "") + "</span>" +
         '<span class="qb-chips">' + each(list.filter(function (p) { return eatPick.indexOf(p.food.id) >= 0; }), function (p) {
           var f = p.food, w = f.want.length, on = wants(p);
-          /* 點卡片是到美食頁看那家的介紹；只有右上角的＋才是「想吃」 */
-          return '<span class="qb-chip' + (on ? " is-on" : "") + '"><a class="sp-go" href="#food" data-jump="fd-' + attr(f.id) + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽️") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></a>" +
+          /* 點卡片是跳出那家的小卡；只有右上角的＋才是「想吃」 */
+          return '<span class="qb-chip' + (on ? " is-on" : "") + '"><a class="sp-go" href="#food" data-eatpop="fd-' + attr(f.id) + '"><span class="qb-ph" data-k="' + (F.icon[(f.kinds || [])[0]] || "🍽️") + '">' + (f.img ? '<img src="' + attr(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</span><b>" + p.name + "</b><small>" + p.city + (w ? "・" + Q.eatN.replace("{n}", w) : "") + "</small></a>" +
             '<button type="button" class="qb-add" data-homeeat="' + attr(f.id) + '" aria-pressed="' + on + '" aria-label="' + Q.eatAdd + '">' + (on ? "✓" : "＋") + "</button></span>";
         }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#food" data-jump="fd-list">' + Q.eatAll.replace("{n}", list.length) + "</a>";
     }
@@ -4556,13 +4632,17 @@
       b.disabled = true;
       send(b.getAttribute("data-homeeat"), b.getAttribute("aria-pressed") !== "true");
     });
-    /* 首頁「想吃」點餐廳：那家被美食頁的篩選擋掉的話先清掉，捲過去由 app.js 的 data-jump 做；到了閃一下 */
+    /* 首頁「想吃」點餐廳：跳出那家的小卡（跟美食頁那張一樣）。那家被美食頁的篩選擋掉的話先清掉，小卡和「到美食頁看」才找得到 */
     document.addEventListener("click", function (e) {
-      var a = e.target.closest(".qb-eats a.sp-go"), c;
+      var a = e.target.closest("[data-eatpop]"), id;
       if (!a) return;
+      e.preventDefault();
       if (city || date || eat || kind || mine) { city = date = eat = kind = ""; mine = false; draw(); }
-      c = document.getElementById(a.getAttribute("data-jump"));
-      if (c) { c.classList.add("is-new"); setTimeout(function () { c.classList.remove("is-new"); }, 3500); }
+      id = a.getAttribute("data-eatpop");
+      cardPop(function () { return document.getElementById(id); }, box, "#food", id, T.overview.prepQuick.popFood, function () {
+        var c = document.getElementById(id);
+        if (c) { c.classList.add("is-new"); setTimeout(function () { c.classList.remove("is-new"); }, 3500); }
+      });
     });
     function send(id, on) {
       var pass = "";
@@ -5276,7 +5356,7 @@
       el.innerHTML = '<span class="qi">🏬</span><span class="qt">' + Q.goAsk + '</span><span class="qn">' + Q.goOf.replace("{n}", all.filter(function (o) { return (o.want || []).length; }).length) + (me ? Q.goMine.replace("{n}", all.filter(go).length) : "") + "</span>" +
         '<span class="qb-chips">' + each(all.filter(function (o) { return storePick.indexOf(o.id) >= 0; }), function (o) {
           var w = (o.want || []).length;
-          /* 點卡片是到逛街頁打開那家；只有右上角的＋才是「想逛」 */
+          /* 點卡片是跳出那家的小卡；只有右上角的＋才是「想逛」 */
           return '<span class="qb-chip' + (go(o) ? " is-on" : "") + '"><a class="sp-go" href="#shop" data-homestore="' + attr(o.id) + '">' + logoBox(o, o.kinds) + "<b>" + plain(o.name) + "</b>" + (w ? "<small>" + Q.goN.replace("{n}", w) + "</small>" : "") + "</a>" +
             '<button type="button" class="qb-add" data-homego="' + attr(o.id) + '" aria-pressed="' + go(o) + '" aria-label="' + Q.goAdd + '">' + (go(o) ? "✓" : "＋") + "</button></span>";
         }) + "</span>" + (msg ? '<span class="qb-msg">' + msg + "</span>" : "") + '<a class="qb-go" href="#shop">' + Q.goAll.replace("{n}", all.length) + "</a>";
@@ -5289,22 +5369,34 @@
       b.disabled = true;
       send({ action: "shopwant", id: b.getAttribute("data-homego"), on: b.getAttribute("aria-pressed") !== "true" }, putStore);
     });
-    /* 首頁「想逛」點店名：清掉篩選，打開逛街頁那一家的卡片（開在商場裡就連商場一起打開），閃一下 */
+    /* 首頁「想逛」點店名：跳出那家的小卡（跟逛街頁那張一樣；開在商場裡的店就用商場裡那張）。
+       先清掉篩選、切到照店家看，小卡和「到逛街頁看」才找得到；到逛街頁會打開那家（連商場一起打開），閃一下 */
+    function storeCard(o) {
+      var ds = [].slice.call(box.querySelectorAll("details[data-shopd]")), n = plain(o.name);
+      return ds.filter(function (x) { return x.getAttribute("data-shopd") === o.name; })[0] ||
+        ds.filter(function (x) { var b = x.querySelector(":scope > summary > .sp-shop-n"); return b && plain(b.innerHTML) === n; })[0];
+    }
     document.addEventListener("click", function (e) {
       var a = e.target.closest("[data-homestore]"), o;
       if (!a) return;
+      e.preventDefault();
       o = (T.stores || []).filter(function (x) { return x.id === a.getAttribute("data-homestore"); })[0];
       if (!o) return;
       area = day = home = kind = ""; goOnly = buyOnly = hideNoGo = false; show(true);
-      setTimeout(function () {
-        var ds = [].slice.call(box.querySelectorAll("details[data-shopd]")), n = plain(o.name);
-        var d = ds.filter(function (x) { return x.getAttribute("data-shopd") === o.name; })[0] ||
-          ds.filter(function (x) { var b = x.querySelector(":scope > summary > .sp-shop-n"); return b && plain(b.innerHTML) === n; })[0];
+      cardPop(function () { return storeCard(o); }, box, "#shop", "", T.overview.prepQuick.popShop, function () {
+        var d = storeCard(o);
         if (!d) return;
         openStop(d.getAttribute("data-shopd"));
         d.classList.add("is-new");
         setTimeout(function () { d.classList.remove("is-new"); }, 3500);
-      }, 350);
+        /* 手機換頁後頁面高度會重量，平滑捲動會被打斷停在頁頂：1.5 秒內不在位置就直接對準 */
+        [400, 900, 1500].forEach(function (ms) {
+          setTimeout(function () {
+            var x = storeCard(o), top = x && x.getBoundingClientRect().top;
+            if (x && Math.abs(top - (parseFloat(getComputedStyle(x).scrollMarginTop) || 0)) > 30) x.scrollIntoView({ behavior: "instant" });
+          }, ms);
+        });
+      });
     });
     /* 寫入：沒有密碼先問；密碼錯就清掉重問；成功就用後端回來的那一列更新畫面 */
     /* 畫面還是手機存的舊資料（最新的還沒抓到、或沒網路）時先不准改，免得蓋掉別人剛改的 */
